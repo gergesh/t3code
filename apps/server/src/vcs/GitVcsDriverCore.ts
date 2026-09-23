@@ -9083,8 +9083,9 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       },
       { concurrency: "unbounded" },
     );
+    const customCheckout = options?.customCheckout;
     const lockReason =
-      addHelp && `${addHelp.stdout}\n${addHelp.stderr}`.includes("--reason")
+      !customCheckout && addHelp && `${addHelp.stdout}\n${addHelp.stderr}`.includes("--reason")
         ? `t3-create-${yield* random.uuidV4()}`
         : undefined;
 
@@ -9125,9 +9126,54 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     let createdBranch = false;
     let claimed = false;
     const onWorktreeClaimed = progress?.onWorktreeClaimed;
+    // The command makes the branch and the checkout itself, so nothing here cleans either up.
+    const runCustomCheckout = Effect.fn("GitVcsDriver.createWorktree.customCheckout")(function* (
+      checkout: NonNullable<typeof customCheckout>,
+    ) {
+      const requestedPath = path.resolve(input.cwd, rawWorktreePath);
+      // `git worktree add` creates missing parents; a custom command may not.
+      yield* fileSystem
+        .makeDirectory(path.dirname(requestedPath), { recursive: true })
+        .pipe(Effect.ignore);
+      const reportedPath = yield* checkout({
+        worktreePath: requestedPath,
+        branch: targetBranch,
+        startRef: input.refName,
+        createBranch: newRefName !== undefined,
+      });
+      const worktreePath = reportedPath ?? requestedPath;
+      // T3 records the branch on the thread, so a command that checked out
+      // something else would leave every later git action lying.
+      const [topLevel = "", checkedOut = null] = yield* runGitStdout(
+        "GitVcsDriver.createWorktree.verifyCustomCheckout",
+        worktreePath,
+        ["rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+      ).pipe(
+        Effect.map((stdout) => stdout.trim().split("\n")),
+        Effect.orElseSucceed(() => []),
+      );
+      const realPath = (value: string) =>
+        fileSystem.realPath(value).pipe(Effect.orElseSucceed(() => value));
+      const isWorktreeRoot =
+        topLevel !== "" && (yield* realPath(topLevel)) === (yield* realPath(worktreePath));
+      if (!isWorktreeRoot || checkedOut !== targetBranch) {
+        return yield* new GitCommandError({
+          operation: "GitVcsDriver.createWorktree",
+          command: "custom worktree create command",
+          cwd: input.cwd,
+          detail:
+            !isWorktreeRoot || checkedOut === null
+              ? `The custom worktree create command did not create a git worktree at ${worktreePath}.`
+              : `The custom worktree create command checked out ${checkedOut} at ${worktreePath}, expected ${targetBranch}.`,
+        });
+      }
+      if (onWorktreeClaimed) yield* onWorktreeClaimed(worktreePath);
+      return worktreePath;
+    });
     const worktreePath = yield* withWorktreeCreationLock(
       `${yield* resolveCommonDir}\0${targetBranch}`,
       Effect.gen(function* () {
+        if (customCheckout) return yield* runCustomCheckout(customCheckout);
         if (newRefName) {
           // Kept apart from the checkout so the shared-config lock only covers the tracking write.
           yield* createBranchAt(

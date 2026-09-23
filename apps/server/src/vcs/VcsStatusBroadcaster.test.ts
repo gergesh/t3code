@@ -32,6 +32,7 @@ import { applyGitStatusStreamEvent } from "@t3tools/shared/git";
 
 import * as VcsAutomaticFetchInterval from "./VcsAutomaticFetchInterval.ts";
 import * as VcsStatusBroadcaster from "./VcsStatusBroadcaster.ts";
+import * as WorktreeCommands from "./WorktreeCommands.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as GitManager from "../git/GitManager.ts";
@@ -869,6 +870,7 @@ describe("VcsStatusBroadcaster", () => {
           driver: vcsDriver,
         });
       const layerWorkflow = GitWorkflowService.layer.pipe(
+        Layer.provide(WorktreeCommands.layerBuiltIn),
         Layer.provide(driverLayerGated),
         Layer.provide(
           Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({ resolve, detect: resolve }),
