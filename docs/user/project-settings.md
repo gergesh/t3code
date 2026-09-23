@@ -41,7 +41,7 @@ In **Settings → Worktrees** (mobile: **Settings → Source control → Worktre
 
 - **Environment**: Commands run in your shell at the project root with `T3CODE_PROJECT_ROOT`, `T3CODE_WORKTREE_PATH`, `T3CODE_BRANCH`, `T3CODE_START_REF`, `T3CODE_CREATE_BRANCH` (`1` when the command must create the branch) and, for remove, `T3CODE_FORCE` (`1` when uncommitted work may be discarded).
 - **Contract**: The create command must leave a git worktree with that branch checked out at `T3CODE_WORKTREE_PATH`, or print the checkout's absolute path as its last output line. The remove command must delete the directory. T3 Code checks both, reports the command's output on failure, and still refuses to remove a worktree with uncommitted changes unless forced.
-- **`t3.json`**: A repository can suggest commands under `"worktreeCommands": { "create": "…", "remove": "…" }`. T3 Code never runs them from the file; with the project selected, choose **Use t3.json commands** to copy them into the project's settings.
+- **`t3.json`**: A repository can suggest commands under `"worktreeCommands": { "create": "…", "remove": "…" }`. T3 Code never runs them from the file; with the project selected, choose **Use t3.json setup** to copy them into the project's settings, along with the file's first `runOnWorktreeCreate` action.
 
 ### Storage cleanup
 

@@ -58,6 +58,7 @@ import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
 import {
   layerThreadWorktreeRestore,
   makePrepareTerminalLaunch,
@@ -662,6 +663,7 @@ it.layer(
                 } as VcsDriverRegistry.VcsDriverHandle),
             }),
             Layer.mock(GitVcsDriver.GitVcsDriver)({}),
+            Layer.mock(WorktreeCommands.WorktreeCommands)({}),
             // Stands in for commit message generation and `git push`.
             Layer.mock(GitManager.GitManager)({
               runStackedAction: () =>
