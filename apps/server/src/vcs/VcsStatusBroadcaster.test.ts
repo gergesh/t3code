@@ -1,3 +1,6 @@
+import * as JjWorkflow from "../jj/JjWorkflow.ts";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
+import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import * as NodeV8 from "node:v8";
 import * as NodeVM from "node:vm";
 
@@ -42,6 +45,14 @@ import * as ServerConfig from "../config.ts";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
 const TEST_EPOCH = DateTime.makeUnsafe("1970-01-01T00:00:00.000Z");
+
+const layerBroadcaster = VcsStatusBroadcaster.layer.pipe(
+  Layer.provide(
+    Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
+      detect: () => Effect.succeed(null),
+    }),
+  ),
+);
 
 const baseLocalStatus: VcsStatusLocalResult = {
   isRepo: true,
@@ -107,11 +118,11 @@ function layerTestFor(state: {
   failLocalStatus?: boolean;
   onLocalStatusFailure?: Effect.Effect<void>;
 }) {
-  return VcsStatusBroadcaster.layer.pipe(
+  return layerBroadcaster.pipe(
     Layer.provideMerge(
       state.fileSystem
         ? Layer.merge(Layer.succeed(FileSystem.FileSystem, state.fileSystem), Path.layer)
-        : NodeServices.layer,
+        : Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
     ),
     Layer.provide(layerBackgroundPolicy(() => state.backgroundWorkEnabled !== false)),
     Layer.provide(
@@ -745,8 +756,8 @@ describe("VcsStatusBroadcaster", () => {
         isDefaultRef: true,
         refName: "main",
       };
-      const layerTest = VcsStatusBroadcaster.layer.pipe(
-        Layer.provideMerge(NodeServices.layer),
+      const layerTest = layerBroadcaster.pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         Layer.provide(layerBackgroundPolicy(() => true)),
         Layer.provide(
           Layer.succeed(VcsStatusBroadcaster.VcsAutoPullPolicy, {
@@ -869,6 +880,13 @@ describe("VcsStatusBroadcaster", () => {
           driver: vcsDriver,
         });
       const layerWorkflow = GitWorkflowService.layer.pipe(
+        Layer.provide(JjDriverLayer),
+        Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
+        Layer.provide(
+          Layer.mock(WorktreeCommands.WorktreeCommands)({
+            resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
+          }),
+        ),
         Layer.provide(driverLayerGated),
         Layer.provide(
           Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({ resolve, detect: resolve }),
@@ -930,6 +948,9 @@ describe("VcsStatusBroadcaster", () => {
         Effect.provide(
           VcsStatusBroadcaster.layer.pipe(
             Layer.provideMerge(layerWorkflow),
+            Layer.provide(
+              Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({ resolve, detect: resolve }),
+            ),
             Layer.provide(layerBackgroundPolicy(() => true)),
             Layer.provide(
               Layer.succeed(VcsStatusBroadcaster.VcsAutoPullPolicy, {
@@ -1747,8 +1768,8 @@ describe("VcsStatusBroadcaster", () => {
     };
     let remoteInterruptedDeferred: Deferred.Deferred<void, never> | null = null;
     let remoteStartedDeferred: Deferred.Deferred<void, never> | null = null;
-    const layerTest = VcsStatusBroadcaster.layer.pipe(
-      Layer.provideMerge(NodeServices.layer),
+    const layerTest = layerBroadcaster.pipe(
+      Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       Layer.provide(layerBackgroundPolicy(() => true)),
       Layer.provide(
         Layer.mock(GitWorkflowService.GitWorkflowService)({
