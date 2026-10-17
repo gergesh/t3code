@@ -2,6 +2,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { changeRequestTermKind } from "../../../lib/changeRequestTerm";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { msg, plural, part, select } from "gt-react-native";
+import { GIT_VCS_TERMINOLOGY, type VcsTerminology } from "@t3tools/shared/vcs";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Button } from "../../../components/ui/Button";
@@ -43,13 +44,16 @@ export function statusSummary(
     readonly sourceControlProvider?: { readonly kind: string } | null;
   } | null,
   resolve: MessageResolver,
+  terminology: VcsTerminology = GIT_VCS_TERMINOLOGY,
 ): string {
   if (!gitStatus) {
-    return resolve(msg("Loading branch status\u2026"));
+    return resolve(msg`Loading ${{ refNoun: terminology.refNoun }} status\u2026`);
   }
 
   if (!gitStatus.isRepo) {
-    return resolve(msg("Not a git repository"));
+    return resolve(
+      msg`Not a ${{ repositoryAdjective: terminology.repositoryAdjective }} repository`,
+    );
   }
 
   const parts: string[] = [];

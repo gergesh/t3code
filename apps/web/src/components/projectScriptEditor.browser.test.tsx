@@ -21,11 +21,20 @@ const onSubmit = vi.fn<Parameters<typeof ProjectScriptEditorDialog>[0]["onSubmit
 const onClose = vi.fn();
 const onDelete = vi.fn();
 
-const open = (screen: Screen, nextRequest: ProjectScriptEditorRequest) =>
+function request(name: string, error?: string): ProjectScriptEditorRequest {
+  return {
+    scriptId: name,
+    initial: { ...EMPTY_PROJECT_SCRIPT_INPUT, name, command: `run-${name}` },
+    ...(error === undefined ? {} : { error }),
+  };
+}
+
+const open = (screen: Screen, nextRequest: ProjectScriptEditorRequest, workspaceNoun?: string) =>
   screen.rerender(
     <StrictMode>
       <ProjectScriptEditorDialog
         environmentId={EnvironmentId.make("test")}
+        {...(workspaceNoun === undefined ? {} : { workspaceNoun })}
         request={nextRequest}
         scripts={[]}
         onSubmit={onSubmit}
@@ -40,6 +49,28 @@ function setup() {
   onClose.mockReset();
   onDelete.mockReset();
 }
+
+describe("project action editor save lifecycle", () => {
+  it.each([
+    [undefined, "worktree"],
+    ["workspace", "workspace"],
+  ])("saves the settle action using %s terminology", async (workspaceNoun, expectedNoun) => {
+    setup();
+    await using screen = await render(null);
+    onSubmit.mockResolvedValue(AsyncResult.success(undefined));
+    await open(screen, request("build"), workspaceNoun);
+    const settleLabel = [...document.querySelectorAll("label")].find(
+      (label) =>
+        label.textContent === `Run in the thread's ${expectedNoun} when the thread settles`,
+    );
+    expect(settleLabel).toBeDefined();
+    await act(async () => {
+      settleLabel!.click();
+    });
+    await act(async () => submit());
+    expect(onSubmit).toHaveBeenCalledWith("build", expect.objectContaining({ runOnSettle: true }));
+  });
+});
 
 describe("project action editor keybinding capture", () => {
   it("captures modified shortcuts, clears on bare Backspace/Delete, ignores IME composition, and lets bare Escape close", async () => {

@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
 import { textDirection } from "../../textDirection";
 import { useEnvironments } from "../../state/environments";
+import { useVcsTerminology } from "../../state/vcs";
 import {
   EMPTY_PROJECT_SCRIPT_INPUT,
   editorRequestForScript,
@@ -80,6 +81,11 @@ export function ProjectActionsSettings() {
   );
 
   const representativeMember = target ? scopedSettingsTargetMember(scope, target) : undefined;
+  const checkout = scope.kind === "checkout" ? scope.checkout : representativeMember;
+  const vcsTerminology = useVcsTerminology(
+    checkout?.environmentId ?? null,
+    checkout?.workspaceRoot ?? null,
+  );
   const t3File = useT3ProjectFileState(
     representativeMember?.environmentId ?? EnvironmentId.make("none"),
     representativeMember?.workspaceRoot ?? null,
@@ -244,6 +250,7 @@ export function ProjectActionsSettings() {
       {target && (
         <ProjectScriptEditorDialog
           environmentId={target.environmentId}
+          workspaceNoun={vcsTerminology.workspaceNoun}
           editScope={AuthSettingsWriteScope}
           request={request}
           scripts={scripts}

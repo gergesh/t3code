@@ -1,4 +1,5 @@
 import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
+import { GIT_VCS_TERMINOLOGY, type VcsTerminology } from "@t3tools/shared/vcs";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
@@ -52,6 +53,7 @@ export function buildDraftActionMenuItems(
     readonly hasPath: boolean;
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
+    readonly terminology?: VcsTerminology;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
@@ -75,7 +77,7 @@ export function buildDraftActionMenuItems(
           ? [
               {
                 id: "copy-branch" as const,
-                label: resolve(msg({ context: "copy the git branch name" })`Branch`),
+                label: (options.terminology ?? GIT_VCS_TERMINOLOGY).refNounTitle,
                 icon: "git-branch",
               },
             ]
@@ -115,6 +117,7 @@ export interface ThreadActionMenuState {
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
+  readonly terminology?: VcsTerminology;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
@@ -289,6 +292,7 @@ function snoozeChildren(
 function copyChildren(
   branch: string | null,
   resolve: MessageResolver,
+  terminology: VcsTerminology = GIT_VCS_TERMINOLOGY,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
     { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
@@ -296,7 +300,10 @@ function copyChildren(
       ? [
           {
             id: "copy-branch" as const,
-            label: resolve(msg({ context: "copy the git branch name" })`Branch`),
+            label:
+              terminology !== GIT_VCS_TERMINOLOGY
+                ? terminology.refNounTitle
+                : resolve(msg({ context: "copy the git branch name" })`Branch`),
             icon: "git-branch",
             separatorBefore: true,
           },
@@ -684,7 +691,7 @@ export function buildThreadActionMenuItems(
       id: "copy",
       label: resolve(msg({ context: "submenu of other things to copy" })`Copy other`),
       icon: "copy",
-      children: copyChildren(state.branch, resolve),
+      children: copyChildren(state.branch, resolve, state.terminology),
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {

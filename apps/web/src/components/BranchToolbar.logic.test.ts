@@ -1,6 +1,7 @@
 import { EnvironmentId, ProviderInstanceId, RunId, type VcsRef } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
+import { GIT_VCS_TERMINOLOGY } from "@t3tools/shared/vcs";
 import {
   isWorktreeChangeBlocked,
   resolveBranchSelectionTarget,

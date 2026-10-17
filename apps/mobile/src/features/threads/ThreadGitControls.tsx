@@ -1,4 +1,4 @@
-import { useGT, useMessages, select } from "gt-react-native";
+import { useGT, useMessages, part, select } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { useOpenPullRequest } from "../../native/useOpenPullRequest";
@@ -22,6 +22,11 @@ import {
   selectInlineLinkedPullRequests,
   threadPullRequestKeyOf,
 } from "@t3tools/client-runtime/thread-pull-requests";
+import {
+  resolveVcsTerminology,
+  resolveVcsUnsupportedReason,
+  supportsVcsActions,
+} from "@t3tools/shared/vcs";
 import { useNavigation } from "@react-navigation/native";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
@@ -103,19 +108,30 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   const openPullRequest = useOpenPullRequest({ context: thread ?? undefined });
   const { gitStatus, gitOperationLabel, onPull, onRunAction } = props;
 
-  const currentBranchLabel = gitStatus?.refName ?? props.currentBranch ?? gt`Detached HEAD`;
+  const vcsTerminology = resolveVcsTerminology(gitStatus);
+  const vcsUnsupportedReason = resolveVcsUnsupportedReason(gitStatus);
+  const vcsActionsSupported = supportsVcsActions(gitStatus);
+  const currentBranchLabel = gitStatus?.refName ?? props.currentBranch ?? vcsTerminology.noRefLabel;
   const busy = gitOperationLabel !== null;
   const isRepo = gitStatus?.isRepo ?? true;
   const hasPrimaryRemote = gitStatus?.hasPrimaryRemote ?? false;
   const isDefaultRef = gitStatus?.isDefaultRef ?? false;
 
   const quickAction = (() => {
-    if (!isRepo) {
+    if (!vcsActionsSupported) {
       return {
-        label: gt`Git unavailable`,
+        label: `${vcsTerminology.systemName} unavailable`,
         disabled: true,
         kind: "show_hint" as const,
-        hint: gt`This workspace is not a git repository.`,
+        hint: vcsUnsupportedReason,
+      };
+    }
+    if (!isRepo) {
+      return {
+        label: gt`${{ systemName: vcsTerminology.systemName }} unavailable`,
+        disabled: true,
+        kind: "show_hint" as const,
+        hint: gt`This workspace is not a ${{ repositoryAdjective: vcsTerminology.repositoryAdjective }} repository.`,
       };
     }
     const action = resolveQuickAction(gitStatus, busy, isDefaultRef, hasPrimaryRemote, messages);
@@ -128,9 +144,9 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
       : action;
   })();
 
-  const quickActionHint = quickAction.disabled
-    ? (quickAction.hint ?? gt`This action is unavailable.`)
-    : null;
+  const quickActionHint =
+    vcsUnsupportedReason ??
+    (quickAction.disabled ? (quickAction.hint ?? gt`This action is unavailable.`) : null);
 
   const quickActionIcon: QuickActionIcon = (() => {
     if (quickAction.kind === "run_pull") return "arrow.down.circle";
@@ -170,6 +186,7 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   };
 
   const openExistingPr = async () => {
+    if (!vcsActionsSupported) return;
     const term = changeRequestTermKind(
       sourceControlClients.get(gitStatus?.sourceControlProvider?.kind).changeRequest,
     );
@@ -187,9 +204,9 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
         gt`${select(
           { term },
           {
-            mr: "This branch does not have an open merge request.",
-            cr: "This branch does not have an open change request.",
-            other: "This branch does not have an open pull request.",
+            mr: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open merge request.`,
+            cr: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open change request.`,
+            other: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open pull request.`,
           },
         )}`,
       );
@@ -214,7 +231,7 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   };
 
   const runActionWithPrompt = async (input: GitActionRequestInput) => {
-    if (!canWriteSourceControl) return;
+    if (!vcsActionsSupported || !canWriteSourceControl) return;
     const confirmableAction =
       input.action === "push" ||
       input.action === "create_pr" ||
@@ -263,6 +280,7 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   };
 
   const openReview = () => {
+    if (!vcsActionsSupported) return;
     navigation.navigate("ThreadReview", {
       environmentId: EnvironmentId.make(String(environmentId)),
       threadId: ThreadId.make(String(threadId)),
@@ -270,6 +288,7 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
   };
 
   const openGitInspector = () => {
+    if (!vcsActionsSupported) return;
     if (props.onOpenGitInspector) {
       props.onOpenGitInspector();
       return;
@@ -285,6 +304,9 @@ function useThreadGitControlModel(props: ThreadGitMenuProps) {
     isRepo,
     linkedPullRequests,
     openAllLinkedPullRequests,
+    vcsTerminology,
+    vcsActionsSupported,
+    vcsUnsupportedReason,
     openGitInspector,
     openLinkedPullRequest,
     openReview,
@@ -352,7 +374,7 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
       : []),
   ];
   return {
-    title: gt`Git controls`,
+    title: gt`${{ systemName: model.vcsTerminology.systemName }} controls`,
     icon: "point.topleft.down.curvedto.point.bottomright.up",
     separateBackground: false,
     items: [
@@ -376,7 +398,7 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
               title: compactMenuBranchLabel(model.currentBranchLabel),
               icon: "point.topleft.down.curvedto.point.bottomright.up",
               disabled: true,
-              subtitle: compactMenuStatus(props.gitStatus, messages),
+              subtitle: model.vcsUnsupportedReason ?? compactMenuStatus(props.gitStatus, messages),
               onPress: () => {},
             },
           ]),
@@ -407,13 +429,16 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
         id: "git-review",
         title: gt`Review changes`,
         icon: "text.bubble",
-        disabled: !(model.isRepo || repositoriesOnly) || props.hasThread === false,
+        disabled:
+          !model.vcsActionsSupported ||
+          !(model.isRepo || repositoriesOnly) ||
+          props.hasThread === false,
         subtitle:
           props.hasThread === false
             ? gt`Available after the first message`
             : repositoriesOnly
               ? gt`Turn diffs`
-              : gt`Turn diffs and worktree changes`,
+              : gt`Turn diffs and ${{ workspaceNoun: model.vcsTerminology.workspaceNoun }} changes`,
         onPress: model.openReview,
       },
       ...(props.onMergeBack
@@ -431,15 +456,15 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
         id: "git-more",
         title: gt({ context: "menu item that opens more git actions" })`More`,
         icon: "ellipsis",
-        disabled: props.hasThread === false,
+        disabled: !model.vcsActionsSupported || props.hasThread === false,
         subtitle:
           props.hasThread === false
             ? gt`Available after the first message`
             : repositoriesOnly
               ? gt`Repositories`
               : props.tracksRepositories === true
-                ? gt`Commit, branches, repositories`
-                : gt`Commit, files, branches`,
+                ? gt`Commit, ${{ refNounPlural: model.vcsTerminology.refNounPlural }}, repositories`
+                : gt`Commit, files, ${{ refNounPlural: model.vcsTerminology.refNounPlural }}`,
         onPress: model.openGitInspector,
       },
     ],

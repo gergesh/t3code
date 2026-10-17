@@ -1,3 +1,4 @@
+import { resolveVcsTerminology } from "@t3tools/shared/vcs";
 import {
   resolveDefaultBranchActionDialogCopy,
   type DefaultBranchConfirmableAction,
@@ -9,6 +10,7 @@ import { useGT, useMessages } from "gt-react-native";
 import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 
+import { AppText as Text } from "../../../components/ui/AppText";
 import { SheetHeader } from "../../../components/ui/SheetHeader";
 import { FitSheet } from "../../../components/ui/FitSheet";
 import { SheetIntro } from "../../../components/ui/SheetIntro";
@@ -46,7 +48,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
   const returnToThread = useReturnToThread();
   const repository = gitRepositoryTargetFromRoute(props.route.params);
   const gitActions = useSelectedThreadGitActions(repository);
-  const { canWriteSourceControl, canCreateFeatureBranch } = gitActions;
+  const { canWriteSourceControl, canCreateFeatureBranch, vcsActionsSupported } = gitActions;
   const { selectedThread, selectedThreadProject } = useThreadSelection();
   const threadWorktree = useSelectedThreadWorktree();
   const selectedThreadCwd = repository?.cwd ?? threadWorktree.selectedThreadCwd;
@@ -59,6 +61,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
         })
       : null,
   );
+  const vcsTerminology = resolveVcsTerminology(gitStatus.data);
   const terminology = sourceControlClients.get(
     repository === undefined
       ? selectedThreadProject?.repositoryIdentity?.provider
@@ -83,15 +86,17 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
               branchName,
               includesCommit,
               terminology,
+              vcsTerminology,
             },
             messages,
           )
         : null,
-    [branchName, confirmAction, includesCommit, messages, terminology],
+    [branchName, confirmAction, includesCommit, messages, terminology, vcsTerminology],
   );
 
   const continuePendingAction = async () => {
-    if (!canWriteSourceControl || !confirmAction || !copy || !branchName) return;
+    if (!vcsActionsSupported || !canWriteSourceControl || !confirmAction || !copy || !branchName)
+      return;
     returnToThread({ environmentId, threadId });
     await gitActions.onRunSelectedThreadGitAction({
       action: confirmAction,
@@ -100,7 +105,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
   };
 
   const movePendingActionToFeatureBranch = useCallback(async () => {
-    if (!canCreateFeatureBranch || !confirmAction || !copy) return;
+    if (!vcsActionsSupported || !canCreateFeatureBranch || !confirmAction || !copy) return;
     returnToThread({ environmentId, threadId });
 
     if (includesCommit) {
@@ -116,6 +121,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
     await gitActions.onRunSelectedThreadGitAction({ action: confirmAction });
   }, [
     canCreateFeatureBranch,
+    vcsActionsSupported,
     confirmAction,
     copy,
     gitActions,
@@ -130,9 +136,14 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
       header={<SheetHeader title={gt`Confirm action`} onClose={() => navigation.goBack()} />}
       showsVerticalScrollIndicator={false}
     >
+      {gitActions.vcsUnsupportedReason ? (
+        <Text accessibilityRole="alert" className="p-4 text-sm text-danger-foreground">
+          {gitActions.vcsUnsupportedReason}
+        </Text>
+      ) : null}
       <SheetIntro
         eyebrow={gt({ context: "eyebrow label above a confirmation title" })`Confirm`}
-        title={copy?.title ?? gt`Run action on default branch?`}
+        title={copy?.title ?? gt`Run action on default ${{ refNoun: vcsTerminology.refNoun }}?`}
         description={copy?.description ?? gt`Choose how to continue.`}
       />
 
@@ -140,13 +151,13 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
         <SheetActionButton
           icon="arrow.right.circle"
           label={copy?.continueLabel ?? gt`Continue`}
-          disabled={!canWriteSourceControl || !copy}
+          disabled={!vcsActionsSupported || !canWriteSourceControl || !copy}
           onPress={() => void continuePendingAction()}
         />
         <SheetActionButton
           icon="arrow.branch"
-          label={gt`Feature branch & continue`}
-          disabled={!canCreateFeatureBranch || !copy}
+          label={vcsTerminology.featureCheckoutLabel("mobile")}
+          disabled={!vcsActionsSupported || !canCreateFeatureBranch || !copy}
           tone="primary"
           onPress={() => void movePendingActionToFeatureBranch()}
         />
