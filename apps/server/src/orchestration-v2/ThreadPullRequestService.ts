@@ -24,6 +24,7 @@ import * as Stream from "effect/Stream";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import { makeLinkedThreadsChangeDetector } from "../pullRequest/linkedThreads.ts";
@@ -123,11 +124,19 @@ export const make = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const projectStore = yield* ProjectStore.ProjectStoreV2;
   const git = yield* GitManager.GitManager;
+  const workflow = yield* GitWorkflowService.GitWorkflowService;
   const pullRequests = yield* PullRequestService.PullRequestService;
   const repositoryIdentities = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
   const random = yield* SecureRandom.SecureRandom;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const hasCheckoutMarker = (directory: string) =>
+    fileSystem.exists(path.join(directory, ".git")).pipe(
+      Effect.flatMap((git) =>
+        git ? Effect.succeed(true) : fileSystem.exists(path.join(directory, ".jj")),
+      ),
+      Effect.orElseSucceed(() => true),
+    );
   const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
   const pendingBackfill = new Map<ThreadId, number>();
   const noPullRequestRechecks = makeNoPullRequestRechecks();
@@ -275,8 +284,8 @@ export const make = Effect.gen(function* () {
         (thread.branch !== null || thread.branchPullRequest != null),
     );
     // Threads whose worktree is gone fall back to the project root, so they share its lookup.
-    // A worktree folder can outlive its .git, and git there fails with not_a_repository.
-    // An unreadable .git keeps the worktree rather than failing the whole group.
+    // A worktree folder can outlive its .git (or a jj workspace its .jj), and git there fails
+    // with not_a_repository. An unreadable marker keeps the worktree rather than failing the group.
     const lookupCwds = new Map<ThreadId, string | null>();
     yield* Effect.forEach(
       threads,
@@ -284,10 +293,7 @@ export const make = Effect.gen(function* () {
         Effect.gen(function* () {
           const project = projects.get(thread.projectId);
           const cwd =
-            thread.worktreePath !== null &&
-            (yield* fileSystem
-              .exists(path.join(thread.worktreePath, ".git"))
-              .pipe(Effect.orElseSucceed(() => true)))
+            thread.worktreePath !== null && (yield* hasCheckoutMarker(thread.worktreePath))
               ? thread.worktreePath
               : (project?.workspaceRoot ?? null);
           lookupCwds.set(thread.id, cwd);
@@ -331,7 +337,9 @@ export const make = Effect.gen(function* () {
               refresh: request.refresh,
             });
           if (first.branch !== null && repository === null) return finishBackfill(group);
-          const cwd = lookupCwds.get(first.id) ?? project.workspaceRoot;
+          const checkoutCwd = lookupCwds.get(first.id) ?? project.workspaceRoot;
+          const cwd =
+            first.branch === null ? checkoutCwd : yield* workflow.providerCwd(checkoutCwd);
           // A detected PR is confirmed against fresh git state before it is saved.
           const detected =
             first.branch === null
