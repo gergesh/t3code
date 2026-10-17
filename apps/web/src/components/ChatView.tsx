@@ -84,6 +84,7 @@ import {
   type ModelSelection,
   type PreviewAnnotationPayload,
   ProviderInstanceId,
+  type RunId,
   type ServerProvider,
   type ScopedThreadRef,
   type ThreadId,
@@ -289,7 +290,12 @@ import {
   resolveProviderSkillsForCwd,
   resolveProvidersForCwd,
 } from "@t3tools/client-runtime/providerSkills";
-import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
+import {
+  chatGitStatusAtom,
+  NO_CHAT_GIT_STATUS_ATOM,
+  vcsEnvironment,
+  VcsTerminologyContext,
+} from "../state/vcs";
 import {
   type EnvironmentPresentation,
   useEnvironment,
@@ -297,6 +303,11 @@ import {
   useEnvironments,
   usePrimaryEnvironment,
 } from "../state/environments";
+import {
+  resolveVcsTerminology,
+  resolveVcsUnsupportedReason,
+  supportsVcsActions,
+} from "@t3tools/shared/vcs";
 import {
   resolveThreadDetailRef,
   useEnvironmentSupportsServerBrowser,
@@ -1344,28 +1355,17 @@ export default function ChatView(props: ChatViewProps) {
       console.warn("Failed to link the checked-out pull request to its thread.", error);
     });
   });
-  const { handlePreparedPullRequestThreadStable, openPullRequestDialogStable } =
-    usePullRequestDraftThread({
-      routeKind,
-      draftId,
-      settings,
-      projectGroupingSettings,
-      activeProject,
-      activeThreadKey,
-      isServerThread,
-      canCheckoutPullRequestIntoThread,
-    });
-  const serverConfig = activeThread
-    ? (activeEnvironment?.serverConfig ?? null)
-    : (primaryEnvironment?.serverConfig ?? null);
-  const providerEnvironmentId = (activeThread ? activeEnvironment : primaryEnvironment)
-    ?.environmentId;
   const gitCwd = activeProject
     ? projectScriptCwd({
         project: { cwd: activeProject.workspaceRoot },
         worktreePath: activeThread?.worktreePath ?? null,
       })
     : null;
+  const serverConfig = activeThread
+    ? (activeEnvironment?.serverConfig ?? null)
+    : (primaryEnvironment?.serverConfig ?? null);
+  const providerEnvironmentId = (activeThread ? activeEnvironment : primaryEnvironment)
+    ?.environmentId;
   const providerStatuses = resolveProvidersForCwd(
     (providerEnvironmentId === undefined
       ? undefined
@@ -1740,7 +1740,7 @@ export default function ChatView(props: ChatViewProps) {
     retryableRunIds: retryableWorkspacePreparationRunIds,
     begin: beginWorktreeSetup,
     cancel: cancelWorktreeSetup,
-    retryPreparation: onRetryWorkspacePreparationStable,
+    retryPreparation: retryWorkspacePreparation,
     openSetupTerminal: onOpenWorktreeSetupTerminal,
   } = useWorktreeSetup({
     routeThreadRef,
@@ -1824,6 +1824,19 @@ export default function ChatView(props: ChatViewProps) {
     ),
     refresh: useEnvironmentQueryRefresh(gitStatusAtom).refresh,
   };
+  const vcsActionsSupported = supportsVcsActions(gitStatusQuery.data);
+  const { handlePreparedPullRequestThreadStable, openPullRequestDialogStable } =
+    usePullRequestDraftThread({
+      vcsActionsSupported,
+      routeKind,
+      draftId,
+      settings,
+      projectGroupingSettings,
+      activeProject,
+      activeThreadKey,
+      isServerThread,
+      canCheckoutPullRequestIntoThread,
+    });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
   const scriptKeybindings =
@@ -1911,6 +1924,11 @@ export default function ChatView(props: ChatViewProps) {
   }, [environmentId, gitStatusCwd, liveIsGitRepo]);
   const knownIsGitRepo = liveIsGitRepo ?? recallCheckoutIsRepo(environmentId, gitStatusCwd);
   const isGitRepo = knownIsGitRepo ?? true;
+  const vcsTerminology = resolveVcsTerminology(gitStatusQuery.data);
+  const vcsUnsupportedReason = resolveVcsUnsupportedReason(gitStatusQuery.data);
+  const onRetryWorkspacePreparationStable = useStableCallback((runId: RunId) => {
+    if (vcsActionsSupported) retryWorkspacePreparation(runId);
+  });
   // A plain folder holding tracked repositories has turn diffs without being a Git repository.
   const diffAvailable =
     isGitRepo ||
@@ -2198,7 +2216,7 @@ export default function ChatView(props: ChatViewProps) {
     latestRun: activeLatestRun,
     latestRunSettled,
     turnDiffSummaries,
-    isGitRepo: gitStatusQuery.data?.isRepo,
+    isGitRepo: vcsActionsSupported ? gitStatusQuery.data?.isRepo : false,
     linkedPullRequest: linkedThreadPullRequest,
     hasLinkedPullRequestDetail,
     pullRequestsKey: proactivePullRequestsKey,
@@ -2436,6 +2454,12 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
+  const vcsWorkspacePreparationBlocked =
+    !vcsActionsSupported &&
+    sendEnvMode === "worktree" &&
+    !activeThread?.worktreePath &&
+    !sendQueuesBehindSetup &&
+    (!isServerThread || activeMessageCount === 0);
   // Only a new thread's draft holds a choice; anything else leaves it to the server's default.
   const worktreeRepositories = resolveWorktreeRepositorySelection({
     choices: worktreeRepositoryChoices.choices,
@@ -2584,6 +2608,7 @@ export default function ChatView(props: ChatViewProps) {
     toggleThreadPanelStable,
     shortcuts: rightPanelShortcuts,
   } = useRightPanelActions({
+    vcsActionsSupported,
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
@@ -2626,6 +2651,7 @@ export default function ChatView(props: ChatViewProps) {
     threadStatusLine,
     shortcuts: threadLifecycleShortcuts,
   } = useThreadLifecycle({
+    vcsActionsSupported,
     environmentId,
     routeThreadKey,
     currentRouteThreadKeyRef,
@@ -2758,7 +2784,7 @@ export default function ChatView(props: ChatViewProps) {
   const toggleKeepFullHistoryStable = useStableCallback(toggleKeepFullHistory);
   const armFreshSessionStable = useStableCallback(() => armFreshSession(routeThreadKey));
   const handleRestoreThreadBranch = () => {
-    if (!canWriteSourceControl) return;
+    if (!canWriteSourceControl || !vcsActionsSupported) return;
     if (gitStatusQuery.data?.hasWorkingTreeChanges) {
       if (activeThreadKey !== null) openBranchRestoreConfirm(activeThreadKey);
       return;
@@ -2902,9 +2928,11 @@ export default function ChatView(props: ChatViewProps) {
       ...handoffItems,
       branchMismatchBannerItem(
         {
+          terminology: vcsTerminology,
           mismatchKey: activeBranchMismatchKey,
           mismatch: localCheckoutBranchMismatch,
-          restoreDisabled: !canWriteSourceControl || isRestoringThreadBranch,
+          restoreDisabled:
+            !canWriteSourceControl || !vcsActionsSupported || isRestoringThreadBranch,
           restoring: isRestoringThreadBranch,
           onRestore: handleRestoreThreadBranchStable,
           onDismiss: () => {
@@ -3093,13 +3121,16 @@ export default function ChatView(props: ChatViewProps) {
                     activeThread?.worktreePath ?? null,
                     serverProjection?.runs ?? [],
                   )
-                ? gt("Available once the thread's worktree is set up.")
+                ? gt("Available once the thread's {workspaceNoun} is set up.", {
+                    workspaceNoun: vcsTerminology.workspaceNoun,
+                  })
                 : null;
   const openSideChatStable = useStableCallback(() => void sideChat.open());
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
   const { onConfirmRevertStable, onForkFromRunStable, onRevertTimelineTurnStable } =
     useTimelineRewind({
+      vcsActionsSupported,
       environmentId,
       routeThreadRef,
       routeThreadKey,
@@ -3131,6 +3162,7 @@ export default function ChatView(props: ChatViewProps) {
     onStartFromOriginChange,
     openProviderSetupStable,
   } = useComposerSelection({
+    vcsActionsSupported,
     environmentId,
     composerDraftTarget,
     draftThread,
@@ -3170,6 +3202,8 @@ export default function ChatView(props: ChatViewProps) {
     setThreadError,
   });
   const { onSend, captureDetachedSend } = useComposerSend({
+    vcsWorkspacePreparationBlocked,
+    vcsTerminology,
     environmentId,
     routeThreadKey,
     currentRouteThreadKeyRef,
@@ -3679,6 +3713,7 @@ export default function ChatView(props: ChatViewProps) {
             {isWorkspaceFileDragActive ? <WorkspaceFileDropOverlay /> : null}
             <ChatBannerLane
               environmentId={activeThread.environmentId}
+              vcsUnsupportedReason={vcsUnsupportedReason}
               providerStatus={visibleProviderStatus}
               providerStatusDismissalKey={providerStatusDismissalKey}
               onOpenProviderSetup={openProviderSetupStable}
@@ -3746,8 +3781,12 @@ export default function ChatView(props: ChatViewProps) {
                   }
                   worktreeSetup={worktreeSetup}
                   onCancelWorktreeSetup={onCancelWorktreeSetupStable}
-                  retryableWorkspacePreparationRunIds={retryableWorkspacePreparationRunIds}
-                  onRetryWorkspacePreparation={onRetryWorkspacePreparationStable}
+                  {...(vcsActionsSupported
+                    ? {
+                        retryableWorkspacePreparationRunIds,
+                        onRetryWorkspacePreparation: onRetryWorkspacePreparationStable,
+                      }
+                    : {})}
                   {...(draftId
                     ? { onWorktreeSetupWorkLocally: onWorktreeSetupWorkLocallyStable }
                     : {})}
@@ -3913,6 +3952,7 @@ export default function ChatView(props: ChatViewProps) {
                                 composerRef={composerRef}
                                 composerDraftTarget={composerDraftTarget}
                                 environmentId={environmentId}
+                                workspaceNoun={vcsTerminology.workspaceNoun}
                                 attachmentUploadsCapabilityKnown={attachmentUploadsCapabilityKnown}
                                 supportsAttachmentUploads={supportsAttachmentUploads}
                                 supportsQuestionAttachments={supportsQuestionAttachments}
@@ -3943,20 +3983,24 @@ export default function ChatView(props: ChatViewProps) {
                                 canResume={canResume}
                                 isRevertingCheckpoint={isRevertingCheckpoint}
                                 sendDisabledReason={
-                                  !canOperateThread
-                                    ? gt("This connection cannot change threads.")
-                                    : (threadHandoffSendBlockReason(activeThreadShell, messages) ??
-                                      (isEnvironmentChanging
-                                        ? gt("Preparing machine")
-                                        : isRevertingCheckpoint
-                                          ? gt("Rewinding conversation")
-                                          : feedbackUploading
-                                            ? gt("Sending feedback")
-                                            : threadDetailLoading
-                                              ? gt("Messages loading")
-                                              : worktreeSetupBlocksSend
-                                                ? gt("Preparing worktree")
-                                                : projectCloneSendBlockReason))
+                                  vcsWorkspacePreparationBlocked
+                                    ? vcsUnsupportedReason
+                                    : !canOperateThread
+                                      ? gt("This connection cannot change threads.")
+                                      : (threadHandoffSendBlockReason(activeThreadShell, messages) ??
+                                        (isEnvironmentChanging
+                                          ? gt("Preparing machine")
+                                          : isRevertingCheckpoint
+                                            ? gt("Rewinding conversation")
+                                            : feedbackUploading
+                                              ? gt("Sending feedback")
+                                              : threadDetailLoading
+                                                ? gt("Messages loading")
+                                                : worktreeSetupBlocksSend
+                                                  ? gt("Preparing {workspaceNoun}", {
+                                                      workspaceNoun: vcsTerminology.workspaceNoun,
+                                                    })
+                                                  : projectCloneSendBlockReason))
                                 }
                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                 bannerItems={
@@ -4102,7 +4146,7 @@ export default function ChatView(props: ChatViewProps) {
                                     : {})}
                                   envLocked={envLocked}
                                   onComposerFocusRequest={scheduleComposerFocusStable}
-                                  {...(canCheckoutPullRequestIntoThread
+                                  {...(canCheckoutPullRequestIntoThread && vcsActionsSupported
                                     ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
                                     : {})}
                                   {...(canChangeEnvironment
@@ -4178,7 +4222,9 @@ export default function ChatView(props: ChatViewProps) {
                 <BranchRestoreConfirmHost
                   threadKey={activeThreadKey}
                   threadBranch={localCheckoutBranchMismatch?.threadBranch ?? ""}
-                  canWriteSourceControl={canWriteSourceControl}
+                  canWriteSourceControl={canWriteSourceControl && vcsActionsSupported}
+                  refNoun={vcsTerminology.refNoun}
+                  refSwitchChangesDescription={vcsTerminology.refSwitchChangesDescription}
                   onConfirm={handleSwitchCheckoutToThreadStable}
                 />
 
@@ -4236,11 +4282,13 @@ export default function ChatView(props: ChatViewProps) {
                     : {})}
                   startFromOrigin={startFromOrigin}
                   onStartFromOriginChange={onStartFromOriginChange}
-                  {...(canCheckoutPullRequestIntoThread
+                  {...(canCheckoutPullRequestIntoThread && vcsActionsSupported
                     ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
                     : {})}
                   onComposerFocusRequest={scheduleComposerFocusStable}
-                  {...(isGitRepo ? { onOpenChanges: openChangesFromThreadPanelStable } : {})}
+                  {...(isGitRepo && vcsActionsSupported
+                    ? { onOpenChanges: openChangesFromThreadPanelStable }
+                    : {})}
                   onRunProjectScript={runProjectScriptStable}
                   onAddProjectScript={saveProjectScriptStable}
                   onUpdateProjectScript={updateProjectScriptStable}
@@ -4260,6 +4308,7 @@ export default function ChatView(props: ChatViewProps) {
                   environmentId={activeThread.environmentId}
                   threadId={activeThread.id}
                   cwd={activeProject?.workspaceRoot ?? null}
+                  vcsActionsSupported={vcsActionsSupported}
                   onPrepared={handlePreparedPullRequestThreadStable}
                 />
               </>
@@ -4341,7 +4390,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
-          diffAvailable={diffAvailable}
+          diffAvailable={diffAvailable && vcsActionsSupported}
           filesAvailable={activeProject !== null}
           pullRequestAvailable={pullRequestSurfaceAvailable}
           pullRequestsAvailable={linkedItemsSurfaceAvailable}
@@ -4359,6 +4408,7 @@ export default function ChatView(props: ChatViewProps) {
         taskFolderPath={activeThreadWorktreePath}
         projection={serverProjection}
         worktreePath={activeThread?.worktreePath ?? null}
+        vcsActionsSupported={vcsActionsSupported}
         onConfirm={onConfirmRevertStable}
       />
       {embedded ? null : <LinkPullRequestDialogHost />}
@@ -4374,7 +4424,7 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      <VcsTerminologyContext value={vcsTerminology}>{content}</VcsTerminologyContext>
     </FileMetadataThreadProvider>
   );
 }
