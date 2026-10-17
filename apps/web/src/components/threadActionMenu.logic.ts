@@ -1,4 +1,5 @@
 import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
+import { GIT_VCS_TERMINOLOGY, type VcsTerminology } from "@t3tools/shared/vcs";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
@@ -52,6 +53,7 @@ export function buildDraftActionMenuItems(
     readonly hasPath: boolean;
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
+    readonly terminology?: VcsTerminology;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
@@ -75,7 +77,7 @@ export function buildDraftActionMenuItems(
           ? [
               {
                 id: "copy-branch" as const,
-                label: resolve(msg({ context: "copy the git branch name" })`Branch`),
+                label: (options.terminology ?? GIT_VCS_TERMINOLOGY).refNounTitle,
                 icon: "git-branch",
               },
             ]
@@ -115,6 +117,11 @@ export interface ThreadActionMenuState {
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
+  readonly projectFilter?: {
+    readonly label: string;
+    readonly isActive: boolean;
+  } | null;
+  readonly terminology?: VcsTerminology;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
@@ -678,7 +685,7 @@ export function buildThreadActionMenuItems(
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
       separatorBefore: true,
-      children: copyChildren(state.branch, resolve),
+      children: copyChildren(state.branch, resolve, state.terminology),
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {

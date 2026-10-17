@@ -84,7 +84,7 @@ import { pullRequestCompletionScope } from "./PullRequestMarkdownTextarea";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { PullRequestThreadLinks } from "./PullRequestThreadLinks";
-import { vcsEnvironment } from "~/state/vcs";
+import { useVcsTerminology, vcsEnvironment } from "~/state/vcs";
 import { RelativeTime } from "~/components/RelativeTime";
 import { useUiStateStore } from "~/uiStateStore";
 
@@ -759,6 +759,7 @@ export function PullRequestDetailPanel({
         sourceControlClients.parseChangeRequestUrl(handoffSummary.url)?.link.repositoryUrl ?? null,
       )
     : loadingCheckoutCommand;
+  const vcsTerminology = useVcsTerminology(environmentId, detail?.workspaceRoot ?? null);
   const branchRefsQuery = useEnvironmentQuery(
     detail === null
       ? null
@@ -1313,7 +1314,7 @@ export function PullRequestDetailPanel({
                           cr: "change request",
                           other: "pull request",
                         },
-                      )}'s branch, with a thread open on it.`,
+                      )}'s ${{ refNoun: vcsTerminology.refNoun }}, with a thread open on it.`,
                     )
                   : m(
                       msg`The ${select(
@@ -1323,7 +1324,7 @@ export function PullRequestDetailPanel({
                           cr: "change request",
                           other: "pull request",
                         },
-                      )} is in its own worktree, with a thread open on it.`,
+                      )} is in its own ${{ workspaceNoun: vcsTerminology.workspaceNoun }}, with a thread open on it.`,
                     ),
             }
           : offHeadPullRequestCheckoutToast(terminology),
@@ -1710,6 +1711,7 @@ export function PullRequestDetailPanel({
     context === "page" ? (
       <PullRequestCheckoutMenu
         term={changeRequestTermKind(terminology)}
+        workspaceNoun={vcsTerminology.workspaceNoun}
         handoff={handoff}
         checkoutRoot={checkoutRoot}
         canPrepareWorktree={canPrepareWorktree}

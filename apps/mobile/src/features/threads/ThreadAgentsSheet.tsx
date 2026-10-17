@@ -1,5 +1,8 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useProject, useThreadShell } from "../../state/entities";
+import { useVcsTerminology, VcsTerminologyContext } from "../../state/vcs";
 import {
   deriveThreadSubagentsOverview,
   hasAnyThreadSubagents,
@@ -176,6 +179,14 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   ];
   const reach = useLinkedThreadReach(target.environmentId, reachSubagents);
   const hasLiveAgent = overview.liveCount > 0;
+  const thread = useThreadShell(scopeThreadRef(target.environmentId, target.threadId));
+  const project = useProject(
+    thread ? scopeProjectRef(target.environmentId, thread.projectId) : null,
+  );
+  const terminology = useVcsTerminology(
+    target.environmentId,
+    thread?.worktreePath ?? project?.workspaceRoot ?? null,
+  );
 
   const openChildThread = (child: SubagentThreadTarget, title: string | null = null) => {
     void Haptics.selectionAsync();
@@ -258,53 +269,55 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   }
 
   const content = (
-    <ScrollView
-      nestedScrollEnabled
-      className="flex-1"
-      // UIKit must inset content beneath the floating translucent iOS header.
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="gap-4 px-5 pt-2 pb-6"
-      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
-    >
-      {sections.length === 0 ? (
-        <Text className="pt-6 text-center text-sm text-foreground-muted">
-          <T>No agents yet</T>
-        </Text>
-      ) : (
-        sections.map((section) => {
-          if (section.kind === "workflow") {
+    <VcsTerminologyContext value={terminology}>
+      <ScrollView
+        nestedScrollEnabled
+        className="flex-1"
+        // UIKit must inset content beneath the floating translucent iOS header.
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-4 px-5 pt-2 pb-6"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+      >
+        {sections.length === 0 ? (
+          <Text className="pt-6 text-center text-sm text-foreground-muted">
+            <T>No agents yet</T>
+          </Text>
+        ) : (
+          sections.map((section) => {
+            if (section.kind === "workflow") {
+              return (
+                <ThreadWorkflowGroup
+                  key={section.node.row.key}
+                  environmentId={target.environmentId}
+                  subagent={section.subagent}
+                  group={section.group}
+                  memberDescendants={overview.workflowMemberDescendants}
+                  renderDescendants={(rows) => (
+                    <AgentBranches nodes={nestAgentRows(rows)} level={1} tree={tree} />
+                  )}
+                  onOpen={(threadId) =>
+                    openChildThread({ environmentId: target.environmentId, threadId })
+                  }
+                />
+              );
+            }
             return (
-              <ThreadWorkflowGroup
-                key={section.node.row.key}
-                environmentId={target.environmentId}
-                subagent={section.subagent}
-                group={section.group}
-                memberDescendants={overview.workflowMemberDescendants}
-                renderDescendants={(rows) => (
-                  <AgentBranches nodes={nestAgentRows(rows)} level={1} tree={tree} />
-                )}
-                onOpen={(threadId) =>
-                  openChildThread({ environmentId: target.environmentId, threadId })
-                }
-              />
+              <ListSection key={section.nodes[0]!.row.key}>
+                {section.nodes.map((node, index) => (
+                  <View
+                    key={node.row.key}
+                    className="border-border"
+                    style={index === 0 ? undefined : { borderTopWidth: StyleSheet.hairlineWidth }}
+                  >
+                    <AgentSubtree node={node} level={0} branch={null} tree={tree} />
+                  </View>
+                ))}
+              </ListSection>
             );
-          }
-          return (
-            <ListSection key={section.nodes[0]!.row.key}>
-              {section.nodes.map((node, index) => (
-                <View
-                  key={node.row.key}
-                  className="border-border"
-                  style={index === 0 ? undefined : { borderTopWidth: StyleSheet.hairlineWidth }}
-                >
-                  <AgentSubtree node={node} level={0} branch={null} tree={tree} />
-                </View>
-              ))}
-            </ListSection>
-          );
-        })
-      )}
-    </ScrollView>
+          })
+        )}
+      </ScrollView>
+    </VcsTerminologyContext>
   );
 
   const count = overview.liveCount;

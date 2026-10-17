@@ -15,6 +15,7 @@ import {
   T3_PROJECT_FILE_NAME,
 } from "@t3tools/contracts";
 import type { Tool } from "effect/ai";
+import { getVcsTerminology } from "@t3tools/shared/vcs";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -53,6 +54,7 @@ import {
   resolveRuntimeMode,
 } from "../../delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as VcsDriverRegistry from "../../../vcs/VcsDriverRegistry.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
@@ -132,10 +134,14 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   for (const candidate of registered) {
     if (requested !== null && (yield* real(candidate)) === requested) return candidate;
   }
+  const registry = yield* VcsDriverRegistry.VcsDriverRegistry;
+  const handle = yield* registry
+    .detect({ cwd: workspaceRoot, jjOnly: true })
+    .pipe(Effect.orElseSucceed(() => null));
+  const terminology = getVcsTerminology(handle?.kind);
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",
-    message:
-      "worktreePath must be one of the project's git worktrees. t3_worktree_list shows them.",
+    message: `worktreePath must be one of the project's ${terminology.repositoryAdjective} ${terminology.workspaceNounPlural}. t3_worktree_list shows them.`,
   });
 });
 

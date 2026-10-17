@@ -47,6 +47,7 @@ import {
   projectScriptTerminalInput,
   resolveProjectScripts,
 } from "@t3tools/shared/projectScripts";
+import { resolveVcsUnsupportedReason } from "@t3tools/shared/vcs";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useConnectionsReady, workspaceConnections } from "../../state/workspace";
 import { useEnvironmentShellReadiness, useShellRemovedThread } from "../../state/shell";
@@ -1568,6 +1569,7 @@ function ThreadRouteContent(
           worktreeSetup
             ? {
                 snapshot: worktreeSetup,
+                unsupportedReason: resolveVcsUnsupportedReason(gitStatus.data),
                 turnStarted: setupTurnStartedAt !== null,
                 onCancel: () => void handleCancelWorktreeSetup(),
                 onWorkLocally: setupMessage && selectedThreadProject ? handleWorkLocally : null,

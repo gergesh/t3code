@@ -192,6 +192,7 @@ export function ComposerPermissionsSection(props: {
 }
 
 export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryActions(props: {
+  workspaceNoun: string;
   children?: React.ReactNode;
   speechAction?: React.ReactNode;
   speechNotice?: React.ReactNode;
@@ -234,6 +235,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
       <ComposerPrimaryActions
         speechAction={props.speechAction}
         speechNotice={props.speechNotice}
+        workspaceNoun={props.workspaceNoun}
         compact={props.compact}
         canOperateThread={props.canOperateThread}
         pendingAction={props.pendingAction}

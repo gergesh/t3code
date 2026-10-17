@@ -6,21 +6,26 @@ import { View } from "react-native";
 import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import { ListChoiceRow as SettingsChoiceRow } from "../../../components/ui/ListChoiceRow";
 import { SettingsSection } from "./SettingsSection";
+import { GIT_VCS_TERMINOLOGY, type VcsTerminology } from "@t3tools/shared/vcs";
 
 const MODES = {
   static: {
     label: msg("Static prefix"),
-    description: msg("Add your prefix to the generated branch name."),
+    description: (refNoun: string) => msg`Add your prefix to the generated ${{ refNoun }} name.`,
   },
   semantic: {
     label: msg("Semantic prefix"),
-    description: msg`Let the model choose ${{ examples: "feat/, fix/, refactor/" }}, or another prefix.`,
+    description: () =>
+      msg`Let the model choose ${{ examples: "feat/, fix/, refactor/" }}, or another prefix.`,
   },
   custom: {
     label: msg("Custom instructions"),
-    description: msg("Generate the complete name with no added prefix or suffix."),
+    description: () => msg("Generate the complete name with no added prefix or suffix."),
   },
-} satisfies Record<BranchNamingMode, { label: string; description: string | Msg }>;
+} satisfies Record<
+  BranchNamingMode,
+  { label: string; description: (refNoun: string) => string | Msg }
+>;
 
 export function BranchNamingSettings(props: {
   mode: BranchNamingMode | null;
@@ -29,6 +34,7 @@ export function BranchNamingSettings(props: {
   /** Per setting, since a policy can lock one and leave the others to the user. */
   disabled: Readonly<Record<"mode" | "prefix" | "instructions", boolean>>;
   onChange: (patch: ServerSettingsPatch) => void;
+  terminology?: VcsTerminology;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -59,9 +65,11 @@ export function BranchNamingSettings(props: {
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves unsent branch naming drafts to server settings when the section unmounts
   useEffect(() => () => saveDrafts(), []);
+  const terminology = props.terminology ?? GIT_VCS_TERMINOLOGY;
+  const refNounTitle = terminology.refNounTitle;
   return (
     <SettingsSection
-      title={gt`Worktree branch naming`}
+      title={gt`${{ workspaceNounTitle: terminology.workspaceNounTitle }} ${{ refNoun: terminology.refNoun }} naming`}
       trailing={
         props.mode === null ? (
           <Text className="text-xs text-foreground-muted">
@@ -74,7 +82,7 @@ export function BranchNamingSettings(props: {
         <SettingsChoiceRow
           key={mode}
           label={m(MODES[mode].label)}
-          description={m(MODES[mode].description)}
+          description={m(MODES[mode].description(terminology.refNoun))}
           selected={props.mode === mode}
           separated={index > 0}
           disabled={props.disabled.mode}
@@ -88,7 +96,7 @@ export function BranchNamingSettings(props: {
           </Text>
           <AppTextInput
             key={props.prefix}
-            accessibilityLabel={gt`Branch prefix`}
+            accessibilityLabel={gt`${{ refNounTitle }} prefix`}
             onChangeText={(text) => edit("branchNamePrefix", text)}
             defaultValue={props.prefix ?? ""}
             placeholder={props.prefix === null ? gt`Mixed` : gt`No prefix`}
@@ -107,7 +115,7 @@ export function BranchNamingSettings(props: {
           </Text>
           <AppTextInput
             key={props.instructions}
-            accessibilityLabel={gt`Branch naming instructions`}
+            accessibilityLabel={gt`${{ refNounTitle }} naming instructions`}
             onChangeText={(text) => edit("branchNameInstructions", text)}
             defaultValue={props.instructions ?? ""}
             placeholder={
