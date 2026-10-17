@@ -50,6 +50,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import * as ChangeRequestStep from "../sourceControl/ChangeRequestStep.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import {
   fromRunner,
@@ -646,6 +647,10 @@ function makeManager(input?: {
   sourceControlProvider?: SourceControlProvider["Service"];
   /** Other forges, reached by kind, beside the one the checkout's remotes resolve to. */
   providersByKind?: Readonly<Record<string, SourceControlProvider["Service"]>>;
+  resolveSourceControlProvider?: () => Effect.Effect<
+    SourceControlProvider["Service"],
+    SourceControlProviderFailure
+  >;
   textGeneration?: Partial<FakeGitTextGeneration>;
   providers?: ReadonlyArray<ServerProvider>;
   serverSettings?: Parameters<typeof ServerSettings.layerTest>[0];
@@ -753,7 +758,7 @@ function makeManager(input?: {
                 : { provider: other, context: handleInput.context ?? null },
             );
           },
-          resolve: () => Effect.succeed(provider),
+          resolve: input?.resolveSourceControlProvider ?? (() => Effect.succeed(provider)),
           discover: Effect.succeed([]),
         }),
       ),
@@ -1519,7 +1524,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     ],
     ["https://github.example.com/team/repository/issues/42", null],
   ] as const)("reads the repository from the returned PR URL %s", (url, expected) => {
-    expect(GitManager.pullRequestRepositoryKey(url)).toBe(expected);
+    expect(ChangeRequestStep.pullRequestRepositoryKey(url)).toBe(expected);
   });
 
   it.effect("distinguishes Enterprise forks with the same head branch", () =>
@@ -2730,6 +2735,85 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     }),
   );
 
+  it.effect("captures the PR temp directory when constructing the manager", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(repoDir);
+      const remoteDir = yield* createBareRemote();
+      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+      yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
+      const directory = yield* makeTempDir("t3code-pr-snapshot-");
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const previous = process.env.TMPDIR;
+          process.env.TMPDIR = directory;
+          return previous;
+        }),
+        (previous) =>
+          Effect.sync(() => {
+            if (previous === undefined) delete process.env.TMPDIR;
+            else process.env.TMPDIR = previous;
+          }),
+      );
+      const { service } = createFakeSourceControlProvider();
+      let createdBodyFile: string | undefined;
+      const { manager } = yield* makeManager({
+        sourceControlProvider: {
+          ...service,
+          createChangeRequest: ({ bodyFile }) =>
+            Effect.sync(() => {
+              createdBodyFile = bodyFile;
+              expect(NodePath.dirname(bodyFile)).toBe(directory);
+              expect(NodeFS.readFileSync(bodyFile, "utf8").length).toBeGreaterThan(0);
+            }),
+        },
+      });
+      process.env.TMPDIR = NodePath.join(directory, "not-created");
+      const result = yield* runStackedAction(manager, { cwd: repoDir, action: "create_pr" });
+      expect(result.pr.status).toBe("created");
+      expect(createdBodyFile).toBeDefined();
+      expect(NodeFS.existsSync(createdBodyFile!)).toBe(false);
+    }),
+  );
+
+  it.effect("resolves the PR provider before refreshing branch status", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(repoDir);
+      const remoteDir = yield* createBareRemote();
+      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+      yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
+      const commands: string[] = [];
+      const failure = new SourceControlProviderFailure({
+        provider: SourceControlProviderKind.make("github"),
+        operation: "resolve",
+        cwd: repoDir,
+        detail: "Provider unavailable",
+      });
+      const { manager } = yield* makeManager({
+        gitCommands: commands,
+        resolveSourceControlProvider: () => Effect.fail(failure),
+      });
+      const error = yield* manager
+        .runStackedAction(
+          { cwd: repoDir, action: "create_pr", actionId: "provider-before-status" },
+          {
+            progressReporter: {
+              publish: (event) =>
+                Effect.sync(() => {
+                  if (event.kind === "phase_started" && event.phase === "pr") {
+                    commands.length = 0;
+                  }
+                }),
+            },
+          },
+        )
+        .pipe(Effect.flip);
+      expect(error).toBe(failure);
+      expect(commands).toEqual([]);
+    }),
+  );
+
   it.effect("create_pr targets the remote default branch when it is not main", () =>
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("t3code-git-manager-");
@@ -2921,7 +3005,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       };
 
       expect(
-        GitManager.matchesBranchHeadContext(
+        ChangeRequestStep.matchesBranchHeadContext(
           {
             number: 41,
             title: "Same-repo PR",
@@ -2939,7 +3023,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       ).toBe(false);
 
       expect(
-        GitManager.matchesBranchHeadContext(
+        ChangeRequestStep.matchesBranchHeadContext(
           {
             number: 142,
             title: "Fork PR",
@@ -2968,7 +3052,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       };
 
       expect(
-        GitManager.matchesBranchHeadContext(
+        ChangeRequestStep.matchesBranchHeadContext(
           {
             number: 2284,
             title: "Improve branch mismatch warnings",
