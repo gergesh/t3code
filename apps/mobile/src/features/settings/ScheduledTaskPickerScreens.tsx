@@ -1,6 +1,7 @@
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { LegendList } from "@legendapp/list/react-native";
+import { useVcsTerminology } from "../../state/vcs";
 import { useNavigation } from "@react-navigation/native";
 import { scheduledTaskWorktreeBaseRef } from "@t3tools/client-runtime/scheduled-task-worktree";
 import {
@@ -148,6 +149,10 @@ export function ScheduledTaskBranchPickerRouteScreen() {
     cwd: project?.workspaceRoot ?? null,
     query: debouncedQuery,
   });
+  const vcsTerminology = useVcsTerminology(
+    project?.environmentId ?? null,
+    project?.workspaceRoot ?? null,
+  );
   const visibleBranches = branches.refs.filter(
     (branch) => !branch.isRemote && refSearchMatches(branch.name, query.trim()),
   );
@@ -156,7 +161,7 @@ export function ScheduledTaskBranchPickerRouteScreen() {
 
   return (
     <BranchPickerScreen
-      title={gt`Base branch`}
+      title={gt`Base ${{ refNoun: vcsTerminology.refNoun }}`}
       project={project}
       branches={visibleBranches}
       selectedBranchName={

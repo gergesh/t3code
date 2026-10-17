@@ -15,6 +15,7 @@ import {
   CornerUpRightIcon,
   ListPlusIcon,
 } from "lucide-react";
+import { GIT_VCS_TERMINOLOGY } from "@t3tools/shared/vcs";
 import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import type { MessageResolver } from "~/i18n/messages";
@@ -59,6 +60,8 @@ interface ComposerPrimaryActionsProps {
   sendDisabledReason: string | null;
   isEnvironmentUnavailable: boolean;
   isPreparingWorktree: boolean;
+  /** The project's VCS noun for a worktree; Git's is the fallback while status is unknown. */
+  workspaceNoun?: string;
   hasSendableContent: boolean;
   canResume?: boolean;
   preserveComposerFocusOnPointerDown?: boolean;
@@ -250,6 +253,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   sendDisabledReason,
   isEnvironmentUnavailable,
   isPreparingWorktree,
+  workspaceNoun = GIT_VCS_TERMINOLOGY.workspaceNoun,
   hasSendableContent,
   canResume = false,
   preserveComposerFocusOnPointerDown = false,
@@ -410,7 +414,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ? gt`Sending when ready`
       : (sendDisabledReason ??
         (isPreparingWorktree
-          ? gt`Preparing worktree`
+          ? gt`Preparing ${{ workspaceNoun }}`
           : isSendBusy
             ? isEditingQueuedMessage
               ? gt`Updating queued message`

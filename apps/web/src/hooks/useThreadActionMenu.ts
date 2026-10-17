@@ -42,6 +42,7 @@ import { openThreadWorkspaceDialog, readCanMoveThreadWorkspace } from "../state/
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
 import { threadEnvironment } from "../state/threads";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
+import { useVcsTerminology } from "../state/vcs";
 import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
@@ -86,6 +87,9 @@ export function useThreadActionMenu(input: {
   const router = useRouter();
   const projects = useProjects();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const threadWorkspacePath =
+    threadRef === null ? null : (readThreadShell(threadRef)?.worktreePath ?? projectCwd);
+  const terminology = useVcsTerminology(threadRef?.environmentId ?? null, threadWorkspacePath);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const logicalProjectKeyByPhysicalKey = buildPhysicalToLogicalProjectKeyMap({
     projects,
@@ -118,11 +122,12 @@ export function useThreadActionMenu(input: {
   });
   const { copyToClipboard: copyBranchToClipboard } = useCopyToClipboard<{ branch: string }>({
     target: {
-      target: "branch name",
-      unavailableMessage: msg("Clipboard API is unavailable while copying branch name."),
-      failureMessage: msg("Failed to copy branch name to the clipboard."),
+      target: `${terminology.refNoun} name`,
+      unavailableMessage: msg`Clipboard API is unavailable while copying ${{ refNoun: terminology.refNoun }} name.`,
+      failureMessage: msg`Failed to copy ${{ refNoun: terminology.refNoun }} name to the clipboard.`,
     },
-    onError: (error) => failureToast(m(msg("Failed to copy branch")), error),
+    onError: (error) =>
+      failureToast(m(msg`Failed to copy ${{ refNoun: terminology.refNoun }}`), error),
   });
   const { copyToClipboard: copyThreadIdToClipboard } = useCopyToClipboard<{ threadId: ThreadId }>({
     onError: (error) => failureToast(m(msg("Failed to copy thread ID")), error),
@@ -152,6 +157,7 @@ export function useThreadActionMenu(input: {
       canRename: onStartRename !== undefined,
       ...(groups ? { grouped: !!thread.group, groups } : {}),
       branch: thread.branch ?? null,
+      terminology,
       projectFilter: null,
       isPinned: thread.pinnedAt != null,
       isSettled: supports.settlement && thread.settledOverride === "settled",

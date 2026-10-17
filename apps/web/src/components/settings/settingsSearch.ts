@@ -984,7 +984,11 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Start from remote"),
     to: "/settings/worktrees",
     scope: "project-defaults",
-    searchTerms: [msg("new worktrees start remote origin latest fetched branch local")],
+    searchTerms: [
+      msg(
+        "new worktrees workspaces start remote origin latest fetched matching branch bookmark local",
+      ),
+    ],
   },
   {
     id: "add-project-starts-in",
@@ -1376,7 +1380,7 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [
       msg("Version Control"),
       msg("Server environment"),
-      `version control git ${SOURCE_CONTROL_HOST_TERMS} hosting integrations credentials scan server environment`,
+      `version control git jujutsu jj bookmark workspace change ${SOURCE_CONTROL_HOST_TERMS} hosting integrations credentials scan server environment`,
     ],
   },
   {
@@ -1385,7 +1389,9 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/maintenance",
     targetId: "background-activity",
     searchTerms: [
-      msg("automatic remote branch refresh background credentials security keys seconds off"),
+      msg(
+        "automatic background remote ref branch bookmark refresh git jujutsu jj credentials security keys seconds off",
+      ),
     ],
     environmentOnly: true,
     scope: "environment-defaults",
@@ -1394,7 +1400,11 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "worktree-branch-naming",
     title: msg("Worktree branch naming"),
     to: "/settings/worktrees",
-    searchTerms: [msg("static semantic prefix custom prompt instructions feat fix refactor chore")],
+    searchTerms: [
+      msg(
+        "static semantic prefix custom prompt instructions feat fix refactor chore bookmark workspace jujutsu jj",
+      ),
+    ],
     environmentOnly: true,
     scope: "project-defaults",
   },
@@ -1462,7 +1472,11 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Actions"),
     to: "/settings/projects",
     scope: "project-defaults",
-    searchTerms: [msg("commands scripts setup run dev server checkout worktree t3.json import")],
+    searchTerms: [
+      msg(
+        "commands scripts setup run dev server checkout worktree jujutsu jj bookmark workspace change t3.json import",
+      ),
+    ],
   },
   {
     id: "project-repositories",

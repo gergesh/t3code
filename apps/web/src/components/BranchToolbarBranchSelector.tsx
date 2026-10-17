@@ -33,12 +33,14 @@ import {
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readLocalApi } from "../localApi";
+import { useStableCallback } from "../hooks/useStableCallback";
 import { useOpenPrLink } from "../lib/openPullRequestLink";
 import { usePaginatedBranches } from "../state/queries";
 import { useProjectClone } from "../state/projectClones";
 import { readThreadShell, useProject, useQuietThreadShell } from "../state/entities";
 import { useEnvironmentQuery } from "../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+import { resolveVcsTerminology, supportsVcsActions } from "@t3tools/shared/vcs";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { vcsEnvironment } from "../state/vcs";
@@ -284,17 +286,19 @@ export function BranchToolbarBranchSelector({
       : null,
   );
   const activeProjectCheckoutRoot = projectStatusQuery.data?.workingTree.rootPath;
+  const vcsActionsSupported = supportsVcsActions(branchStatusQuery.data);
   const trimmedBranchQuery = trimAsciiWhitespace(branchQuery);
   const branchRefState = usePaginatedBranches(
     {
       environmentId,
-      cwd: shouldLoadBranches ? branchCwd : null,
+      cwd: vcsActionsSupported && shouldLoadBranches ? branchCwd : null,
       // Substring search needs sanitized names to detect new-branch collisions; refs cannot contain ASCII
       // spaces.
       query: sanitizeNewRefName(trimmedBranchQuery),
     },
     messages,
   );
+  const vcsTerminology = resolveVcsTerminology(branchStatusQuery.data);
   const refs = branchRefState.refs;
   const branchByName = new Map(refs.map((refName) => [refName.name, refName] as const));
   const normalizedBranchQuery = trimmedBranchQuery.toLowerCase();
@@ -383,7 +387,7 @@ export function BranchToolbarBranchSelector({
     !activeWorktreePath &&
     startFromOrigin;
   const activeBranchRefQuery = useEnvironmentQuery(
-    needsRemoteBranchCheck
+    vcsActionsSupported && needsRemoteBranchCheck
       ? vcsEnvironment.listRefs({
           environmentId,
           input: {
@@ -406,29 +410,29 @@ export function BranchToolbarBranchSelector({
   const [isBranchActionPending, startBranchActionTransition] = useTransition();
   const totalBranchCount = branchRefState.data?.totalCount ?? 0;
   const branchStatusText = branchRefState.isLoadingFirstPage
-    ? gt`Loading refs...`
+    ? gt`Loading ${{ genericRefNounPlural: vcsTerminology.genericRefNounPlural }}...`
     : isFetchingNextPage
-      ? gt`Loading more refs...`
+      ? gt`Loading more ${{ genericRefNounPlural: vcsTerminology.genericRefNounPlural }}...`
       : hasNextPage
         ? gt`${plural(
             { total: totalBranchCount },
             {
-              one: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} refs`,
-              other: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} refs`,
+              one: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} ${{ genericRefNounPlural: vcsTerminology.genericRefNounPlural }}`,
+              other: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} ${{ genericRefNounPlural: vcsTerminology.genericRefNounPlural }}`,
             },
           )}`
         : null;
 
   const copyBranchName = (branchName: string) => {
     void writeTextToClipboard(branchName, {
-      target: "branch name",
-      unavailableMessage: msg("Clipboard API is unavailable while copying branch name."),
-      failureMessage: msg("Failed to copy branch name to the clipboard."),
+      target: `${vcsTerminology.refNoun} name`,
+      unavailableMessage: msg`Clipboard API is unavailable while copying ${{ refNoun: vcsTerminology.refNoun }} name.`,
+      failureMessage: msg`Failed to copy ${{ refNoun: vcsTerminology.refNoun }} name to the clipboard.`,
     }).then(undefined, (error: unknown) => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to copy branch name`,
+          title: gt`Failed to copy ${{ refNoun: vcsTerminology.refNoun }} name`,
           description: toBranchActionErrorMessage(error),
         }),
       );
@@ -442,7 +446,11 @@ export function BranchToolbarBranchSelector({
     event.preventDefault();
     event.stopPropagation();
     const items: ContextMenuItem<"copy-branch-name">[] = [
-      { id: "copy-branch-name", label: gt`Copy branch name`, icon: "copy" },
+      {
+        id: "copy-branch-name",
+        label: gt`Copy ${{ refNoun: vcsTerminology.refNoun }} name`,
+        icon: "copy",
+      },
     ];
     void api.contextMenu
       .show(items, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event))
@@ -453,6 +461,7 @@ export function BranchToolbarBranchSelector({
 
   const runBranchAction = (action: () => Promise<void>) => {
     if (
+      !vcsActionsSupported ||
       !readEnvironmentScope(environmentId, AuthSourceControlWriteScope) ||
       (hasServerThread && !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope))
     ) {
@@ -460,7 +469,7 @@ export function BranchToolbarBranchSelector({
         stackedThreadToast({
           type: "error",
           title: gt`Action unavailable`,
-          description: gt`This connection cannot change the thread's branch.`,
+          description: gt`This connection cannot change the thread's ${{ refNoun: vcsTerminology.refNoun }}.`,
         }),
       );
       return;
@@ -514,7 +523,14 @@ export function BranchToolbarBranchSelector({
   };
 
   const selectBranch = async (listedRef: VcsRef) => {
-    if (!canUpdateThreadBranch || !branchCwd || !activeProjectCwd || isBranchActionPending) return;
+    if (
+      !vcsActionsSupported ||
+      !canUpdateThreadBranch ||
+      !branchCwd ||
+      !activeProjectCwd ||
+      isBranchActionPending
+    )
+      return;
     const isCurrentPick = beginBranchPick();
     const projectCheckoutRoot = activeProjectCheckoutRoot;
     const projectRefName = projectStatusQuery.data?.refName ?? null;
@@ -623,7 +639,7 @@ export function BranchToolbarBranchSelector({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Failed to switch ref.`,
+            title: gt`Failed to switch ${{ genericRefNoun: vcsTerminology.genericRefNoun }}.`,
             description: toBranchActionErrorMessage(squashAtomCommandFailure(checkoutResult)),
           }),
         );
@@ -632,7 +648,7 @@ export function BranchToolbarBranchSelector({
   };
 
   const createRef = (rawName: string) => {
-    if (!canChangeThreadBranch) return;
+    if (!vcsActionsSupported || !canChangeThreadBranch) return;
     const name = sanitizeNewRefName(rawName);
     if (!branchCwd || !name || isBranchActionPending) return;
     const isCurrentPick = beginBranchPick();
@@ -675,7 +691,7 @@ export function BranchToolbarBranchSelector({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Failed to create and switch ref.`,
+            title: gt`Failed to create and switch ${{ genericRefNoun: vcsTerminology.genericRefNoun }}.`,
             description: toBranchActionErrorMessage(squashAtomCommandFailure(createBranchResult)),
           }),
         );
@@ -721,6 +737,7 @@ export function BranchToolbarBranchSelector({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes a default base branch to the server thread or draft once branches load for a new worktree thread
   useEffect(() => {
     if (
+      !vcsActionsSupported ||
       threadStarted ||
       effectiveEnvMode !== "worktree" ||
       activeWorktreePath ||
@@ -731,6 +748,7 @@ export function BranchToolbarBranchSelector({
     }
     setThreadBranch(worktreeBaseBranchCandidate, null, true);
   }, [
+    vcsActionsSupported,
     activeThreadBranch,
     activeWorktreePath,
     effectiveEnvMode,
@@ -739,7 +757,8 @@ export function BranchToolbarBranchSelector({
     worktreeBaseBranchCandidate,
   ]);
 
-  const handleOpenChange = (open: boolean) => {
+  const handleOpenChange = useStableCallback((open: boolean) => {
+    if (open && !vcsActionsSupported) return;
     setIsBranchMenuOpen(open);
     if (open && !isBranchMenuOpen && branchCwd !== null) {
       void refreshLocalStatusForPicker({
@@ -750,7 +769,7 @@ export function BranchToolbarBranchSelector({
     if (!open) {
       setBranchQuery("");
     }
-  };
+  });
 
   useImperativeHandle(
     ref,
@@ -761,7 +780,13 @@ export function BranchToolbarBranchSelector({
         handleOpenChange(true);
       },
     }),
-    [handleOpenChange, isBranchActionPending, isBranchMenuOpen, isInitialBranchesLoadPending],
+    [
+      handleOpenChange,
+      isBranchActionPending,
+      isBranchMenuOpen,
+      isInitialBranchesLoadPending,
+      vcsActionsSupported,
+    ],
   );
 
   const triggerLabel = resolveBranchTriggerLabel(
@@ -771,6 +796,7 @@ export function BranchToolbarBranchSelector({
       resolvedActiveBranch,
       resolvedActiveBranchIsRemote,
       startFromOrigin,
+      terminology: vcsTerminology,
     },
     messages,
   );
@@ -798,7 +824,8 @@ export function BranchToolbarBranchSelector({
   const openPrLink = useOpenPrLink(threadRef);
   const linkedIssues = serverThread?.issues ?? [];
 
-  function selectPickerItem(itemValue: string) {
+  const selectPickerItem = useStableCallback((itemValue: string) => {
+    if (!vcsActionsSupported) return;
     if (itemValue === checkoutPullRequestItemValue && prReference && onCheckoutPullRequestRequest) {
       beginBranchPick();
       handleOpenChange(false);
@@ -809,7 +836,10 @@ export function BranchToolbarBranchSelector({
       const refName = branchByName.get(itemValue);
       if (refName) void selectBranch(refName);
     }
-  }
+  });
+  const loadNextBranches = useStableCallback(() => {
+    if (vcsActionsSupported) branchRefState.loadNext();
+  });
 
   function renderPickerItem(itemValue: string, index: number) {
     if (checkoutPullRequestItemValue && itemValue === checkoutPullRequestItemValue) {
@@ -854,7 +884,8 @@ export function BranchToolbarBranchSelector({
         >
           <span className="truncate">
             <T>
-              Create new ref &quot;<Var>{newRefName}</Var>&quot;
+              Create new <Var>{vcsTerminology.genericRefNoun}</Var> &quot;<Var>{newRefName}</Var>
+              &quot;
             </T>
           </span>
         </ComboboxItem>
@@ -866,11 +897,13 @@ export function BranchToolbarBranchSelector({
 
     return (
       <BranchPickerRefItem
+        terminology={vcsTerminology}
         branch={refName}
         projectCwd={activeProjectCwd}
         index={index}
         value={itemValue}
         disabled={
+          !vcsActionsSupported ||
           !canUpdateThreadBranch ||
           (!canWriteSourceControl &&
             !isSelectingWorktreeBase &&
@@ -891,9 +924,10 @@ export function BranchToolbarBranchSelector({
 
   return (
     <BranchPicker
+      terminology={vcsTerminology}
       items={branchPickerItems}
       filteredItems={filteredBranchPickerItems}
-      open={isBranchMenuOpen}
+      open={isBranchMenuOpen && vcsActionsSupported}
       onOpenChange={handleOpenChange}
       onSelectItem={selectPickerItem}
       value={resolvedActiveBranch}
@@ -901,7 +935,7 @@ export function BranchToolbarBranchSelector({
       onQueryChange={setBranchQuery}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
-      onLoadNext={branchRefState.loadNext}
+      onLoadNext={loadNextBranches}
       statusText={branchStatusText}
       isLoadingRefs={branchRefState.isLoadingFirstPage}
       notice={
@@ -919,7 +953,12 @@ export function BranchToolbarBranchSelector({
       }
       originControl={
         isSelectingWorktreeBase
-          ? { checked: startFromOrigin, onCheckedChange: onStartFromOriginChange }
+          ? {
+              checked: startFromOrigin,
+              onCheckedChange: (checked) => {
+                if (vcsActionsSupported) onStartFromOriginChange(checked);
+              },
+            }
           : undefined
       }
       popupProps={{
@@ -970,7 +1009,7 @@ export function BranchToolbarBranchSelector({
               )
             }
             className="min-w-0 max-w-full active:scale-100"
-            disabled={isInitialBranchesLoadPending || isBranchActionPending}
+            disabled={!vcsActionsSupported || isInitialBranchesLoadPending || isBranchActionPending}
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
             aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
           >
