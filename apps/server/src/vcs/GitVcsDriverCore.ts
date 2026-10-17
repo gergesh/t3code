@@ -369,6 +369,10 @@ function parseReviewNumstatWithMeta(stdout: string): ParsedReviewNumstat {
   return { files, rawByPath, binaryPaths };
 }
 
+export function parseReviewNumstat(stdout: string): ReviewDiffFileStat[] {
+  return parseReviewNumstatWithMeta(stdout).files;
+}
+
 function diffAppendedReviewFiles(
   trackedFiles: ReadonlyArray<ReviewDiffFileStat>,
   completeFiles: ReadonlyArray<ReviewDiffFileStat>,
