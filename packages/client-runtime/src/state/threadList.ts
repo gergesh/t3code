@@ -19,7 +19,7 @@ import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
 import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
-  sortActiveThreadsByOrderKey,
+  sortActiveThreadsByLatestMessage,
   sortPinnedThreadsByOrderKey,
   sortSettledThreads,
   type SettledThreadTimestampInput,
@@ -276,7 +276,7 @@ export function partitionThreadList<T extends PartitionableThread>(
       ? sortWorkingThreadsBySend(active)
       : workingShelfEnabled
         ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
-        : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
+        : sortActiveThreadsByLatestMessage(active, visibleThreads),
   );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working));
   const snoozedThreads = adjacentGroupMembers(sortSnoozedThreads(snoozed));

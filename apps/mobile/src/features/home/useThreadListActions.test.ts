@@ -357,13 +357,12 @@ describe("thread reorder connection availability", () => {
     );
   });
 
-  it("moves an active thread past a cached offline neighbor by writing only itself", async () => {
+  it("does not move an active thread, since Active is ordered by latest message", async () => {
     const moved = offlineNeighborCase(null);
+    state.connectedEnvironmentIds = [primaryEnvironmentId, otherEnvironmentId];
 
-    expect(await useThreadListActions().moveThread(moved, "up")).toBe(true);
-    expect(state.requests).toEqual([
-      expect.objectContaining({ action: "reorderActive", environmentId: primaryEnvironmentId }),
-    ]);
+    expect(await useThreadListActions().moveThread(moved, "up")).toBe(false);
+    expect(state.requests).toEqual([]);
   });
 });
 

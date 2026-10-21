@@ -36,11 +36,7 @@ import {
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import {
-  activeThreadSortKey,
-  sortActiveThreadsByOrderKey,
-  sortPinnedThreadsByOrderKey,
-} from "@t3tools/client-runtime/state/thread-sort";
+import { sortPinnedThreadsByOrderKey } from "@t3tools/client-runtime/state/thread-sort";
 import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
@@ -649,38 +645,17 @@ describe("Working shelf (beta)", () => {
         const target = resolveSidebarDropTarget(grouped, drag, over)!;
         expect(target.group).toBe(group);
         expect(target.activeOrder.join(" ")).toContain(order);
-        const plan = planSidebarThreadDrop({
-          activeKey: drag,
-          activeSection: "active",
-          target,
-          pinnedOrder: [],
-          activeOrder: ["a", "g1", "g2", "b", "h1", "c"],
-          pinnedKeysById: new Map(),
-          activeKeysById: keysById,
-          reorderableKeys: writable,
-        });
-        // The neighbor rows can hold keys out of order. Only the thread is written, plus the
-        // member that takes over as first in the group it led.
-        const assignments = plan.kind === "move-active" ? plan.assignments : [];
-        expect(assignments.map(({ id }) => id)).toEqual(
-          drag === "g1" ? ["g1", "g2"] : drag === "a" && over === "heading:G" ? [] : [drag],
-        );
-        const keys = new Map([...keysById, ...assignments.map((a) => [a.id, a.orderKey] as const)]);
-        const groups = new Map([
-          ["g1", "G"],
-          ["g2", "G"],
-          ["h1", "H"],
-        ]);
-        if (group === null) groups.delete(drag);
-        else groups.set(drag, group);
-        const sorted = [...keys.keys()].sort((x, y) => (keys.get(x)! < keys.get(y)! ? -1 : 1));
-        const listed = sorted.flatMap((key) => {
-          const id = groups.get(key);
-          if (id === undefined) return [key];
-          const members = sorted.filter((other) => groups.get(other) === id);
-          return members[0] === key ? members : [];
-        });
-        expect(listed).toEqual(target.activeOrder);
+        // Active is ordered by latest message, so the drop writes no order; only the group changes.
+        expect(
+          planSidebarThreadDrop({
+            activeKey: drag,
+            activeSection: "active",
+            target,
+            pinnedOrder: [],
+            pinnedKeysById: new Map(),
+            reorderableKeys: writable,
+          }),
+        ).toEqual({ kind: "none" });
       });
 
       it("offers a new thread only where one can start, and names machines when they differ", () => {
@@ -798,17 +773,14 @@ describe("Working shelf (beta)", () => {
         id: ThreadId.make(id),
         environmentId,
         createdAt: `2026-03-09T${id === "offline" ? "12" : id === "online" ? "11" : "10"}:00:00.000Z`,
-        activeOrderKey: key,
         pinOrderKey: key,
       });
       const keyOf = (entry: ReturnType<typeof thread>) =>
         scopedThreadKey(scopeThreadRef(entry.environmentId, entry.id));
       const planDrop = (input: {
-        section: "active" | "pinned";
         rows: ReturnType<typeof thread>[];
         moved: ReturnType<typeof thread>;
         order: ReturnType<typeof thread>[];
-        from?: "active" | "pinned";
         connectedEnvironmentIds?: EnvironmentId[];
       }) => {
         const writable = resolveSidebarReorderableThreadKeys({
@@ -816,44 +788,22 @@ describe("Working shelf (beta)", () => {
           serverConfigs,
           connectedEnvironmentIds: input.connectedEnvironmentIds ?? [onlineEnvironmentId],
         });
-        const sort = (rows: typeof input.rows) =>
-          input.section === "active"
-            ? sortActiveThreadsByOrderKey(rows)
-            : sortPinnedThreadsByOrderKey(rows);
-        const originalOrder = sort(input.rows).map(keyOf);
+        const originalOrder = sortPinnedThreadsByOrderKey(input.rows).map(keyOf);
         const targetOrder = input.order.map(keyOf);
-        const keysById = new Map(
-          input.rows.map((entry) => [
-            keyOf(entry),
-            input.section === "active" ? activeThreadSortKey(entry) : entry.pinOrderKey,
-          ]),
-        );
+        const keysById = new Map(input.rows.map((entry) => [keyOf(entry), entry.pinOrderKey]));
         const plan = planSidebarThreadDrop({
           activeKey: keyOf(input.moved),
-          activeSection: input.from ?? input.section,
-          target: { section: input.section, pinnedOrder: targetOrder, activeOrder: targetOrder },
+          activeSection: "pinned",
+          target: { section: "pinned", pinnedOrder: targetOrder, activeOrder: [] },
           pinnedOrder: originalOrder,
-          activeOrder: originalOrder,
           pinnedKeysById: keysById,
-          activeKeysById: keysById,
           reorderableKeys: writable,
         });
-        const assignments =
-          plan.kind === "move-active" || plan.kind === "reorder-pinned"
-            ? plan.assignments
-            : plan.kind === "pin"
-              ? [
-                  ...plan.extraAssignments,
-                  ...(plan.orderKey === undefined
-                    ? []
-                    : [{ id: keyOf(input.moved), orderKey: plan.orderKey }]),
-                ]
-              : [];
+        const assignments = plan.kind === "reorder-pinned" ? plan.assignments : [];
         const assignedKeys = new Map(assignments.map(({ id, orderKey }) => [id, orderKey]));
-        const actualOrder = sort(
+        const actualOrder = sortPinnedThreadsByOrderKey(
           input.rows.map((entry) => ({
             ...entry,
-            activeOrderKey: assignedKeys.get(keyOf(entry)) ?? entry.activeOrderKey,
             pinOrderKey: assignedKeys.get(keyOf(entry)) ?? entry.pinOrderKey,
           })),
         ).map(keyOf);
@@ -861,12 +811,12 @@ describe("Working shelf (beta)", () => {
         return { plan, assignments, actualOrder, targetOrder };
       };
 
-      it.each(["active", "pinned"] as const)("preserves a keyed offline bound in %s", (section) => {
+      it("preserves a keyed offline bound in pinned", () => {
         const bound = thread("offline", offlineEnvironmentId, "m");
         const moved = thread("online", onlineEnvironmentId, "t");
-        const result = planDrop({ section, rows: [bound, moved], moved, order: [moved, bound] });
+        const result = planDrop({ rows: [bound, moved], moved, order: [moved, bound] });
 
-        expect(result.plan.kind).toBe(section === "active" ? "move-active" : "reorder-pinned");
+        expect(result.plan.kind).toBe("reorder-pinned");
         expect(result.assignments.map(({ id }) => id)).toEqual([keyOf(moved)]);
         expect(result.actualOrder).toEqual(result.targetOrder);
       });
@@ -876,13 +826,63 @@ describe("Working shelf (beta)", () => {
         const online = thread("b", onlineEnvironmentId, "m");
         const moved = thread("c", onlineEnvironmentId, "z");
         const result = planDrop({
-          section: "pinned",
           rows: [offline, online, moved],
           moved,
           order: [offline, moved, online],
         });
         expect(result.assignments.map(({ id }) => id)).toEqual([keyOf(moved), keyOf(online)]);
         expect(result.actualOrder).toEqual(result.targetOrder);
+      });
+    });
+
+    it.each([
+      ["pinned", "p1"],
+      ["active", "a2"],
+      ["settled", "s1"],
+    ] as const)(
+      "does not move a Working thread into %s when its reference drag ends in the sidebar",
+      (section, overKey) => {
+        const target = resolveSidebarDropTarget(items, "w1", overKey);
+        expect(target?.section).toBe(section);
+        expect(
+          planSidebarThreadDrop({
+            activeKey: "w1",
+            activeSection: "working",
+            target: target!,
+            pinnedOrder: ["p1"],
+            pinnedKeysById: new Map([["p1", "m"]]),
+            reorderableKeys: new Set(),
+          }),
+        ).toEqual({ kind: "none" });
+      },
+    );
+
+    it("only changes lifecycle when dropping into Active", () => {
+      const base = {
+        pinnedOrder: ["p1"],
+        pinnedKeysById: new Map([["p1", "m"]]),
+        reorderableKeys: new Set<string>(),
+      };
+      expect(
+        planSidebarThreadDrop({
+          ...base,
+          activeKey: "a1",
+          activeSection: "active",
+          target: { section: "active", pinnedOrder: ["p1"], activeOrder: ["a2", "a1"] },
+        }),
+      ).toEqual({ kind: "none" });
+      expect(
+        planSidebarThreadDrop({
+          ...base,
+          activeKey: "p1",
+          activeSection: "pinned",
+          target: { section: "active", pinnedOrder: [], activeOrder: ["a1", "p1", "a2"] },
+        }),
+      ).toEqual({
+        kind: "move-active",
+        unpin: true,
+        unsettle: false,
+        unsnooze: false,
       });
     });
   });

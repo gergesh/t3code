@@ -148,6 +148,26 @@ function activeThreadAnchorTimestampMs(thread: {
   );
 }
 
+type ActiveThreadSortInput = GroupedOrderRow & {
+  readonly unsettledAt?: string | null | undefined;
+  readonly latestUserMessageAt?: string | null | undefined;
+  readonly latestUserAuthoredMessageAt?: string | null | undefined;
+};
+
+function activeThreadTimestampMs(thread: ActiveThreadSortInput): number {
+  // Wakes and agent messages also carry the user role, so only messages the
+  // user wrote lift a thread. Servers that predate the field omit it.
+  const latestMessageAt =
+    thread.latestUserAuthoredMessageAt === undefined
+      ? thread.latestUserMessageAt
+      : thread.latestUserAuthoredMessageAt;
+  return Math.max(
+    toSortableTimestamp(thread.createdAt) ?? 0,
+    toSortableTimestamp(thread.unsettledAt ?? undefined) ?? 0,
+    toSortableTimestamp(latestMessageAt ?? undefined) ?? 0,
+  );
+}
+
 export function sortThreads<T extends { readonly id: string } & ThreadSortInput>(
   threads: readonly T[],
   sortOrder: SidebarThreadSortOrder,
@@ -482,4 +502,40 @@ export function sortActiveThreadsByOrderKey<T extends ActiveOrderRow>(
       (left.environmentId ?? "").localeCompare(right.environmentId ?? "")
     );
   });
+}
+
+/**
+ * Active order with the Working section off: the thread the user last wrote in goes first. A group
+ * sits at its newest member's place, also counting members in other sections (`context`), and
+ * lists its threads oldest first.
+ */
+export function sortActiveThreadsByLatestMessage<T extends ActiveThreadSortInput>(
+  threads: readonly T[],
+  context: readonly T[] = threads,
+): T[] {
+  if (threads.length < 2) return [...threads];
+  const timestamps = new Map(threads.map((thread) => [thread, activeThreadTimestampMs(thread)]));
+  const groupTimes = new Map<string, number>();
+  if (threads.some((thread) => thread.group)) {
+    // A listed copy wins over its context copy: it can carry an unsaved group change.
+    const rows = new Map<string, T>();
+    for (const thread of [...context, ...threads])
+      if (thread.archivedAt == null) rows.set(`${thread.environmentId ?? ""}:${thread.id}`, thread);
+    for (const thread of rows.values()) {
+      if (!thread.group) continue;
+      const at = timestamps.get(thread) ?? activeThreadTimestampMs(thread);
+      groupTimes.set(thread.group.id, Math.max(groupTimes.get(thread.group.id) ?? at, at));
+    }
+  }
+  const placeOf = (thread: T) =>
+    (thread.group ? groupTimes.get(thread.group.id) : undefined) ?? timestamps.get(thread)!;
+  const createdAt = (thread: T) => toSortableTimestamp(thread.createdAt) ?? 0;
+  return [...threads].sort(
+    (left, right) =>
+      placeOf(right) - placeOf(left) ||
+      (left.group?.id ?? "").localeCompare(right.group?.id ?? "") ||
+      (left.group ? createdAt(left) - createdAt(right) : 0) ||
+      left.id.localeCompare(right.id) ||
+      (left.environmentId ?? "").localeCompare(right.environmentId ?? ""),
+  );
 }
