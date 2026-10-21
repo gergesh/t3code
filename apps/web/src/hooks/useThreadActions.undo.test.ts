@@ -318,18 +318,12 @@ describe("settle and snooze Undo", () => {
     });
   });
 
-  it("puts a manually ordered thread back in its active position", async () => {
+  it("does not restore a manual Active position, since Active sorts by latest message", async () => {
     threadShell.activeOrderKey = "b5";
     await useThreadActions().settleThread(target);
     await currentUndo()();
     expect(commands.unsettle).toHaveBeenCalledOnce();
-    expect(commands.reorderActive).toHaveBeenCalledExactlyOnceWith({
-      environmentId: target.environmentId,
-      input: { threadId: target.threadId, orderKey: "b5" },
-    });
-    expect(commands.unsettle.mock.invocationCallOrder[0]).toBeLessThan(
-      commands.reorderActive.mock.invocationCallOrder[0]!,
-    );
+    expect(commands.reorderActive).not.toHaveBeenCalled();
   });
 
   it("puts an automatically ordered thread back at its Active anchor", async () => {
