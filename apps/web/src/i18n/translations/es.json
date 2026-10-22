@@ -3593,7 +3593,6 @@
   "35e0b8f7418b4a86": "Clic para poner en cola, {modifier}-clic para redirigir",
   "eed080cf5eb25bfd": "Resumir {tokens} tokens del historial y enviar",
   "e4116d7f64a6f593": "Compactar {tokens} tokens del historial antes de enviar",
-  "d6143c122719b099": "Conservar",
   "7335dc479a68818e": "Compactar",
   "b2411ad43ce3b143": "El próximo envío conserva los {tokens} tokens.",
   "ab6720311ff3140d": "El próximo envío compacta primero {tokens} tokens.",

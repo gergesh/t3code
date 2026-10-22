@@ -3593,7 +3593,6 @@
   "35e0b8f7418b4a86": "Cliquez pour mettre en file d’attente, {modifier}-clic pour réorienter",
   "eed080cf5eb25bfd": "Résumer {tokens} tokens d’historique, puis envoyer",
   "e4116d7f64a6f593": "Compacter {tokens} tokens d’historique avant l’envoi",
-  "d6143c122719b099": "Garder",
   "7335dc479a68818e": "Compacter",
   "b2411ad43ce3b143": "Le prochain envoi garde les {tokens} tokens.",
   "ab6720311ff3140d": "Le prochain envoi compacte d’abord {tokens} tokens.",

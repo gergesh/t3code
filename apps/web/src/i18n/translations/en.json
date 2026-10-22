@@ -3593,7 +3593,6 @@
   "35e0b8f7418b4a86": "Click to queue, {modifier}-click to steer",
   "eed080cf5eb25bfd": "Summarize {tokens} tokens of history, then send",
   "e4116d7f64a6f593": "Compact {tokens} tokens of history before sending",
-  "d6143c122719b099": "Keep",
   "7335dc479a68818e": "Compact",
   "b2411ad43ce3b143": "Next send keeps all {tokens} tokens.",
   "ab6720311ff3140d": "Next send compacts {tokens} tokens first.",

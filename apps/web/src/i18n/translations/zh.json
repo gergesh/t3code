@@ -3598,7 +3598,6 @@
   "35e0b8f7418b4a86": "点击以加入队列，{modifier}+点击以引导",
   "eed080cf5eb25bfd": "先总结 {tokens} token 的历史记录，再发送",
   "e4116d7f64a6f593": "发送前压缩 {tokens} token 的历史记录",
-  "d6143c122719b099": "保留",
   "7335dc479a68818e": "压缩",
   "b2411ad43ce3b143": "下次发送时保留全部 {tokens} token。",
   "ab6720311ff3140d": "下次发送前先压缩 {tokens} token。",
