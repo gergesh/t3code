@@ -109,7 +109,11 @@ import {
   replaceTextRange,
 } from "../../composer-logic";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
-import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
+import {
+  compactBeforeSendSkipReason,
+  deriveComposerSendState,
+  getAntigravitySendBlockReason,
+} from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
 import {
   dataTransferHasComposerMention,
@@ -1547,11 +1551,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     projectSelectionRequired ||
     environmentUnavailable !== null ||
     (!hasMessageToSend && !showResumeAction);
+  const compactSkipReason = compactBeforeSendSkipReason(prompt);
+  const compactsBeforeSend =
+    props.resumeCompactionTokens !== null && props.compactRequested && compactSkipReason === null;
   const collapsedComposerPrimaryActionLabel = composerSendHeld
     ? gt`Sending when ready`
     : showResumeAction
       ? gt`Resume thread`
-      : props.resumeCompactionTokens !== null && props.compactRequested
+      : compactsBeforeSend
         ? gt`Open composer to compact and send`
         : gt`Send message`;
   const showMobilePendingAnswerActions =
@@ -4623,8 +4630,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onClick={(event) => {
                       event.stopPropagation();
                       if (showResumeAction) onResume();
-                      else if (props.resumeCompactionTokens !== null && props.compactRequested)
-                        expandMobileComposer();
+                      else if (compactsBeforeSend) expandMobileComposer();
                       else submitComposer();
                     }}
                   >
@@ -4943,8 +4949,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPreviousPendingQuestion={onPreviousActivePendingUserInputQuestion}
                     onInterrupt={handleInterruptPrimaryActionStable}
                     compactBeforeSendTokens={props.resumeCompactionTokens}
-                    hideCompactToggle={dictationTakesFooter}
+                    hideCompactToggle={false}
+                    speechNotice={joinsSpeechControls ? speechNotice : null}
+                    speechAction={joinsSpeechControls ? speechControls : null}
                     promptCacheLabel={props.promptCacheLabel}
+                    compactSkipReason={compactSkipReason}
                     compactRequested={props.compactRequested}
                     onToggleCompactRequested={props.onToggleCompactRequested}
                   >
