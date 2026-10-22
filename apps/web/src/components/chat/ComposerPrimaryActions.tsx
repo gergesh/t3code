@@ -74,8 +74,8 @@ interface ComposerPrimaryActionsProps {
   onInterrupt: () => void;
   compactBeforeSendTokens?: number | null;
   hideCompactToggle?: boolean;
-  keepFullHistory?: boolean;
-  onToggleKeepFullHistory?: () => void;
+  compactRequested?: boolean;
+  onToggleCompactRequested?: () => void;
 }
 
 const formatPendingPrimaryActionLabel = (
@@ -329,8 +329,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   onInterrupt,
   compactBeforeSendTokens = null,
   hideCompactToggle = false,
-  keepFullHistory = false,
-  onToggleKeepFullHistory,
+  compactRequested = false,
+  onToggleCompactRequested,
 }: ComposerPrimaryActionsProps) {
   const gt = useGT();
   const m = useMessages();
@@ -462,7 +462,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
       ? formatContextWindowTokens(compactBeforeSendTokens, formattingLocale)
       : null;
-  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
+  const compactsBeforeSend = compactTokens !== null && compactRequested;
 
   const submitLabel = showResume
     ? gt`Resume thread`
@@ -598,30 +598,28 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             type="button"
             className="flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-(--control-radius) px-2 font-medium text-base text-foreground/80 tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 sm:text-sm aria-pressed:bg-accent/60 aria-pressed:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:text-muted-foreground"
             {...pointerFocusProps}
-            aria-pressed={!keepFullHistory}
+            aria-pressed={compactRequested}
             aria-label={gt`Compact ${{ tokens: compactTokens }} tokens of history before sending`}
             disabled={!canOperateThread}
-            onClick={onToggleKeepFullHistory}
+            onClick={onToggleCompactRequested}
           />
         }
         label={
           <>
             <div>
-              {keepFullHistory
-                ? gt`Next send keeps all ${{ tokens: compactTokens }} tokens.`
-                : gt`Next send compacts ${{ tokens: compactTokens }} tokens first.`}
+              {compactRequested
+                ? gt`Next send compacts ${{ tokens: compactTokens }} tokens first.`
+                : gt`Next send keeps all ${{ tokens: compactTokens }} tokens.`}
             </div>
             <div>
-              {keepFullHistory ? gt`Click to compact first` : gt`Click to keep full history`}
+              {compactRequested ? gt`Click to keep full history` : gt`Click to compact first`}
             </div>
           </>
         }
       >
         <Minimize2Icon aria-hidden="true" />
         <span className="@max-[480px]/composer-surface:hidden">
-          {keepFullHistory
-            ? gt({ context: "keep full history instead of compacting" })`Keep`
-            : gt({ context: "verb, compact history before sending" })`Compact`}
+          {gt({ context: "verb, compact history before sending" })`Compact`}
         </span>
         <span className="text-muted-foreground">{compactTokens}</span>
       </SharedTooltipTrigger>

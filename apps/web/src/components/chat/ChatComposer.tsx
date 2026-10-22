@@ -493,8 +493,8 @@ export interface ChatComposerProps {
   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
   scrollToEndShown?: boolean;
   resumeCompactionTokens: number | null;
-  keepFullHistory: boolean;
-  onToggleKeepFullHistory: () => void;
+  compactRequested: boolean;
+  onToggleCompactRequested: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
@@ -1550,7 +1550,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ? gt`Sending when ready`
     : showResumeAction
       ? gt`Resume thread`
-      : props.resumeCompactionTokens !== null && !props.keepFullHistory
+      : props.resumeCompactionTokens !== null && props.compactRequested
         ? gt`Open composer to compact and send`
         : gt`Send message`;
   const showMobilePendingAnswerActions =
@@ -4622,7 +4622,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onClick={(event) => {
                       event.stopPropagation();
                       if (showResumeAction) onResume();
-                      else if (props.resumeCompactionTokens !== null && !props.keepFullHistory)
+                      else if (props.resumeCompactionTokens !== null && props.compactRequested)
                         expandMobileComposer();
                       else submitComposer();
                     }}
@@ -4942,11 +4942,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPreviousPendingQuestion={onPreviousActivePendingUserInputQuestion}
                     onInterrupt={handleInterruptPrimaryActionStable}
                     compactBeforeSendTokens={props.resumeCompactionTokens}
-                    hideCompactToggle={false}
-                    keepFullHistory={props.keepFullHistory}
-                    onToggleKeepFullHistory={props.onToggleKeepFullHistory}
-                    speechNotice={joinsSpeechControls ? speechNotice : null}
-                    speechAction={joinsSpeechControls ? speechControls : null}
+                    hideCompactToggle={dictationTakesFooter}
+                    compactRequested={props.compactRequested}
+                    onToggleCompactRequested={props.onToggleCompactRequested}
                   >
                     {joinsSpeechControls || !speechControls ? null : (
                       <span className="relative flex shrink-0 items-center">
