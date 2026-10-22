@@ -74,6 +74,7 @@ interface ComposerPrimaryActionsProps {
   onInterrupt: () => void;
   compactBeforeSendTokens?: number | null;
   hideCompactToggle?: boolean;
+  promptCacheLabel?: string | null;
   compactRequested?: boolean;
   onToggleCompactRequested?: () => void;
 }
@@ -329,6 +330,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   onInterrupt,
   compactBeforeSendTokens = null,
   hideCompactToggle = false,
+  promptCacheLabel = null,
   compactRequested = false,
   onToggleCompactRequested,
 }: ComposerPrimaryActionsProps) {
@@ -611,6 +613,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
                 ? gt`Next send compacts ${{ tokens: compactTokens }} tokens first.`
                 : gt`Next send keeps all ${{ tokens: compactTokens }} tokens.`}
             </div>
+            {promptCacheLabel ? <div>{promptCacheLabel}</div> : null}
             <div>
               {compactRequested ? gt`Click to keep full history` : gt`Click to compact first`}
             </div>
