@@ -789,6 +789,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 snoozeSupported
                 pinningSupported
                 multiplePullRequestsSupported={multiplePullRequestsSupported}
+                worktreeMergeConfigured={false}
                 isPinned={sample.pinned}
                 dropVerb={null}
                 dragOverPinned={false}
@@ -823,6 +824,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 renamingTitle=""
                 onContextMenu={noop}
                 onSettle={noop}
+                onMergeWorktree={noop}
                 onActionSweepStart={noop}
                 onUnsettle={noop}
                 onSnooze={noop}
