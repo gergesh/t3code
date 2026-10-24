@@ -14,6 +14,7 @@ const baseState: ThreadActionMenuState = {
   branch: null,
   isPinned: false,
   isSettled: false,
+  canMergeWorktree: false,
   autoSettleEnabled: true,
   isSnoozed: false,
   canSnoozeNow: true,

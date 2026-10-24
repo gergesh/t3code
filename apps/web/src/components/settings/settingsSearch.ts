@@ -1021,6 +1021,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/worktrees",
     scope: "project-defaults",
     searchTerms: [
+      msg({ context: "settings section about creating worktrees" })`Creation`,
       msg(
         "new worktrees workspaces start remote origin latest fetched matching branch bookmark local",
       ),
@@ -1039,6 +1040,13 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/worktrees",
     scope: "project-defaults",
     searchTerms: ["custom script workspace provider delete cleanup teardown t3.json"],
+  },
+  {
+    id: "worktree-merge-command",
+    title: msg("Worktree merge command"),
+    to: "/settings/general",
+    scope: "project-defaults",
+    searchTerms: ["custom script workspace land integrate default branch main jw t3.json"],
   },
   {
     id: "add-project-starts-in",

@@ -68,7 +68,11 @@ import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
-import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+import {
+  canTurnThreadIntoProject,
+  readThreadWorktreeMergeAvailable,
+  useThreadActions,
+} from "./useThreadActions";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -106,6 +110,7 @@ export function useThreadActionMenu(input: {
   const {
     settleThread,
     unsettleThread,
+    confirmAndMergeThreadWorktree,
     snoozeThread,
     unsnoozeThread,
     pinThread,
@@ -173,6 +178,7 @@ export function useThreadActionMenu(input: {
       terminology,
       isPinned: thread.pinnedAt != null,
       isSettled: supports.settlement && thread.settledOverride === "settled",
+      canMergeWorktree: readThreadWorktreeMergeAvailable(threadRef),
       autoSettleEnabled: thread.autoSettleDisabledAt == null,
       isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
       canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
@@ -298,6 +304,9 @@ export function useThreadActionMenu(input: {
           await reportFailure(m(msg("Failed to un-settle thread")), () =>
             unsettleThread(threadRef),
           );
+          return;
+        case "merge-worktree":
+          await confirmAndMergeThreadWorktree(threadRef);
           return;
         case "unsnooze":
           await reportFailure(m(msg("Failed to wake thread")), () => unsnoozeThread(threadRef));
