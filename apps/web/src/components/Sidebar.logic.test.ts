@@ -582,11 +582,11 @@ describe("Working shelf (beta)", () => {
     const items: readonly SidebarListItem[] = [
       marker("pinned-header"),
       row("p1", "pinned"),
+      marker("working-header"),
+      row("w1", "working"),
       marker("pinned-divider"),
       row("a1", "active"),
       row("a2", "active"),
-      marker("working-header"),
-      row("w1", "working"),
       marker("settled-header"),
       row("s1", "settled"),
     ];
@@ -780,9 +780,7 @@ describe("Working shelf (beta)", () => {
             activeSection: drag.startsWith("u") ? "active" : "pinned",
             target,
             pinnedOrder: listed,
-            activeOrder: [],
             pinnedKeysById: new Map(threads.map((entry) => [entry.id, entry.pinOrderKey])),
-            activeKeysById: new Map(),
             reorderableKeys: new Set(listed),
           });
           const keys = new Map(
