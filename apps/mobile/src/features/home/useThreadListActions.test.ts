@@ -366,6 +366,7 @@ describe("pinned thread operation permissions", () => {
   });
 });
 
+// Active is ordered by latest message, so only Pinned has moves to plan.
 describe("thread reorder connection availability", () => {
   const offlineNeighborCase = (pinnedAt: string | null) => {
     const moved = makeThread({ pinnedAt });
@@ -399,16 +400,7 @@ describe("thread reorder connection availability", () => {
     );
   });
 
-  it("moves an active thread past a cached offline neighbor by writing only itself", async () => {
-    const moved = offlineNeighborCase(null);
-
-    expect(await useThreadListActions().moveThread(moved, "up")).toBe(true);
-    expect(state.requests).toEqual([
-      expect.objectContaining({ action: "reorderActive", environmentId: primaryEnvironmentId }),
-    ]);
-  });
-
-  it.each(["active", "pinned"] as const)(
+  it.each<"active" | "pinned">(["pinned"])(
     "uses the latest connection state in a retained %s move callback",
     async (section) => {
       const moved = makeThread({
