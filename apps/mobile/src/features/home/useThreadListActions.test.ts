@@ -324,6 +324,7 @@ describe("pinned thread operation permissions", () => {
   });
 });
 
+// Active is ordered by latest message, so only Pinned has moves to plan.
 describe("thread reorder connection availability", () => {
   const offlineNeighborCase = (pinnedAt: string | null) => {
     const moved = makeThread({ pinnedAt });
