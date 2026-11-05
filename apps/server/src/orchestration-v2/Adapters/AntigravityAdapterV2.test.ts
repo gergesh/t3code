@@ -59,6 +59,7 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as ServerConfig from "../../config.ts";
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
+import * as GitWorkflowService from "../../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
 import * as EventSink from "../EventSink.ts";
 import * as EventStore from "../EventStore.ts";
@@ -3180,6 +3181,9 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
               eventSink,
               IdAllocator.layer,
               ThreadCommandExecutor.layer,
+              Layer.mock(GitWorkflowService.GitWorkflowService)({
+                currentRefName: () => Effect.succeed(null),
+              }),
             ).pipe(Layer.provideMerge(git)),
           ),
         ),

@@ -1,5 +1,6 @@
 import { act, render, type Screen } from "../../test/render";
 import { EnvironmentId, type ProjectScript } from "@t3tools/contracts";
+import { AsyncResult } from "effect/reactivity";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -44,6 +45,8 @@ const open = (screen: Screen, nextRequest: ProjectScriptEditorRequest, workspace
     </StrictMode>,
   );
 
+const submit = () => document.querySelector("form")!.requestSubmit();
+
 function setup() {
   onSubmit.mockReset();
   onClose.mockReset();
@@ -68,7 +71,12 @@ describe("project action editor save lifecycle", () => {
       settleLabel!.click();
     });
     await act(async () => submit());
-    expect(onSubmit).toHaveBeenCalledWith("build", expect.objectContaining({ runOnSettle: true }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      "build",
+      expect.objectContaining({ runOnSettle: true }),
+      expect.any(Function),
+      false,
+    );
   });
 });
 

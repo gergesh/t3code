@@ -5,6 +5,7 @@ import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
   ProjectId,
+  GitCommandError,
   ProviderInstanceId,
   ProviderDriverKind,
   type ServerProvider,
@@ -200,7 +201,6 @@ const clientLaunchHarness = (input: {
       workspaceScanDirectory: Effect.succeed,
     }),
     Layer.mock(PeerForwarding.PeerForwarding)({}),
-    VcsDriverRegistry.layer,
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
       namedProjectsRoot: "/projects",
       isScratchProject: () => Effect.succeed(false),
@@ -225,6 +225,7 @@ const clientLaunchHarness = (input: {
     ),
     DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer)),
   ).pipe(
+    Layer.provideMerge(VcsDriverRegistry.layer),
     Layer.provideMerge(GitVcsDriver.layer),
     Layer.provideMerge(VcsProcess.layer),
     Layer.provideMerge(
@@ -721,7 +722,9 @@ it.effect("an invalid Jujutsu launch names the project's workspaces", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-jj-refusal-" });
+    const root = yield* fileSystem.realPath(
+      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-jj-refusal-" }),
+    );
     // Repository detection only needs the marker, not a jj executable.
     yield* fileSystem.makeDirectory(path.join(root, ".jj"));
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
@@ -872,9 +875,9 @@ it.effect.each([[false, ""] as const, [true, " and colocated Git worktrees"] as 
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-launch-jj-workspace-",
-      });
+      const root = yield* fileSystem.realPath(
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-jj-workspace-" }),
+      );
       const repo = path.join(root, "repo");
       const workspace = path.join(root, "secondary");
       const alias = path.join(root, "secondary-alias");
@@ -931,10 +934,11 @@ it.effect.each([[false, ""] as const, [true, " and colocated Git worktrees"] as 
           code: "invalid_request",
         });
       }
+      // An alias launches into the path jj registered, so the thread stays bound to it.
       expect(launched.map((launch) => launch.workspaceStrategy)).toEqual(
         allowedPaths.map((worktreePath) => ({
           type: "existing_worktree",
-          worktreePath,
+          worktreePath: worktreePath === alias ? workspace : worktreePath,
         })),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

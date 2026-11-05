@@ -50,10 +50,7 @@ import {
   sanitizeFeatureBranchName,
 } from "@t3tools/shared/git";
 import { isSshRemoteUrl } from "@t3tools/shared/sourceControl";
-import {
-  type ChangeRequestTerminology,
-  UNKNOWN_SOURCE_CONTROL_CLIENT,
-} from "@t3tools/source-control-core/shared/definition";
+import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t3tools/source-control-core/shared/definition";
 import {
   normalizeThreadPullRequestKey,
   threadPullRequestKeyOf,
@@ -77,16 +74,18 @@ import * as ServerSettings from "../serverSettings.ts";
 import { type GitManagerFailureReason, GitManagerServiceError } from "@t3tools/contracts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isNonRepositoryGitStderr } from "../vcs/GitVcsDriverCore.ts";
-import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import {
   cutText,
+  branchChangeRequestProvider,
   findOpenPr,
+  formatCommitMessage,
   headBranchProbe,
   isCommitAction,
   matchesBranchHeadContext,
   normalizePullRequestReference,
+  parseCustomCommitMessage,
   pullRequestRepositoryKey,
   readProjectSettings,
   resolveBranchHeadContext,
@@ -1803,7 +1802,9 @@ export const make = Effect.gen(function* () {
   ) {
     const parsedByNumber = new Map<number, PullRequestInfo>();
 
-    const provider = yield* branchChangeRequestProvider(cwd, headContext.remoteName);
+    const provider = yield* withChangeRequestServices(
+      branchChangeRequestProvider(readRemoteUrlNullable, cwd, headContext.remoteName),
+    );
     const probe = headBranchProbe(
       provider,
       headContext.headSelectors,
@@ -1983,6 +1984,8 @@ export const make = Effect.gen(function* () {
     status: { branch: string; upstreamRef: string | null; hasUpstream: boolean },
     changeRequestLabel: string,
   ) {
+    // An unavailable provider is reported by the change-request step, before any Git work there.
+    if (Option.isNone(yield* sourceControlProvider(cwd).pipe(Effect.option))) return;
     const target = yield* gitCore.resolvePushTarget(cwd, status);
     if (!target) return;
     const headContext = yield* withChangeRequestServices(
@@ -2187,7 +2190,8 @@ export const make = Effect.gen(function* () {
     const status = yield* gitCore.statusDetails(cwd);
     const branch = status.branch;
     yield* requireHeadBranch(input, branch);
-    if (!branch) return yield* fail("detached-head", "Cannot create a pull request from detached HEAD.");
+    if (!branch)
+      return yield* fail("detached-head", "Cannot create a pull request from detached HEAD.");
     const remoteName = publishedRemoteName(
       yield* readConfigValueNullable(cwd, `branch.${branch}.remote`),
     );
@@ -3725,6 +3729,7 @@ export const make = Effect.gen(function* () {
             operation: "runStackedAction",
             cwd: input.cwd,
             ...(input.threadId !== undefined ? { threadId: input.threadId } : {}),
+            ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
           }),
         );
 

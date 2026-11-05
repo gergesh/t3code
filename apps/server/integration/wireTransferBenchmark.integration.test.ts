@@ -243,6 +243,7 @@ import {
   type WireScenarioInput,
   type WireTransportMode,
 } from "./WireTransferBenchmarkReport.integration.ts";
+import * as VcsDriverRegistry from "../src/vcs/VcsDriverRegistry.ts";
 
 // Keep client opt-ins exhaustive against contracts so newly added wire optimizations fail
 // typecheck here until the benchmark exercises them.
@@ -1264,6 +1265,9 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
           ),
         ),
         Layer.provide(layerGitWorkflow),
+        Layer.provide(
+          Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({ detect: () => Effect.succeed(null) }),
+        ),
       );
 
       const layerTelemetry = Layer.effect(

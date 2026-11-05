@@ -31,7 +31,7 @@ export interface VcsProcessInput {
   readonly args: ReadonlyArray<string>;
   readonly cwd: string;
   readonly spawnCwd?: string;
-  readonly stdin?: string;
+  readonly stdin?: string | Uint8Array;
   readonly onStdoutChunk?: (chunk: Uint8Array) => void;
   readonly onSpawn?: () => void;
   readonly env?: NodeJS.ProcessEnv;

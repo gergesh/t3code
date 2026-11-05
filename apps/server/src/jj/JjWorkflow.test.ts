@@ -72,13 +72,13 @@ const withWorkflow = <A, E>(
             Layer.mock(GitManager.GitManager)({}),
             Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)({}),
             Layer.mock(ProviderRegistry.ProviderRegistry)({}),
-            Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-              resolveLink: () => undefined,
-              resolve: () =>
-                SourceControlProvider.SourceControlProvider.pipe(
+            Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)(
+              (() => {
+                const provider = SourceControlProvider.SourceControlProvider.pipe(
                   Effect.provide(
                     Layer.mock(SourceControlProvider.SourceControlProvider)({
                       kind: SourceControlProviderKind.make("github"),
+                      repositoryNameFromRemoteUrl: () => null,
                       headBranchProbe: ({ headSelectors, state }) => ({
                         headSelectors,
                         limit: state === "open" ? 1 : 20,
@@ -86,8 +86,18 @@ const withWorkflow = <A, E>(
                       ...options.provider,
                     }),
                   ),
-                ),
-            }),
+                );
+                return {
+                  resolveLink: () => Effect.undefined,
+                  resolve: () => provider,
+                  get: () => provider,
+                  resolveHandle: () =>
+                    provider.pipe(
+                      Effect.map((resolved) => ({ provider: resolved, context: null })),
+                    ),
+                };
+              })(),
+            ),
             Layer.mock(TextGeneration.TextGeneration)({}),
             Layer.mock(ProjectionStore.ProjectionStoreV2)({}),
             Layer.mock(ProjectStore.ProjectStoreV2)({
@@ -97,6 +107,7 @@ const withWorkflow = <A, E>(
                     ? Option.some({
                         projectId,
                         title: "Project",
+                        hasCustomTitle: false,
                         workspaceRoot,
                         defaultModelSelection: null,
                         defaultThreadEnvMode: null,
@@ -104,6 +115,9 @@ const withWorkflow = <A, E>(
                         faviconPath: null,
                         projectIcon: null,
                         scripts: [],
+                        trackedFolders: [],
+                        pinnedAt: null,
+                        archivedAt: null,
                         createdAt: IsoDateTime.make("2026-01-01T00:00:00.000Z"),
                         updatedAt: IsoDateTime.make("2026-01-01T00:00:00.000Z"),
                         deletedAt: null,

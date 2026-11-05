@@ -262,6 +262,25 @@ async function renderElement(element: ReactElement, options: { router?: false } 
   });
 }
 
+const vcsState = vi.hoisted(() => ({ kind: "git" as "git" | "jj", lookup: vi.fn() }));
+vi.mock(import("../../state/vcs"), async (original) => ({
+  ...(await original()),
+  useVcsTerminology: (environmentId, workspaceRoot) => {
+    vcsState.lookup(environmentId, workspaceRoot);
+    return getVcsTerminology(vcsState.kind);
+  },
+}));
+function createVcsHarness(): Disposable {
+  vcsState.kind = "git";
+  vcsState.lookup.mockReset();
+  return {
+    [Symbol.dispose]() {
+      vcsState.kind = "git";
+      vcsState.lookup.mockReset();
+    },
+  };
+}
+
 function renderTimeline(entries: ReadonlyArray<Entry>, props: Partial<TimelineProps> = {}) {
   return renderElement(
     <MessagesTimeline {...baseProps()} timelineEntries={entries as Entry[]} {...props} />,
