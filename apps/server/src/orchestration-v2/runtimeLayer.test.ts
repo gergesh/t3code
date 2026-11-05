@@ -1,3 +1,5 @@
+import * as JjWorkflow from "../jj/JjWorkflow.ts";
+import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import { FetchHttpClient } from "effect/http";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -210,6 +212,9 @@ const layerPlatformTest = Layer.mergeAll(
   ProjectCloneTracker.layer.pipe(
     Layer.provide(
       SourceControlRepositoryService.layer.pipe(
+        Layer.provide(JjDriverLayer),
+        Layer.provide(layerVcsDriverRegistryTest),
+        Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
         Layer.provide(layerGitVcsDriverTest),
         Layer.provide(layerSourceControlProviderRegistryTest),
         Layer.provide(NodeServices.layer),
@@ -326,6 +331,8 @@ const layerProjectServiceTest = RuntimeLayer.layerProjectService.pipe(
 
 const layerGitWorkflowTest = Layer.merge(
   GitWorkflow.layerGitOnly.pipe(
+    Layer.provide(JjDriverLayer),
+    Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
     Layer.provide(layerGitVcsDriverTest),
     Layer.provide(layerVcsDriverRegistryTest),
     Layer.provide(NodeServices.layer),

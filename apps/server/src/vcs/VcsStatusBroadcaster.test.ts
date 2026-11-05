@@ -1,5 +1,4 @@
 import * as JjWorkflow from "../jj/JjWorkflow.ts";
-import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
 import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import * as NodeV8 from "node:v8";
 import * as NodeVM from "node:vm";
@@ -882,11 +881,6 @@ describe("VcsStatusBroadcaster", () => {
       const layerWorkflow = GitWorkflowService.layer.pipe(
         Layer.provide(JjDriverLayer),
         Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
-        Layer.provide(
-          Layer.mock(WorktreeCommands.WorktreeCommands)({
-            resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
-          }),
-        ),
         Layer.provide(driverLayerGated),
         Layer.provide(
           Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({ resolve, detect: resolve }),

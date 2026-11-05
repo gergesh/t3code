@@ -70,7 +70,7 @@ const makeWorkflow = (
           Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
           ServerSettings.layerTest(options.settings),
           Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-            resolveLink: () => undefined,
+            resolveLink: () => Effect.undefined,
             resolve: () =>
               SourceControlProvider.SourceControlProvider.pipe(Effect.provide(providerLayer)),
           }),

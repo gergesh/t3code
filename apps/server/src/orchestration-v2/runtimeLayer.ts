@@ -69,6 +69,7 @@ import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as FeedbackStore from "../feedback/FeedbackStore.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 
@@ -126,13 +127,7 @@ export const layerProjectService = ProjectService.layer.pipe(
 );
 
 const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      layerEventSink,
-      IdAllocator.layer,
-      ThreadCommandExecutor.layer,
-    ),
-  ),
+  Layer.provide(Layer.mergeAll(layerEventSink, IdAllocator.layer, ThreadCommandExecutor.layer)),
 );
 
 const layerCheckpointServiceProvided = CheckpointService.layer.pipe(

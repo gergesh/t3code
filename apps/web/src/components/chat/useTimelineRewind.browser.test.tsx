@@ -46,6 +46,7 @@ function ForkButton({ onFinished }: { onFinished: () => void }) {
     serverProjection: null,
     timelineMessages: [],
     phase: "ready",
+    vcsActionsSupported: true,
     isSendBusy: false,
     isRevertingCheckpoint: false,
     supportsConversationRollback: true,

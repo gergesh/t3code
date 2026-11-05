@@ -57,7 +57,7 @@ const providersFor = (
   SourceControlProviderRegistry.SourceControlProviderRegistry.pipe(
     Effect.provide(
       Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-        resolveLink: () => undefined,
+        resolveLink: () => Effect.undefined,
         resolve: () =>
           providerError?.operation === "resolve"
             ? Effect.fail(providerError)

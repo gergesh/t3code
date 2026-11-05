@@ -7735,26 +7735,12 @@
   "e7b903477a595cf7": "Pousser",
   "f6a09d428343a9b9": ["Voir ", ["shortLabel"]],
   "2143520ca11ac13e": ["Créer ", ["shortLabel"]],
-  "cdaf8495788f5c45": "Action Git en cours.",
-  "0b2a63f4f56a2294": "Le statut Git est indisponible.",
-  "09afcdf63ff36582": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Créez une branche et basculez dessus avant de pousser ou d’ouvrir une demande de modification.",
-        "mr": "Créez une branche et basculez dessus avant de pousser ou d’ouvrir une MR.",
-        "other": [
-          "Créez une branche et basculez dessus avant de pousser ou d’ouvrir ",
-          ["changeRequest"],
-          "."
-        ],
-        "pr": "Créez une branche et basculez dessus avant de pousser ou d’ouvrir une PR."
-      }
-    ]
-  ],
+  "1f25a1bdecd4eaa8": [["systemName"], " action in progress."],
+  "f68a008c5a1b4356": [["systemName"], " status is unavailable."],
+  "7479e5b7938c9022": [["refNounTitle"], " is up to date. No action needed."],
   "c8d546b7a4352f76": "Commiter et pousser",
   "8606cf0257c46069": ["Commiter, pousser et ", ["shortLabel"]],
+  "c81b748d11429657": "Publish repository",
   "f6aa056be674d440": [
     [
       "kind",
@@ -7771,157 +7757,165 @@
       }
     ]
   ],
-  "874f580f14f98712": "Aucun commit local à pousser.",
+  "91590f951631d86b": ["No local ", ["changeNoun"], "s to push."],
+  "426d2212dceafa83": ["Sync ", ["refNoun"]],
+  "80d44d9fec665f5e": [["refNounTitle"], " has diverged from upstream. Rebase/merge first."],
   "b13035c4c3e6ccae": ["Pousser et créer ", ["shortLabel"]],
-  "1c62465168172651": "Synchroniser la branche",
-  "a4cec41b7334e4c0": "La branche a divergé de l’upstream. Faites d’abord un rebase ou un merge.",
+  "ad914e0997024921": [["workspaceNounTitle"], " is clean. Make changes before committing."],
   "ffc50cdf55ade72c": "Tirer",
-  "773c05ddfc6e1fd3": "La branche est à jour. Aucune action nécessaire.",
-  "4ff099da295322ea": "Le worktree est propre. Apportez des modifications avant de commiter.",
   "3185100fcff5e9b5": "Le commit est actuellement indisponible.",
-  "208b09bf47d09af2": "HEAD détachée : basculez sur une branche avant de pousser.",
-  "4c0ada2e443d6ec8": "Commitez ou mettez de côté les modifications locales avant de pousser.",
-  "967be4590b4e8cee": "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de pousser.",
+  "5c61bc4fb53d7843": [["refNounTitle"], " is behind upstream. Pull/rebase before pushing."],
   "2f6451d740159f3f": "Ajoutez un remote « origin » avant de pousser.",
   "ab6c5c4ec7614435": "Le push est actuellement indisponible.",
   "e0080dcb2944e8cd": ["Voir ", ["shortLabel"], " est actuellement indisponible."],
-  "c078adba3169f37a": [
+  "e147f70c4cc3e62c": [
+    "Add an \"origin\" remote before creating ",
     [
       "kind",
       "select",
       {
-        "generic": "HEAD détachée : basculez sur une branche avant de créer une demande de modification.",
-        "mr": "HEAD détachée : basculez sur une branche avant de créer une MR.",
-        "other": [
-          "HEAD détachée : basculez sur une branche avant de créer ",
-          ["changeRequest"],
-          "."
-        ],
-        "pr": "HEAD détachée : basculez sur une branche avant de créer une PR."
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    "."
   ],
-  "4fd533f92a56594a": [
+  "d6a2b44b627acf58": [
+    "No local ",
+    ["changeNoun"],
+    "s to include in ",
     [
       "kind",
       "select",
       {
-        "generic": "Ajoutez un remote « origin » avant de créer une demande de modification.",
-        "mr": "Ajoutez un remote « origin » avant de créer une MR.",
-        "other": ["Ajoutez un remote « origin » avant de créer ", ["changeRequest"], "."],
-        "pr": "Ajoutez un remote « origin » avant de créer une PR."
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    "."
   ],
-  "9e63c7a3ca9ae59d": [
+  "beeebfdf23ae1fd0": [
+    ["refNounTitle"],
+    " is behind upstream. Pull/rebase before creating ",
     [
       "kind",
       "select",
       {
-        "generic": "Aucun commit local à inclure dans une demande de modification.",
-        "mr": "Aucun commit local à inclure dans une MR.",
-        "other": ["Aucun commit local à inclure dans ", ["changeRequest"], "."],
-        "pr": "Aucun commit local à inclure dans une PR."
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
-  ],
-  "4fcad24f8b86e331": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer une demande de modification.",
-        "mr": "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer une MR.",
-        "other": [
-          "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer ",
-          ["changeRequest"],
-          "."
-        ],
-        "pr": "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer une PR."
-      }
-    ]
+    ],
+    "."
   ],
   "c81b5fc1ee2bc0e6": ["Créer ", ["shortLabel"], " est actuellement indisponible."],
-  "bc98e8d56c68de29": "Commiter et pousser sur la branche par défaut ?",
-  "7421576012c25066": [
-    "Cette action va commiter et pousser les modifications sur « ",
+  "c8c5ffbccb31d80a": ["Commit & push to default ", ["refNoun"], "?"],
+  "a0cb81195f754f06": [
+    "This action will commit and push changes on \"",
     ["branch"],
-    " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "cf48122cc0de72b7": ["Commiter et pousser sur ", ["branch"]],
-  "c6a62a801b7b9054": "Pousser sur la branche par défaut ?",
-  "01717a8c21b9b8f8": [
-    "Cette action va pousser les commits locaux sur « ",
+  "beb9c5fad0fa90a3": ["Push to default ", ["refNoun"], "?"],
+  "276de57e6bcdd03d": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s on \"",
     ["branch"],
-    " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "3e12875cfcd4c782": ["Pousser sur ", ["branch"]],
-  "f4f6ceda3c10578f": [
-    "Commiter, pousser et créer ",
+  "2c259708ead5989b": [
+    "Commit, push & create ",
     ["shortLabel"],
-    " depuis la branche par défaut ?"
+    " from default ",
+    ["refNoun"],
+    "?"
   ],
-  "4680723b6d1db669": [
+  "3e9b32c87e84c0d1": [
+    "This action will commit, push, and create ",
     [
       "kind",
       "select",
       {
-        "generic": [
-          "Cette action va commiter, pousser et créer une demande de modification sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "mr": [
-          "Cette action va commiter, pousser et créer une MR sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "other": [
-          "Cette action va commiter, pousser et créer ",
-          ["changeRequest"],
-          " sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "pr": [
-          "Cette action va commiter, pousser et créer une PR sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ]
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "736e4e2ee18a6b47": ["Commiter, pousser et créer ", ["shortLabel"]],
-  "5fa8f1eec56e4cc5": ["Pousser et créer ", ["shortLabel"], " depuis la branche par défaut ?"],
-  "6d3dd673a2fcb218": [
+  "7e256e4990ecfbe4": ["Push & create ", ["shortLabel"], " from default ", ["refNoun"], "?"],
+  "43620dea72691765": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s and create ",
     [
       "kind",
       "select",
       {
-        "generic": [
-          "Cette action va pousser les commits locaux et créer une demande de modification sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "mr": [
-          "Cette action va pousser les commits locaux et créer une MR sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "other": [
-          "Cette action va pousser les commits locaux et créer ",
-          ["changeRequest"],
-          " sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ],
-        "pr": [
-          "Cette action va pousser les commits locaux et créer une PR sur « ",
-          ["branch"],
-          " ». Vous pouvez continuer sur cette branche ou créer une branche de fonctionnalité et y lancer la même action."
-        ]
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "3f1acae5f2e9ba31": [
+    "There are no changes to commit, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "7bfee76dcb14f742": [
+    "This action doesn't commit your changes, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
   ],
   "12ebc88b678d7a97": "Les tickets de cet hôte ne peuvent pas encore être consultés.",
   "bee6095ec0820dd2": "Non connecté. Ajoutez votre clé d’API personnelle pour lister ses tickets.",
@@ -8073,7 +8067,6 @@
   "b0ae5317e8dcfc58": [["count"], " inactif(s)"],
   "c9e7bc311a041f09": "Projet",
   "d842d00ea0b81447": "Branche",
-  "b92ed6e2a1ff7185": "Worktree",
   "4e224d52b9ff3685": "Espace de travail",
   "63288c286cbe98fd": [
     [
@@ -11090,7 +11083,11 @@
   "a2727c6c78833ec4": "Impossible de conserver les messages en file d’attente.",
   "c10c63f28bc019af": "Impossible de restaurer les messages en file d’attente.",
   "25ea9413fd563724": "Échec de l’appairage avec l’environnement.",
+  "c538812a800a3200": ["Failed to refresh ", ["repositoryAdjective"], " status."],
   "ba2b444c4aebc6ec": "Cette connexion ne peut pas mettre à jour la branche du fil.",
+  "159e7065b1739fa7": ["Switching ", ["refNoun"]],
+  "9e22fe635ed800f5": ["Creating ", ["refNoun"]],
+  "22ad8234ea905778": ["Creating ", ["workspaceNoun"]],
   "9ca21d8f7622f31a": "Les pièces jointes ne sont pas prêtes",
   "e8e508394f9ae7ab": "Attendez la fin des envois, ou relancez les envois échoués.",
   "7f900c33fec31cf9": [
@@ -12050,6 +12047,9 @@
   "ceaff808ba0d18b9": ["Revue de la PR #", ["number"]],
   "b0de4bd3441de464": "Revue",
   "1dfec1c0298657df": "ligne",
+  "38b54aa0976bb07e": [["workingTreeNounTitle"], " changes"],
+  "a894cb621151178e": ["Base ", ["refNoun"], " unavailable"],
+  "d5c97d27da237769": ["Against base ", ["refNoun"]],
   "c48d0a86cc82958b": "L’aperçu du fichier dépasse la limite de taille. Les compteurs incluent toutes les modifications.",
   "71ad2e0105adec60": "Impossible d’afficher l’aperçu du fichier.",
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
@@ -12653,7 +12653,13 @@
   "19074843c7d134dc": "Pas encore de transcription.",
   "49c9b8a07b7e7cf2": ["Masquer les détails de connexion de ", ["title"]],
   "c13537d20c3ff6a9": ["Afficher les détails de connexion de ", ["title"]],
-  "dd4665158847ac53": "Effacer la recherche de branches",
+  "baa5458efb3114a2": ["Could not switch ", ["refNoun"]],
+  "721433a8362a7377": ["The ", ["refNoun"], " could not be checked out."],
+  "ccd6c3647bff0253": ["Find a ", ["refNoun"]],
+  "ee7667f6a4a60df0": ["Clear ", ["refNoun"], " search"],
+  "4f58b7ab699920d0": ["Loading ", ["refNounPlural"], "…"],
+  "ff551ebea0d75156": ["No matching ", ["refNounPlural"]],
+  "cb3edbd31da07baf": ["No ", ["refNounPlural"], " available"],
   "7428cee66ea1309a": [
     "Prochaine reconnexion à ",
     {
@@ -12681,12 +12687,12 @@
   "b36dbdd5a03a16ad": "Attendez la fin de l’import du contenu partagé.",
   "e6c73e602ae27cbf": "Ouvre le sélecteur de projet",
   "55c1f1fbda09abfe": ["Projet : ", ["project"]],
-  "38b8880647a409b9": "Passe à un nouveau worktree",
-  "7c5f3c52380bc996": "Passe au checkout actuel",
+  "fbea06c03f313a34": ["Switches to a new ", ["workspaceNoun"]],
+  "4eb35b8938c32261": ["Switches to the current ", ["currentRefFallback"]],
   "53d01f19a9e8e793": "Choisit les dépôts que contient le nouveau worktree",
   "720e66619feea1db": ["Dépôts dans le nouveau worktree : ", ["selection"]],
-  "d9c09b63603efb6d": ["Branche de base : ", ["branch"]],
-  "cfda2965d282afc2": ["Branche : ", ["branch"]],
+  "153a5f295e82fb54": ["Base ", ["refNoun"], ": ", ["branch"]],
+  "89e3bce19b39fd0d": [["refNounTitle"], ": ", ["branch"]],
   "64338d507e708bef": "Le contenu partagé n’est plus dans la boîte de réception. Vous pouvez continuer à modifier ce brouillon de tâche.",
   "c5b11890aa7f406f": "Sur quoi travaille-t-on ?",
   "94b99087ba8d4d56": "Chaque dépôt part de sa propre branche par défaut",
@@ -12869,6 +12875,23 @@
   "ded43a280aed9f20": "Ouvrir le fil",
   "5097fdc4275cdf52": "Automatisation",
   "7635dd64bbbe10ec": "Ouvrir l’automatisation",
+  "28b39555809387ed": [["systemName"], " unavailable"],
+  "eae4b1729548b6f5": ["This workspace is not a ", ["repositoryAdjective"], " repository."],
+  "3a64701f1323043e": [
+    [
+      "term",
+      "select",
+      {
+        "cr": ["This ", ["refNoun"], " does not have an open change request."],
+        "mr": ["This ", ["refNoun"], " does not have an open merge request."],
+        "other": ["This ", ["refNoun"], " does not have an open pull request."]
+      }
+    ]
+  ],
+  "64b985ed7e017364": [["systemName"], " controls"],
+  "1ff19ec2f2dac3a2": ["Turn diffs and ", ["workspaceNoun"], " changes"],
+  "067e6c78a48c2d1c": ["Commit, ", ["refNounPlural"], ", repositories"],
+  "36c9675064700f2e": ["Commit, files, ", ["refNounPlural"]],
   "36e611becc48c0fc": "Aucun script de projet",
   "e4cc0c9d2dab4b7a": "Ce projet n’a pas encore de script enregistré",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],
@@ -13039,7 +13062,10 @@
       }
     ]
   ],
-  "3156e97be5954f86": "Worktree actuel",
+  "a9132f7484f4adf8": ["New ", ["workspaceNoun"]],
+  "a8345a6cc4f610fb": ["Current ", ["workspaceNoun"]],
+  "f796619587fa5345": ["Current ", ["currentRefFallback"]],
+  "8d41f738f198eb82": ["Choose ", ["refNoun"]],
   "f7f2709e6c390635": "Impossible de changer de machine",
   "432b9348e3be0d06": "Le serveur n’a pas pu préparer le tri.",
   "d709f5b9ca38b7d9": "Envoi…",
@@ -13199,15 +13225,22 @@
   "f79d0bbc0cdc88f6": "Réorientation",
   "ad7ed8b0d622f0f2": "A réorienté le tour actif",
   "90005ecaf617a07c": "Initialement en file d’attente, puis promu pour réorienter le tour actif",
-  "94e2249f07c5618b": "Détails de la configuration du worktree",
+  "fa912b901148ee27": ["Fetch base ", ["refNoun"]],
+  "c753c0d1dbd40155": ["Setting up ", ["workspaceNoun"], "…"],
+  "a79192a4d39890a2": [["workspaceNounTitle"], " setup cancelled"],
+  "895829224df2bf99": [["workspaceNounTitle"], " setup failed"],
+  "c6e896021f02fbc5": [["workspaceNounTitle"], " ready"],
+  "fc2cd44a4310940a": [["workspaceNounTitle"], " setup"],
+  "66e81cec5edfafc6": [["workspaceNounTitle"], " setup details"],
   "f4863adc6ba72b82": "Script de configuration",
   "573cc24c455d486e": [
     "La configuration en arrière-plan est toujours en cours : ",
     ["scriptName"],
     ". Afficher la progression."
   ],
+  "40ba5f4581d0005c": [["workspaceNounTitle"], " ready, setup script failed"],
   "6bbcee8617171c8e": [["label"], ". Afficher les détails de la configuration."],
-  "daa8d4e15cd5e730": "Annuler la configuration du worktree",
+  "081c78a19a67f98a": ["Cancel ", ["workspaceNoun"], " setup"],
   "7df53f0457a7d8fa": [["label"], ", ", ["status"]],
   "dccefaab6417df17": "Sortie du script de configuration",
   "b90e87f4b7125237": "Détails",
@@ -13413,8 +13446,10 @@
   "8a79c29136eccfc5": "Questions à se poser",
   "b626be04f15c5cbd": ["Ouvrir ", ["path"], " à la ligne ", ["line"], " dans le diff complet"],
   "a28a72ca7a62c2a7": "Impossible de démarrer le guide de revue.",
-  "74676ac4a7cd9524": "Préfixe de branche",
-  "ea59a37d51ad7dd7": "Instructions de nommage des branches",
+  "a4d4fff418199e64": ["Add your prefix to the generated ", ["refNoun"], " name."],
+  "1366eabe4904ca99": [["workspaceNounTitle"], " ", ["refNoun"], " naming"],
+  "7c432a2f906c939d": [["refNounTitle"], " prefix"],
+  "2d854a08985f4dbc": [["refNounTitle"], " naming instructions"],
   "2bc57a197d6e6d26": "Ajoute des instructions au prompt de nommage.",
   "e476c7992bc7bd3e": "Récupérer l’espace de la base de données",
   "60edca873aeab5aa": "Ces bases de données occupent encore l’espace libéré par le nettoyage de l’historique. Lancez la commande sur chaque machine pour le récupérer. Elle redémarre le service en arrière-plan. Quittez d’abord l’app de bureau si elle héberge l’environnement.",
@@ -13447,11 +13482,25 @@
     ["provider"],
     " lors de l’ajout ou de la publication d’un projet"
   ],
-  "7b43c9e41d7bb5eb": "Nom de la nouvelle branche",
-  "795d309da3ee9571": "Branche de base du worktree",
-  "f85f86d550f7586e": "Nom de branche du worktree",
+  "cf2247e092b04e88": [["refNounPluralTitle"], " & ", ["workspaceNounPlural"]],
+  "2d546c25752745c0": ["New ", ["refNoun"]],
+  "6575cf543b0aaeca": ["New ", ["refNoun"], " name"],
+  "fc743a5c78816ca8": [["workspaceNounTitle"], " base ", ["refNoun"]],
+  "24016f31b5792adc": [["workspaceNounTitle"], " ", ["refNoun"], " name"],
+  "4e1d417201f9298c": ["Create ", ["workspaceNoun"]],
+  "3787f3c42702aa15": ["Existing ", ["refNounPlural"]],
+  "8b2d53629a2b27d3": ["Loading ", ["refNounPlural"], "..."],
+  "f56a9c8caac3279c": ["No local ", ["refNounPlural"], " found."],
+  "3d65aacd172fc146": ["Checked out in another ", ["workspaceNoun"]],
+  "d07aa0657e1b628d": ["Local ", ["refNoun"]],
   "cc6d02876c26af67": "Annuler le commit",
-  "7842a9e016fbdf50": "Vous êtes sur la branche par défaut. Vous pouvez créer une nouvelle branche lors du commit.",
+  "121fa4e705f6940b": [
+    "You’re on the default ",
+    ["refNoun"],
+    ". You can create a new ",
+    ["refNoun"],
+    " when committing."
+  ],
   "2e463c1f880b8d56": "Message de commit",
   "9370fdce25dca815": "Laissez vide pour générer un message automatiquement.",
   "1effc18e30eeb787": [
@@ -13476,6 +13525,7 @@
     }
   ],
   "3cfe94b56a7f1e0a": "Aucun fichier modifié à commiter.",
+  "c279ed3f52a47117": ["Run action on default ", ["refNoun"], "?"],
   "615c79bda1e1db07": [
     [
       "count",
@@ -13487,6 +13537,16 @@
     ]
   ],
   "7fc716a043339639": "Inspecter les diffs des tours",
+  "fa1b5bf5889a3a69": ["Inspect ", ["workspaceNoun"], " changes and turn diffs"],
+  "5ed4346329174c66": [
+    "Switch ",
+    ["refNoun"],
+    ", create ",
+    ["refNoun"],
+    ", or move to a ",
+    ["workspaceNoun"]
+  ],
+  "03f84a56da5ef025": ["View ", ["refNounPlural"], " and ", ["workspaceNounPlural"]],
   "c8bdf26aca4d8003": [
     [
       "term",
@@ -13528,6 +13588,8 @@
   "391e76391af3a049": "Ajouter un dépôt suivi à ce fil",
   "303cd42c8d9bc7e3": "Ajouter un worktree d’un dépôt suivi",
   "562eeedc0de805fe": "Aucun autre dépôt",
+  "1fab8a9b478cc040": ["Loading ", ["refNoun"], " status…"],
+  "d1923d18c47002b9": ["Not a ", ["repositoryAdjective"], " repository"],
   "e290137d462c8040": "Portez ce vieux whisky au juge blond qui fume.",
   "db6e935f737ae3c0": "Les messages, libellés et titres s’adaptent à cette taille.",
   "742e09370bcf1022": "Afficher les formules",
@@ -13835,6 +13897,7 @@
   ],
   "172bd168010e1783": "Aucun modèle vocal ne correspond.",
   "15cf1e5f6faf65ee": "Aucune voix ne correspond.",
+  "0312aff537a6b3f7": ["Base ", ["refNoun"]],
   "2a2fa55f8a6965af": "Objectif",
   "a49ef781dc54ea85": "Copier l’objectif",
   "8a4854e7c82b6069": "Affiche l’objectif et l’utilisation",

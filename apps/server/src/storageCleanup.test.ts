@@ -59,7 +59,7 @@ describeJj("Jujutsu worktree cleanup default discovery", () => {
   it.live("keeps the workspace when the remote default is unavailable", () =>
     runCleanupTest(
       Effect.gen(function* () {
-        const { service, fs, repo, worktree, command } = yield* cleanupFixture(
+        const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture(
           {
             ...DEFAULT_SERVER_SETTINGS.storageCleanup,
             worktreeAfterDays: null,
@@ -68,6 +68,7 @@ describeJj("Jujutsu worktree cleanup default discovery", () => {
           },
           { runJj },
         );
+        setThreads([shell({ branch: "feature", worktreePath: worktree, settledAt: at(0) })]);
         const remote = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-jj-remote-" });
         yield* command(remote, ["init", "--bare", "-b", "trunk"]);
         yield* command(repo, ["remote", "add", "origin", remote]);
@@ -126,7 +127,10 @@ describeJj("Jujutsu worktree cleanup default discovery", () => {
             expect(report.entries[0]?.outcome).toBe(scenario === "disabled" ? "kept" : "removed");
             expect(yield* fs.exists(worktree)).toBe(scenario === "disabled");
             expect(networkCalls).toBe(0);
-            expect(stageInspections).toBeGreaterThan(0);
+            // With no rule that could make the workspace eligible, it is never inspected.
+            expect(scenario === "disabled" ? stageInspections === 0 : stageInspections > 0).toBe(
+              true,
+            );
           }).pipe(
             Effect.provide(Layer.empty, { local: true }),
             Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, wrappedSpawner),
@@ -2049,9 +2053,8 @@ describe("orphan worktree reports", () => {
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         let query = "";
-        const fixture = yield* cleanupFixture(
-          undefined,
-          new Proxy(sql, {
+        const fixture = yield* cleanupFixture(undefined, {
+          sqlOverride: new Proxy(sql, {
             apply(target, thisArg, args) {
               const text = args[0].join("");
               if (text.includes("SELECT DISTINCT") && text.includes('AS "worktreePath"'))
@@ -2059,7 +2062,7 @@ describe("orphan worktree reports", () => {
               return Reflect.apply(target, thisArg, args);
             },
           }),
-        );
+        });
         const timestamp = DateTime.formatIso(at(0));
         for (const [id, payload] of [
           ["referenced", JSON.stringify({ worktreePath: fixture.worktree })],
@@ -2403,7 +2406,9 @@ describe("storage cleanup reports and local file policies", () => {
             probed.push(target);
             return result;
           });
-        const { service, repo, setProjectRoots } = yield* cleanupFixture(undefined, sql).pipe(
+        const { service, repo, setProjectRoots } = yield* cleanupFixture(undefined, {
+          sqlOverride: sql,
+        }).pipe(
           Effect.provideService(FileSystem.FileSystem, {
             ...fs,
             exists: (target) =>

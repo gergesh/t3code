@@ -297,7 +297,12 @@ describe("thread Git mutation permissions", () => {
       }),
     ).toBeNull();
     expect(state.results).toEqual([
-      { type: "error", title: "Git action failed", description: detail },
+      {
+        type: "error",
+        title: "Git action failed",
+        description: detail,
+        threadRef: { environmentId: "environment", threadId: "thread" },
+      },
     ]);
     expect(state.worktrees).toEqual([]);
     expect(state.metadataRequests).toEqual([]);

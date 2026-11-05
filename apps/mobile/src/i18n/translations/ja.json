@@ -7256,26 +7256,12 @@
   "e7b903477a595cf7": "プッシュ",
   "f6a09d428343a9b9": [["shortLabel"], " を表示"],
   "2143520ca11ac13e": [["shortLabel"], " を作成"],
-  "cdaf8495788f5c45": "Git 操作を実行中です。",
-  "0b2a63f4f56a2294": "Git の状態を取得できません。",
-  "09afcdf63ff36582": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "プッシュまたは変更リクエストを開く前に、ブランチを作成してチェックアウトしてください。",
-        "mr": "プッシュまたは MR を開く前に、ブランチを作成してチェックアウトしてください。",
-        "other": [
-          "プッシュまたは ",
-          ["changeRequest"],
-          " を開く前に、ブランチを作成してチェックアウトしてください。"
-        ],
-        "pr": "プッシュまたは PR を開く前に、ブランチを作成してチェックアウトしてください。"
-      }
-    ]
-  ],
+  "1f25a1bdecd4eaa8": [["systemName"], " action in progress."],
+  "f68a008c5a1b4356": [["systemName"], " status is unavailable."],
+  "7479e5b7938c9022": [["refNounTitle"], " is up to date. No action needed."],
   "c8d546b7a4352f76": "コミットしてプッシュ",
   "8606cf0257c46069": ["コミット、プッシュして ", ["shortLabel"]],
+  "c81b748d11429657": "Publish repository",
   "f6aa056be674d440": [
     [
       "kind",
@@ -7292,157 +7278,165 @@
       }
     ]
   ],
-  "874f580f14f98712": "プッシュするローカルコミットがありません。",
+  "91590f951631d86b": ["No local ", ["changeNoun"], "s to push."],
+  "426d2212dceafa83": ["Sync ", ["refNoun"]],
+  "80d44d9fec665f5e": [["refNounTitle"], " has diverged from upstream. Rebase/merge first."],
   "b13035c4c3e6ccae": ["プッシュして ", ["shortLabel"], " を作成"],
-  "1c62465168172651": "ブランチを同期",
-  "a4cec41b7334e4c0": "ブランチがアップストリームから分岐しています。先にリベースまたはマージしてください。",
+  "ad914e0997024921": [["workspaceNounTitle"], " is clean. Make changes before committing."],
   "ffc50cdf55ade72c": "プル",
-  "773c05ddfc6e1fd3": "ブランチは最新です。操作は不要です。",
-  "4ff099da295322ea": "ワークツリーに変更はありません。コミットする前に変更を加えてください。",
   "3185100fcff5e9b5": "現在コミットできません。",
-  "208b09bf47d09af2": "デタッチされた HEAD: プッシュする前にブランチをチェックアウトしてください。",
-  "4c0ada2e443d6ec8": "プッシュする前に、ローカルの変更をコミットまたはスタッシュしてください。",
-  "967be4590b4e8cee": "ブランチがアップストリームより遅れています。プッシュする前にプルまたはリベースしてください。",
+  "5c61bc4fb53d7843": [["refNounTitle"], " is behind upstream. Pull/rebase before pushing."],
   "2f6451d740159f3f": "プッシュする前に \"origin\" リモートを追加してください。",
   "ab6c5c4ec7614435": "現在プッシュできません。",
   "e0080dcb2944e8cd": ["現在 ", ["shortLabel"], " を表示できません。"],
-  "c078adba3169f37a": [
+  "e147f70c4cc3e62c": [
+    "Add an \"origin\" remote before creating ",
     [
       "kind",
       "select",
       {
-        "generic": "HEAD が切り離されています: 変更リクエストを作成する前にブランチをチェックアウトしてください。",
-        "mr": "HEAD が切り離されています: MR を作成する前にブランチをチェックアウトしてください。",
-        "other": [
-          "HEAD が切り離されています: ",
-          ["changeRequest"],
-          " を作成する前にブランチをチェックアウトしてください。"
-        ],
-        "pr": "HEAD が切り離されています: PR を作成する前にブランチをチェックアウトしてください。"
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    "."
   ],
-  "4fd533f92a56594a": [
+  "d6a2b44b627acf58": [
+    "No local ",
+    ["changeNoun"],
+    "s to include in ",
     [
       "kind",
       "select",
       {
-        "generic": "変更リクエストを作成する前に、\"origin\" リモートを追加してください。",
-        "mr": "MR を作成する前に、\"origin\" リモートを追加してください。",
-        "other": [["changeRequest"], " を作成する前に、\"origin\" リモートを追加してください。"],
-        "pr": "PR を作成する前に、\"origin\" リモートを追加してください。"
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    "."
   ],
-  "9e63c7a3ca9ae59d": [
+  "beeebfdf23ae1fd0": [
+    ["refNounTitle"],
+    " is behind upstream. Pull/rebase before creating ",
     [
       "kind",
       "select",
       {
-        "generic": "変更リクエストに含めるローカルコミットがありません。",
-        "mr": "MR に含めるローカルコミットがありません。",
-        "other": [["changeRequest"], " に含めるローカルコミットがありません。"],
-        "pr": "PR に含めるローカルコミットがありません。"
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
-  ],
-  "4fcad24f8b86e331": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "ブランチがアップストリームより遅れています。変更リクエストを作成する前にプルまたはリベースしてください。",
-        "mr": "ブランチがアップストリームより遅れています。MR を作成する前にプルまたはリベースしてください。",
-        "other": [
-          "ブランチがアップストリームより遅れています。",
-          ["changeRequest"],
-          " を作成する前にプルまたはリベースしてください。"
-        ],
-        "pr": "ブランチがアップストリームより遅れています。PR を作成する前にプルまたはリベースしてください。"
-      }
-    ]
+    ],
+    "."
   ],
   "c81b5fc1ee2bc0e6": ["現在 ", ["shortLabel"], " を作成できません。"],
-  "bc98e8d56c68de29": "デフォルトブランチにコミットしてプッシュしますか？",
-  "7421576012c25066": [
-    "この操作は \"",
+  "c8c5ffbccb31d80a": ["Commit & push to default ", ["refNoun"], "?"],
+  "a0cb81195f754f06": [
+    "This action will commit and push changes on \"",
     ["branch"],
-    "\" 上の変更をコミットしてプッシュします。このブランチで続行するか、機能ブランチを作成してそこで同じ操作を実行できます。"
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "cf48122cc0de72b7": [["branch"], " にコミットしてプッシュ"],
-  "c6a62a801b7b9054": "デフォルトブランチにプッシュしますか？",
-  "01717a8c21b9b8f8": [
-    "この操作は \"",
+  "beb9c5fad0fa90a3": ["Push to default ", ["refNoun"], "?"],
+  "276de57e6bcdd03d": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s on \"",
     ["branch"],
-    "\" 上のローカルコミットをプッシュします。このブランチで続行するか、機能ブランチを作成してそこで同じ操作を実行できます。"
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "3e12875cfcd4c782": [["branch"], " にプッシュ"],
-  "f4f6ceda3c10578f": [
-    "デフォルトブランチからコミット、プッシュして ",
+  "2c259708ead5989b": [
+    "Commit, push & create ",
     ["shortLabel"],
-    " を作成しますか？"
+    " from default ",
+    ["refNoun"],
+    "?"
   ],
-  "4680723b6d1db669": [
+  "3e9b32c87e84c0d1": [
+    "This action will commit, push, and create ",
     [
       "kind",
       "select",
       {
-        "generic": [
-          "この操作では \"",
-          ["branch"],
-          "\" でコミットとプッシュを行い、変更リクエストを作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "mr": [
-          "この操作では \"",
-          ["branch"],
-          "\" でコミットとプッシュを行い、MR を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "other": [
-          "この操作では \"",
-          ["branch"],
-          "\" でコミットとプッシュを行い、",
-          ["changeRequest"],
-          " を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "pr": [
-          "この操作では \"",
-          ["branch"],
-          "\" でコミットとプッシュを行い、PR を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ]
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
   ],
   "736e4e2ee18a6b47": ["コミット、プッシュして ", ["shortLabel"], " を作成"],
-  "5fa8f1eec56e4cc5": ["デフォルトブランチからプッシュして ", ["shortLabel"], " を作成しますか？"],
-  "6d3dd673a2fcb218": [
+  "7e256e4990ecfbe4": ["Push & create ", ["shortLabel"], " from default ", ["refNoun"], "?"],
+  "43620dea72691765": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s and create ",
     [
       "kind",
       "select",
       {
-        "generic": [
-          "この操作ではローカルコミットをプッシュし、\"",
-          ["branch"],
-          "\" で変更リクエストを作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "mr": [
-          "この操作ではローカルコミットをプッシュし、\"",
-          ["branch"],
-          "\" で MR を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "other": [
-          "この操作ではローカルコミットをプッシュし、\"",
-          ["branch"],
-          "\" で ",
-          ["changeRequest"],
-          " を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ],
-        "pr": [
-          "この操作ではローカルコミットをプッシュし、\"",
-          ["branch"],
-          "\" で PR を作成します。このブランチで続行するか、フィーチャーブランチを作成してそこで同じ操作を実行できます。"
-        ]
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
       }
-    ]
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "3f1acae5f2e9ba31": [
+    "There are no changes to commit, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "7bfee76dcb14f742": [
+    "This action doesn't commit your changes, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
   ],
   "12ebc88b678d7a97": "このホストの Issue はまだ閲覧できません。",
   "bee6095ec0820dd2": "未接続です。Issue を一覧表示するには個人用 API キーを追加してください。",
@@ -7599,7 +7593,6 @@
   "b0ae5317e8dcfc58": [["count"], " 件アイドル"],
   "c9e7bc311a041f09": "プロジェクト",
   "d842d00ea0b81447": "ブランチ",
-  "b92ed6e2a1ff7185": "ワークツリー",
   "4e224d52b9ff3685": "ワークスペース",
   "63288c286cbe98fd": [
     [
@@ -10470,7 +10463,11 @@
   "a2727c6c78833ec4": "キュー内のメッセージを保持できませんでした。",
   "c10c63f28bc019af": "キュー内のメッセージを復元できませんでした。",
   "25ea9413fd563724": "環境とのペアリングに失敗しました。",
+  "c538812a800a3200": ["Failed to refresh ", ["repositoryAdjective"], " status."],
   "ba2b444c4aebc6ec": "この接続ではスレッドのブランチを更新できません。",
+  "159e7065b1739fa7": ["Switching ", ["refNoun"]],
+  "9e22fe635ed800f5": ["Creating ", ["refNoun"]],
+  "22ad8234ea905778": ["Creating ", ["workspaceNoun"]],
   "9ca21d8f7622f31a": "添付ファイルの準備ができていません",
   "e8e508394f9ae7ab": "アップロードが完了するまで待つか、失敗したアップロードを再試行してください。",
   "7f900c33fec31cf9": [
@@ -11350,6 +11347,9 @@
   "ceaff808ba0d18b9": ["PR #", ["number"], " のレビュー"],
   "b0de4bd3441de464": "レビュー",
   "1dfec1c0298657df": "行",
+  "38b54aa0976bb07e": [["workingTreeNounTitle"], " changes"],
+  "a894cb621151178e": ["Base ", ["refNoun"], " unavailable"],
+  "d5c97d27da237769": ["Against base ", ["refNoun"]],
   "c48d0a86cc82958b": "ファイルのプレビューがサイズの上限を超えています。数にはすべての変更が含まれます。",
   "71ad2e0105adec60": "ファイルのプレビューを表示できませんでした。",
   "2c5bf0d0534bc852": "差分を読み込めませんでした。再試行するにはファイルを選択してください。",
@@ -11941,7 +11941,13 @@
   "19074843c7d134dc": "トランスクリプトはまだありません。",
   "49c9b8a07b7e7cf2": [["title"], " の接続の詳細を非表示"],
   "c13537d20c3ff6a9": [["title"], " の接続の詳細を表示"],
-  "dd4665158847ac53": "ブランチの検索をクリア",
+  "baa5458efb3114a2": ["Could not switch ", ["refNoun"]],
+  "721433a8362a7377": ["The ", ["refNoun"], " could not be checked out."],
+  "ccd6c3647bff0253": ["Find a ", ["refNoun"]],
+  "ee7667f6a4a60df0": ["Clear ", ["refNoun"], " search"],
+  "4f58b7ab699920d0": ["Loading ", ["refNounPlural"], "…"],
+  "ff551ebea0d75156": ["No matching ", ["refNounPlural"]],
+  "cb3edbd31da07baf": ["No ", ["refNounPlural"], " available"],
   "7428cee66ea1309a": [
     "次回の再接続: ",
     {
@@ -11969,12 +11975,12 @@
   "b36dbdd5a03a16ad": "共有されたコンテンツのインポートが完了するまでお待ちください。",
   "e6c73e602ae27cbf": "プロジェクトの選択メニューを開きます",
   "55c1f1fbda09abfe": ["プロジェクト: ", ["project"]],
-  "38b8880647a409b9": "新しいワークツリーに切り替えます",
-  "7c5f3c52380bc996": "現在のチェックアウトに切り替えます",
+  "fbea06c03f313a34": ["Switches to a new ", ["workspaceNoun"]],
+  "4eb35b8938c32261": ["Switches to the current ", ["currentRefFallback"]],
   "53d01f19a9e8e793": "新しいワークツリーに含めるリポジトリを選択します",
   "720e66619feea1db": ["新しいワークツリーのリポジトリ: ", ["selection"]],
-  "d9c09b63603efb6d": ["ベースブランチ: ", ["branch"]],
-  "cfda2965d282afc2": ["ブランチ: ", ["branch"]],
+  "153a5f295e82fb54": ["Base ", ["refNoun"], ": ", ["branch"]],
+  "89e3bce19b39fd0d": [["refNounTitle"], ": ", ["branch"]],
   "64338d507e708bef": "共有されたコンテンツは受信トレイにありません。このタスクの下書きの編集は続けられます。",
   "c5b11890aa7f406f": "何に取り組みましょうか？",
   "94b99087ba8d4d56": "各リポジトリはそれぞれのデフォルトブランチから開始します",
@@ -12156,6 +12162,23 @@
   "ded43a280aed9f20": "スレッドを開く",
   "5097fdc4275cdf52": "自動化",
   "7635dd64bbbe10ec": "自動化を開く",
+  "28b39555809387ed": [["systemName"], " unavailable"],
+  "eae4b1729548b6f5": ["This workspace is not a ", ["repositoryAdjective"], " repository."],
+  "3a64701f1323043e": [
+    [
+      "term",
+      "select",
+      {
+        "cr": ["This ", ["refNoun"], " does not have an open change request."],
+        "mr": ["This ", ["refNoun"], " does not have an open merge request."],
+        "other": ["This ", ["refNoun"], " does not have an open pull request."]
+      }
+    ]
+  ],
+  "64b985ed7e017364": [["systemName"], " controls"],
+  "1ff19ec2f2dac3a2": ["Turn diffs and ", ["workspaceNoun"], " changes"],
+  "067e6c78a48c2d1c": ["Commit, ", ["refNounPlural"], ", repositories"],
+  "36c9675064700f2e": ["Commit, files, ", ["refNounPlural"]],
   "36e611becc48c0fc": "プロジェクトのスクリプトはありません",
   "e4cc0c9d2dab4b7a": "このプロジェクトにはまだ保存されたスクリプトがありません",
   "ff14af278ec777a8": [["guestName"], " からのメッセージを破棄"],
@@ -12314,7 +12337,10 @@
       }
     ]
   ],
-  "3156e97be5954f86": "現在のワークツリー",
+  "a9132f7484f4adf8": ["New ", ["workspaceNoun"]],
+  "a8345a6cc4f610fb": ["Current ", ["workspaceNoun"]],
+  "f796619587fa5345": ["Current ", ["currentRefFallback"]],
+  "8d41f738f198eb82": ["Choose ", ["refNoun"]],
   "f7f2709e6c390635": "マシンを切り替えられませんでした",
   "432b9348e3be0d06": "サーバーはトリアージを準備できませんでした。",
   "d709f5b9ca38b7d9": "送信しています…",
@@ -12467,15 +12493,22 @@
   "f79d0bbc0cdc88f6": "軌道修正",
   "ad7ed8b0d622f0f2": "アクティブなターンを軌道修正しました",
   "90005ecaf617a07c": "最初はキューに追加され、その後アクティブなターンの軌道修正に昇格しました",
-  "94e2249f07c5618b": "ワークツリーのセットアップの詳細",
+  "fa912b901148ee27": ["Fetch base ", ["refNoun"]],
+  "c753c0d1dbd40155": ["Setting up ", ["workspaceNoun"], "…"],
+  "a79192a4d39890a2": [["workspaceNounTitle"], " setup cancelled"],
+  "895829224df2bf99": [["workspaceNounTitle"], " setup failed"],
+  "c6e896021f02fbc5": [["workspaceNounTitle"], " ready"],
+  "fc2cd44a4310940a": [["workspaceNounTitle"], " setup"],
+  "66e81cec5edfafc6": [["workspaceNounTitle"], " setup details"],
   "f4863adc6ba72b82": "セットアップスクリプト",
   "573cc24c455d486e": [
     "バックグラウンドのセットアップがまだ実行中です: ",
     ["scriptName"],
     "。セットアップの進行状況を表示します。"
   ],
+  "40ba5f4581d0005c": [["workspaceNounTitle"], " ready, setup script failed"],
   "6bbcee8617171c8e": [["label"], "。セットアップの詳細を表示します。"],
-  "daa8d4e15cd5e730": "ワークツリーのセットアップをキャンセル",
+  "081c78a19a67f98a": ["Cancel ", ["workspaceNoun"], " setup"],
   "7df53f0457a7d8fa": [["label"], "、", ["status"]],
   "dccefaab6417df17": "セットアップスクリプトの出力",
   "b90e87f4b7125237": "詳細",
@@ -12670,8 +12703,10 @@
   "8a79c29136eccfc5": "検討すべき質問",
   "b626be04f15c5cbd": ["完全な差分で ", ["path"], " の ", ["line"], " 行目を開く"],
   "a28a72ca7a62c2a7": "レビューガイドを開始できませんでした。",
-  "74676ac4a7cd9524": "ブランチのプレフィックス",
-  "ea59a37d51ad7dd7": "ブランチの命名の指示",
+  "a4d4fff418199e64": ["Add your prefix to the generated ", ["refNoun"], " name."],
+  "1366eabe4904ca99": [["workspaceNounTitle"], " ", ["refNoun"], " naming"],
+  "7c432a2f906c939d": [["refNounTitle"], " prefix"],
+  "2d854a08985f4dbc": [["refNounTitle"], " naming instructions"],
   "2bc57a197d6e6d26": "命名用のプロンプトに指示を追加します。",
   "e476c7992bc7bd3e": "データベースの領域を回収",
   "60edca873aeab5aa": "これらのデータベースには、履歴のクリーンアップで解放された領域がまだ残っています。各マシンでコマンドを実行して回収してください。バックグラウンドサービスが再起動します。デスクトップアプリが環境をホストしている場合は、先にアプリを終了してください。",
@@ -12699,11 +12734,25 @@
   "0c6a492b49c4667c": [["provider"], " を管理"],
   "bd8c6798c25a4b73": ["ソース管理プロバイダー · ", ["environment"]],
   "c73b6841a79e2e6d": ["プロジェクトの追加・公開時に ", ["provider"], " を選択肢に表示"],
-  "7b43c9e41d7bb5eb": "新しいブランチ名",
-  "795d309da3ee9571": "ワークツリーのベースブランチ",
-  "f85f86d550f7586e": "ワークツリーのブランチ名",
+  "cf2247e092b04e88": [["refNounPluralTitle"], " & ", ["workspaceNounPlural"]],
+  "2d546c25752745c0": ["New ", ["refNoun"]],
+  "6575cf543b0aaeca": ["New ", ["refNoun"], " name"],
+  "fc743a5c78816ca8": [["workspaceNounTitle"], " base ", ["refNoun"]],
+  "24016f31b5792adc": [["workspaceNounTitle"], " ", ["refNoun"], " name"],
+  "4e1d417201f9298c": ["Create ", ["workspaceNoun"]],
+  "3787f3c42702aa15": ["Existing ", ["refNounPlural"]],
+  "8b2d53629a2b27d3": ["Loading ", ["refNounPlural"], "..."],
+  "f56a9c8caac3279c": ["No local ", ["refNounPlural"], " found."],
+  "3d65aacd172fc146": ["Checked out in another ", ["workspaceNoun"]],
+  "d07aa0657e1b628d": ["Local ", ["refNoun"]],
   "cc6d02876c26af67": "コミットをキャンセル",
-  "7842a9e016fbdf50": "デフォルトブランチにいます。コミット時に新しいブランチを作成できます。",
+  "121fa4e705f6940b": [
+    "You’re on the default ",
+    ["refNoun"],
+    ". You can create a new ",
+    ["refNoun"],
+    " when committing."
+  ],
   "2e463c1f880b8d56": "コミットメッセージ",
   "9370fdce25dca815": "空のままにすると、メッセージを自動生成します。",
   "1effc18e30eeb787": [
@@ -12728,6 +12777,7 @@
     }
   ],
   "3cfe94b56a7f1e0a": "コミットする変更ファイルはありません。",
+  "c279ed3f52a47117": ["Run action on default ", ["refNoun"], "?"],
   "615c79bda1e1db07": [
     [
       "count",
@@ -12738,6 +12788,16 @@
     ]
   ],
   "7fc716a043339639": "ターンの差分を確認",
+  "fa1b5bf5889a3a69": ["Inspect ", ["workspaceNoun"], " changes and turn diffs"],
+  "5ed4346329174c66": [
+    "Switch ",
+    ["refNoun"],
+    ", create ",
+    ["refNoun"],
+    ", or move to a ",
+    ["workspaceNoun"]
+  ],
+  "03f84a56da5ef025": ["View ", ["refNounPlural"], " and ", ["workspaceNounPlural"]],
   "c8bdf26aca4d8003": [
     [
       "term",
@@ -12778,6 +12838,8 @@
   "391e76391af3a049": "追跡中のリポジトリをこのスレッドに追加",
   "303cd42c8d9bc7e3": "追跡中のリポジトリのワークツリーを追加",
   "562eeedc0de805fe": "他のリポジトリはありません",
+  "1fab8a9b478cc040": ["Loading ", ["refNoun"], " status…"],
+  "d1923d18c47002b9": ["Not a ", ["repositoryAdjective"], " repository"],
   "e290137d462c8040": "いろはにほへと ちりぬるを わかよたれそ つねならむ",
   "db6e935f737ae3c0": "メッセージ、ラベル、見出しはこのサイズに合わせて拡大縮小されます。",
   "742e09370bcf1022": "数式をレンダリング",
@@ -13052,6 +13114,7 @@
   ],
   "172bd168010e1783": "一致する音声モデルはありません。",
   "15cf1e5f6faf65ee": "一致する音声はありません。",
+  "0312aff537a6b3f7": ["Base ", ["refNoun"]],
   "2a2fa55f8a6965af": "ゴールの目的",
   "a49ef781dc54ea85": "ゴールをコピー",
   "8a4854e7c82b6069": "ゴールの目的と使用量を表示します",

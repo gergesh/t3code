@@ -70,7 +70,7 @@ describeJj("public Jujutsu repository publishing", () => {
           const infrastructure = Layer.mergeAll(
             Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
               get: () => Effect.succeed(provider),
-              resolveLink: () => undefined,
+              resolveLink: () => Effect.undefined,
             }),
             NodeCrypto.layer,
             ServerSettings.layerTest(),
@@ -170,7 +170,7 @@ describeJj("public Jujutsu repository publishing", () => {
         );
         const providers = Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
           get: () => Effect.succeed(provider),
-          resolveLink: () => undefined,
+          resolveLink: () => Effect.undefined,
         });
         const dependencies = Layer.mergeAll(
           providers,

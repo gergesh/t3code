@@ -25,6 +25,7 @@ import * as Stream from "effect/Stream";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
+import * as JjWorkflow from "../jj/JjWorkflow.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
@@ -37,6 +38,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
@@ -110,6 +112,8 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     Layer.provide(layerNode),
   );
   const layerGitWorkflow = GitWorkflow.layerGitOnly.pipe(
+    Layer.provide(JjDriverLayer),
+    Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
     Layer.provide(layerGit),
     Layer.provide(layerVcsDriverRegistry),
     Layer.provide(layerNode),
