@@ -56,6 +56,8 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as TerminalManager from "./Manager.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
+import * as JjWorkflow from "../jj/JjWorkflow.ts";
+import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import {
@@ -647,17 +649,20 @@ it.layer(
       );
       const started = yield* Deferred.make<void>();
       const release = yield* Deferred.make<void>();
+      const gitHandle = {
+        kind: "git",
+        repository: { rootPath: cwd },
+      } as VcsDriverRegistry.VcsDriverHandle;
       const workflow = yield* GitWorkflowService.make.pipe(
         Effect.provide(
           Layer.mergeAll(
             Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
-              resolve: () =>
-                Effect.succeed({
-                  kind: "git",
-                  repository: { rootPath: cwd },
-                } as VcsDriverRegistry.VcsDriverHandle),
+              resolve: () => Effect.succeed(gitHandle),
+              detect: () => Effect.succeed(gitHandle),
             }),
             Layer.mock(GitVcsDriver.GitVcsDriver)({}),
+            Layer.succeed(JjVcsDriver.JjVcsDriver, {} as never),
+            Layer.mock(JjWorkflow.JjWorkflow)({}),
             // Stands in for commit message generation and `git push`.
             Layer.mock(GitManager.GitManager)({
               runStackedAction: () =>

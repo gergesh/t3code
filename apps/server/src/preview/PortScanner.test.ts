@@ -923,7 +923,7 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
                   "4500": "4500\t1\t0\t\tnginx",
                   "4300": `4300\t${process.pid}\t1\t${cliThread}\tclaude`,
                 };
-                const requested = (input.stdin ?? "").split(",");
+                const requested = (typeof input.stdin === "string" ? input.stdin : "").split(",");
                 return Effect.succeed(
                   processOutput(
                     requested.flatMap((pid) => (rows[pid] ? [rows[pid]] : [])).join("\r\n"),

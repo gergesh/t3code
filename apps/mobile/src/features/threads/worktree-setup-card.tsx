@@ -52,7 +52,10 @@ const stageLabels = {
   submodules: msg("Init submodules"),
   "setup-script": msg("Run setup script"),
   agent: msg("Start agent"),
-} as const satisfies Record<WorktreeSetupStage["id"], string | Msg | ((refNoun: string) => Msg)>;
+} as const satisfies Record<
+  WorktreeSetupStage["id"],
+  string | Msg | ((refNoun: string) => string | Msg)
+>;
 
 const icons: Record<WorktreeSetupStage["status"], AppSymbolName> = {
   pending: "circle",

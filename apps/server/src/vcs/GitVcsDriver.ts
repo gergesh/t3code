@@ -684,7 +684,7 @@ const gitCommand = Effect.fn("GitVcsDriver.gitCommand")(
     cwd: string,
     args: ReadonlyArray<string>,
     options?: {
-      readonly stdin?: string;
+      readonly stdin?: string | Uint8Array;
       readonly onSpawn?: () => void;
       readonly env?: NodeJS.ProcessEnv;
       readonly allowNonZeroExit?: boolean;

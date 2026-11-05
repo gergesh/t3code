@@ -121,7 +121,7 @@ vi.mock(import("../ui/toast"), async (original) => {
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
 
 import { AppRouteModal } from "../AppRouteModal";
-import { StorageCleanupSections } from "./StorageSettings";
+import { StorageCleanupSections, WorktreeCleanupSection } from "./StorageSettings";
 
 function setup() {
   state.settings = {
@@ -273,15 +273,17 @@ it.each(["jj", "git"] as const)(
       vcs: kind === "jj" ? { kind: "jj" } : { kind: "git", notice: "Using Git." },
     };
     state.status.mockReturnValue(Atom.make(AsyncResult.success(status)));
-    await using screen = await render(panel());
+    // Worktree cleanup lives on the Worktrees page, in its own section.
+    await using screen = await render(
+      <RegistryProvider>
+        <WorktreeCleanupSection />
+      </RegistryProvider>,
+    );
     const noun = kind === "jj" ? "workspaces" : "worktrees";
+    await expect.element(page.getByRole("heading", { name: "Cleanup", exact: true })).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Advanced" }));
     await expect
-      .element(
-        page.getByRole("heading", {
-          name: kind === "jj" ? "Workspaces" : "Worktrees",
-          exact: true,
-        }),
-      )
+      .element(page.getByRole("heading", { name: `Delete settled ${noun}`, exact: true }))
       .toBeVisible();
     const titles = Array.from(
       screen.container.querySelectorAll("h3"),
@@ -300,8 +302,8 @@ it.each(["jj", "git"] as const)(
     const descriptions =
       kind === "jj"
         ? [
-            "Use these rules for this project. Changes and unbookmarked commits are kept.",
-            "Remove unused workspaces when active or archived threads are deleted. Working-copy changes, conflicts, and commits not reachable from a bookmark or remote bookmark are kept. Local files follow the keep rule below.",
+            "Use these rules for this project.",
+            "Remove unused workspaces when threads are deleted. Working-copy changes, conflicts, and commits not on a bookmark or remote bookmark are kept. Local files follow the keep rule below.",
             "Remove workspaces after their threads have been inactive for this many days. Changes and thread history are kept.",
             "Remove workspaces this many days after their thread settles. Set 0 days to remove them at the next cleanup. Changes and thread history are kept.",
             "Remove workspaces whose pull request is merged and whose changes are included in the default bookmark.",
@@ -322,9 +324,6 @@ it.each(["jj", "git"] as const)(
     }
     if (kind === "git") {
       expect(screen.container.textContent).not.toContain("bookmark");
-      expect(screen.container.textContent).not.toContain(
-        "Changes and unbookmarked commits are kept.",
-      );
     }
     expect(state.status).toHaveBeenCalledWith({
       environmentId: "env",
