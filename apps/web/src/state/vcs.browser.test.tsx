@@ -12,6 +12,7 @@ vi.mock("../connection/runtime", () => ({ connectionAtomRuntime: {} }));
 vi.mock("@t3tools/client-runtime/state/vcs", () => ({
   createVcsEnvironmentAtoms: () => ({ status: state.status }),
   createVcsActionManager: () => ({}),
+  createVcsStatusRevalidationAtomFamily: () => () => null,
 }));
 
 import { useVcsTerminology } from "./vcs";

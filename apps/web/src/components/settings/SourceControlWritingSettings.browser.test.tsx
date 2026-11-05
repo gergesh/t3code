@@ -83,7 +83,14 @@ vi.mock(import("./settingsLayout"), async (original) => ({
   SettingsSection: (({ children }: { children: ReactNode }) => children) as never,
 }));
 
+vi.mock(import("./StorageSettings"), async (original) => ({
+  ...(await original()),
+  WorktreeCleanupSection: (() => null) as never,
+  WorktreesDirectoryRow: (() => null) as never,
+}));
+
 import { SourceControlWritingSettingsSection } from "./SourceControlWritingSettings";
+import { WorktreesSettingsPanel } from "./WorktreesSettings";
 
 const resetButton = (label: string) =>
   page.getByRole("button", { name: `Reset ${label} to default` });
@@ -151,10 +158,15 @@ describe("checkout-aware source control naming", () => {
     ["jj", "bookmark", "checkout"],
     ["jj", "bookmark", "project"],
   ] as const)("uses %s naming in %s controls for %s scope", async (kind, noun, scopeKind) => {
+    // Branch naming moved to the Worktrees page, which names refs after the selected checkout.
     await using screen = await setup();
     state.vcsKind = kind;
     state.scopeKind = scopeKind;
-    await screen.rerender(content());
+    await screen.rerender(
+      <StrictMode>
+        <WorktreesSettingsPanel />
+      </StrictMode>,
+    );
 
     expect(state.terminologyLookup).toHaveBeenCalledWith("naming-environment", "/naming-project");
     await userEvent.click(resetButton(`${noun} naming`));

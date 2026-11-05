@@ -83,7 +83,12 @@ describe("project action editor save lifecycle", () => {
       settleLabel!.click();
     });
     await act(async () => submit());
-    expect(onSubmit).toHaveBeenCalledWith("build", expect.objectContaining({ runOnSettle: true }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      "build",
+      expect.objectContaining({ runOnSettle: true }),
+      expect.any(Function),
+      false,
+    );
   });
 
   it("does not close a replacement request or release its in-flight save", async () => {

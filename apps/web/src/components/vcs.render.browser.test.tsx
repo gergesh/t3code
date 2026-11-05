@@ -16,10 +16,17 @@ const state = vi.hoisted(() => ({
   draft: false,
   refsError: null as string | null,
 }));
-vi.mock("../connection/runtime", () => ({ connectionAtomRuntime: {} }));
+vi.mock("../connection/runtime", async () => {
+  const { AsyncResult, Atom } = await import("effect/reactivity");
+  // Modules the toolbar imports build their atoms at load; none are read by these tests.
+  return {
+    connectionAtomRuntime: new Proxy({}, { get: () => () => Atom.make(AsyncResult.initial()) }),
+  };
+});
 vi.mock("@t3tools/client-runtime/state/vcs", () => ({
   createVcsEnvironmentAtoms: () => ({ status: state.status, listRefs: state.listRefs }),
   createVcsActionManager: () => ({}),
+  createVcsStatusRevalidationAtomFamily: () => () => null,
 }));
 vi.mock("../composerDraftStore", async () => {
   // Mock factories are hoisted before this test module's static imports.
@@ -80,9 +87,12 @@ vi.mock("./BranchToolbarEnvironmentSelector", () => ({
 }));
 vi.mock("./BranchToolbarEnvModeSelector", () => ({ BranchToolbarEnvModeSelector: () => null }));
 vi.mock("./ui/toast", () => ({ stackedThreadToast: vi.fn(), toastManager: { add: vi.fn() } }));
-vi.mock("../state/session", () => ({
+vi.mock("../state/session", async () => ({
   useEnvironmentScope: () => true,
   readEnvironmentScope: () => true,
+  environmentSession: {
+    initialConfigValueAtom: (await import("effect/reactivity")).Atom.make(null),
+  },
 }));
 vi.mock("./AddProjectToMachineDialog", () => ({ openAddProjectToMachine: vi.fn() }));
 vi.mock("../hooks/useAddProjectTargets", () => ({ useAddProjectTargets: () => [] }));
@@ -96,8 +106,15 @@ vi.mock("./ThreadStatusIndicators", () => ({
   resolveThreadPullRequestBadge: () => null,
   prStatusIndicator: () => null,
   ThreadPullRequestBadgeControl: () => null,
+  resolveDisplayedThreadPr: () => null,
+  resolveDisplayedThreadPrProvider: () => null,
+  useThreadDisplayedPullRequest: () => ({ badge: null, number: null, url: null, status: null }),
 }));
 vi.mock("./chat/ThreadDetailsPrRows", () => ({ ThreadDetailsPrRows: () => null }));
+vi.mock("../state/projectClones", () => ({ useProjectClone: () => null }));
+vi.mock("../hooks/useWorktreeRepositoryChoices", () => ({
+  useWorktreeRepositoryChoices: () => ({ choices: null, tracksGitRepositories: false }),
+}));
 
 import { BranchToolbar } from "./BranchToolbar";
 import { WorktreeBaseBranchPicker } from "./WorktreeBaseBranchPicker";
@@ -261,7 +278,7 @@ it.each(["draft", "branchless", "sidebar-hidden"] as const)(
     state.branch = scenario === "branchless" ? null : "main";
     // No Sidebar is mounted: every case must work without its local-status consumer.
     // The branchless case supplies an actual null thread branch through the entity hook.
-    await using screen = await render(h.wrap(<BranchToolbar {...toolbarProps} />), {
+    await using _screen = await render(h.wrap(<BranchToolbar {...toolbarProps} />), {
       router: false,
     });
     expect([...h.startedKeys]).toEqual([

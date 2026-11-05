@@ -362,7 +362,7 @@ function makeHarness(options: HarnessOptions = {}) {
         layerThreadManagement,
         layerProjectedProjects,
         layerExternalServices,
-        NodeServices.layer,
+        Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
       ),
     ),
   );
@@ -453,11 +453,6 @@ describeJj("unsupported Jujutsu draft launches", () => {
           const workflow = yield* GitWorkflow.GitWorkflowService.pipe(
             Effect.provide(
               GitWorkflow.layer.pipe(
-                Layer.provide(
-                  Layer.mock(WorktreeCommands.WorktreeCommands)({
-                    resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
-                  }),
-                ),
                 Layer.provide(
                   Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
                     detect: () =>
@@ -558,18 +553,13 @@ describeJj("broken pinned Jujutsu draft launches", () => {
         const workflow = yield* GitWorkflow.GitWorkflowService.pipe(
           Effect.provide(
             GitWorkflow.layer.pipe(
-              Layer.provide(
-                Layer.mock(WorktreeCommands.WorktreeCommands)({
-                  resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
-                }),
-              ),
               Layer.provide(VcsDriverRegistry.layer),
               Layer.provide(Layer.succeed(JjVcsDriver.JjVcsDriver, repo.driver)),
               Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
               Layer.provide(Layer.mock(GitManager.GitManager)({})),
               Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({ localStatus: status.localStatus })),
               Layer.provide(Layer.succeed(VcsProcess.VcsProcess, repo.process)),
-              Layer.provide(NodeServices.layer),
+              Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
             ),
           ),
         );
@@ -3342,7 +3332,11 @@ it.effect("does not report a native ACP session as imported when its history rea
 it.effect("shared intake preserves durable attachment bytes after a lost launch result", () => {
   const harness = makeHarness();
   const layerFiles = ServerConfig.layerTest(process.cwd(), { prefix: "t3-message-intake-" }).pipe(
-    Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+    Layer.provideMerge(
+      DocumentText.layer.pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    ),
   );
   return Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
@@ -4913,7 +4907,11 @@ it.effect.each([
 it.effect("replays an accepted send after the project disables the instance", () => {
   const harness = makeHarness();
   const layerFiles = ServerConfig.layerTest(process.cwd(), { prefix: "t3-send-retry-" }).pipe(
-    Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+    Layer.provideMerge(
+      DocumentText.layer.pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    ),
   );
   return Effect.gen(function* () {
     const launches = yield* ThreadLaunch.ThreadLaunchService;
