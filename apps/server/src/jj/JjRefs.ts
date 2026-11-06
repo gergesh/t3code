@@ -364,8 +364,10 @@ export const makeJjRefs = Effect.fn("JjRefs.makeJjRefs")(function* (
       // before that only renames the workspace and its record.
       const bookmarkExists = localBookmarkNames.has(input.oldBranch);
       if (!bookmarkExists && !ownsWorkspace) {
-        return yield* Effect.fail(
-          jjFailure(operation, input.cwd, `Bookmark ${input.oldBranch} does not exist.`),
+        return yield* jjFailure(
+          operation,
+          input.cwd,
+          `Bookmark ${input.oldBranch} does not exist.`,
         );
       }
       // An unborn name must avoid taken names too, or the workspace would later resolve to
