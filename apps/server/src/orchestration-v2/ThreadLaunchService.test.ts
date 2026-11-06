@@ -97,6 +97,7 @@ import * as ThreadTitleRegeneration from "./ThreadTitleRegenerationService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
 import * as AcpRegistrySessions from "../provider/AcpRegistrySessions.ts";
 import * as AcpRegistryRuntimeCoordinator from "@t3tools/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
@@ -454,6 +455,11 @@ describeJj("unsupported Jujutsu draft launches", () => {
             Effect.provide(
               GitWorkflow.layer.pipe(
                 Layer.provide(
+                  Layer.mock(WorktreeCommands.WorktreeCommands)({
+                    resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
+                  }),
+                ),
+                Layer.provide(
                   Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
                     detect: () =>
                       repo.driver.detectRepository(repo.root).pipe(
@@ -553,6 +559,11 @@ describeJj("broken pinned Jujutsu draft launches", () => {
         const workflow = yield* GitWorkflow.GitWorkflowService.pipe(
           Effect.provide(
             GitWorkflow.layer.pipe(
+              Layer.provide(
+                Layer.mock(WorktreeCommands.WorktreeCommands)({
+                  resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
+                }),
+              ),
               Layer.provide(VcsDriverRegistry.layer),
               Layer.provide(Layer.succeed(JjVcsDriver.JjVcsDriver, repo.driver)),
               Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
