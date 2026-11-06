@@ -4709,7 +4709,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           GitWorkflowService.make.pipe(
             Effect.provide(
               Layer.mock(WorktreeCommands.WorktreeCommands)({
-                resolve: () => Effect.succeed({ create: "", remove: "" }),
+                resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
               }),
             ),
             // Cache the real filesystem result so startImmediately reaches lease acquisition.
