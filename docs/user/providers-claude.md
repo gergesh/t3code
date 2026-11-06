@@ -25,6 +25,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
 - Existing threads can only switch between Claude instances sharing the same config directory.
 - Put API keys and endpoint overrides in **Environment variables** (not **Launch arguments**).
 - Paths in `--settings` and `--append-system-prompt-file` expand `~` to the server's home directory; other relative paths resolve from the thread's workspace.
+- Background commands are not stopped after Claude Code's usual two hours. To cap them, set `BASH_MAX_TIMEOUT_MS` (milliseconds) in **Environment variables**.
 
 ## Compact long conversations
 
