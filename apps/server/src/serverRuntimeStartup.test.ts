@@ -27,6 +27,7 @@ import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as JjWorkflow from "./jj/JjWorkflow.ts";
 import { JjDriverLayer } from "./vcs/testing/JjTestSupport.ts";
+import * as WorktreeCommands from "./vcs/WorktreeCommands.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
 
@@ -398,6 +399,7 @@ it.effect("automatic pull only updates enabled, behind, clean default-branch che
         Layer.mock(GitManager.GitManager)({}),
         Layer.mock(JjWorkflow.JjWorkflow)({}),
         JjDriverLayer,
+        WorktreeCommands.layerBuiltIn,
         Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
           resolve: ({ cwd }) =>
             Effect.succeed({

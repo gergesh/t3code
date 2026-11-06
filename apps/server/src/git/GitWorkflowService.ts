@@ -1,7 +1,7 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 
 import {
   GitManagerError,
@@ -12,6 +12,7 @@ import {
   type VcsCreateRefInput,
   type VcsCreateRefResult,
   type VcsCreateWorktreeInput,
+  type VcsRemoveWorktreeInput,
   type VcsCreateWorktreeResult,
   type VcsListRefsInput,
   type VcsListRefsResult,
@@ -35,8 +36,10 @@ import * as JjWorkflow from "../jj/JjWorkflow.ts";
 import * as GitManager from "./GitManager.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
+import type { CustomWorktreeCheckoutInput } from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import { withGitActionLease, withGitCheckoutLease } from "../workspace/workspaceLease.ts";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
 
 /**
  * The workflow surface every VCS kind implements. `GitWorkflowService` routes by kind; the Git and
@@ -252,6 +255,7 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
 ) {
   const registry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
+  const worktreeCommands = yield* WorktreeCommands.WorktreeCommands;
   const fileSystem = yield* FileSystem.FileSystem;
 
   // Nested projects and path aliases must share the checkout's branch-mutation lease.
@@ -259,6 +263,50 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
     fileSystem.realPath(rootPath).pipe(Effect.orElseSucceed(() => rootPath));
   const withCheckoutLease = <A, E, R>(rootPath: string, effect: Effect.Effect<A, E, R>) =>
     checkoutRoot(rootPath).pipe(Effect.flatMap((cwd) => withGitCheckoutLease(cwd, effect)));
+
+  const pathExists = (path: string) =>
+    fileSystem.exists(path).pipe(Effect.orElseSucceed(() => false));
+
+  /**
+   * Replaces `git worktree remove` with the user's command. Without `force`, a worktree with
+   * changes is refused first, the guarantee the built-in step gives.
+   */
+  const removeWithCustomCommand = Effect.fn("GitWorkflowService.removeWithCustomCommand")(
+    function* (command: string, input: VcsRemoveWorktreeInput) {
+      const operation = "GitWorkflowService.removeWorktree";
+      if (!input.force && (yield* pathExists(input.path))) {
+        const status = yield* git.execute({
+          operation,
+          cwd: input.path,
+          args: ["status", "--porcelain"],
+        });
+        if (status.stdout.trim() !== "") {
+          return yield* new GitCommandError({
+            operation,
+            command,
+            cwd: input.cwd,
+            detail: `${input.path} has uncommitted changes. Remove it with force to discard them.`,
+          });
+        }
+      }
+      yield* worktreeCommands.run({
+        operation,
+        command,
+        projectCwd: input.cwd,
+        env: WorktreeCommands.worktreeRemoveCommandEnv(input),
+      });
+      if (yield* pathExists(input.path)) {
+        return yield* new GitCommandError({
+          operation,
+          command,
+          cwd: input.cwd,
+          detail: `The custom worktree remove command left ${input.path} in place.`,
+        });
+      }
+      // Drop any registration the command left behind so the path can be reused.
+      yield* git.pruneWorktrees({ cwd: input.cwd });
+    },
+  );
 
   const ensureGit = Effect.fn("GitWorkflowService.ensureGit")(function* (
     operation: string,
@@ -830,7 +878,30 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
     createWorktree: Effect.fn("GitWorkflowService.createWorktree")((input, options) =>
       route("GitWorkflowService.createWorktree", commandRouting, {
         git: (worktreeInput: VcsCreateWorktreeInput) =>
-          gitManager.createWorktree(worktreeInput, options),
+          worktreeCommands.resolve(worktreeInput.cwd).pipe(
+            Effect.flatMap(({ create }) =>
+              gitManager.createWorktree(
+                worktreeInput,
+                create === ""
+                  ? options
+                  : {
+                      ...options,
+                      customCheckout: (checkout: CustomWorktreeCheckoutInput) =>
+                        worktreeCommands
+                          .run({
+                            operation: "GitWorkflowService.createWorktree",
+                            command: create,
+                            projectCwd: worktreeInput.cwd,
+                            env: WorktreeCommands.worktreeCreateCommandEnv(
+                              worktreeInput.cwd,
+                              checkout,
+                            ),
+                          })
+                          .pipe(Effect.map(WorktreeCommands.reportedCheckoutPath)),
+                    },
+              ),
+            ),
+          ),
         jj: (worktreeInput: VcsCreateWorktreeInput) =>
           jjWorkflow.createWorktree(worktreeInput, options),
       })(input),
@@ -899,7 +970,15 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
           kind === null
             ? notARepositoryCommand("GitWorkflowService.removeWorktree", input.cwd)
             : kind === "git"
-              ? git.removeWorktree(input)
+              ? worktreeCommands
+                  .resolve(input.cwd)
+                  .pipe(
+                    Effect.flatMap(({ remove }) =>
+                      remove === ""
+                        ? git.removeWorktree(input)
+                        : removeWithCustomCommand(remove, input),
+                    ),
+                  )
               : jjWorkflow.removeWorktree(input),
         ),
       ),
@@ -972,4 +1051,4 @@ export const layerGitOnly = Layer.effect(
       updateWorktreeSubmodules: (input) => git.updateWorktreeSubmodules(input.worktreePath),
     });
   }),
-);
+).pipe(Layer.provide(WorktreeCommands.layerBuiltIn));

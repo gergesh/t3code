@@ -57,9 +57,10 @@ import * as TerminalManager from "./Manager.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as JjWorkflow from "../jj/JjWorkflow.ts";
-import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
+import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
 import {
   layerThreadWorktreeRestore,
   makePrepareTerminalLaunch,
@@ -665,8 +666,9 @@ it.layer(
               detect: () => Effect.succeed(gitHandle),
             }),
             Layer.mock(GitVcsDriver.GitVcsDriver)({}),
-            Layer.succeed(JjVcsDriver.JjVcsDriver, {} as never),
+            JjDriverLayer,
             Layer.mock(JjWorkflow.JjWorkflow)({}),
+            WorktreeCommands.layerBuiltIn,
             // Stands in for commit message generation and `git push`.
             Layer.mock(GitManager.GitManager)({
               runStackedAction: () =>
