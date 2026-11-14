@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { BackHandler, Keyboard, type TextInputInstance } from "react-native";
@@ -8,14 +7,13 @@ import { useWorkspaceConnectionState } from "../../../state/workspace";
 import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardCommands";
 import { WorkspaceBrandTitle } from "./WorkspaceBrandTitle";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
-import { useThreadSearchHistory } from "../../home/useThreadSearchHistory";
 import {
-  workspaceListFilterIcon,
-  type WorkspaceListHeaderProps,
-} from "./WorkspaceListHeader.types";
+  useThreadSearchHistory,
+  withSearchHistoryMenu,
+} from "../../home/useThreadSearchHistory";
+import type { WorkspaceListHeaderProps } from "./WorkspaceListHeader.types";
 
 export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
-  const gt = useGT();
   const navigation = useNavigation();
   const workspace = useWorkspaceTabControls();
   const threadsSelected = useWorkspaceTabsSelector((state) => state.selectedTab === "threads");
@@ -91,24 +89,7 @@ export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
       }}
       menus={
         connectionState.hasConnections
-          ? [
-              {
-                title: gt`Filter threads`,
-                icon: workspaceListFilterIcon(props.filter.customized),
-                items: [
-                  ...props.filter.items,
-                  ...(searchHistory.menu
-                    ? [
-                        {
-                          id: "search-history",
-                          title: searchHistory.menu.title,
-                          items: searchHistory.menu.items,
-                        },
-                      ]
-                    : []),
-                ],
-              },
-            ]
+          ? withSearchHistoryMenu(props.filters, searchHistory.menu)
           : undefined
       }
     />

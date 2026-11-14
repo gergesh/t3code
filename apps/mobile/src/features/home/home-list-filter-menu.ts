@@ -5,7 +5,7 @@ import * as Order from "effect/Order";
 
 import { msg } from "gt-react-native";
 
-import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
+import type { AppBarMenu } from "../../components/ui/AppBar.types";
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { WorkspaceEnvironment } from "../../state/workspaceModel";
 
@@ -36,7 +36,8 @@ export interface HomeListFilterMenuProject {
   readonly label: string;
 }
 
-export function buildHomeListFilterMenuItems(
+/** One bar button per filter, each opening its own picker; "All …" clears it. */
+export function buildHomeListFilterMenus(
   props: {
     readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
     readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
@@ -47,21 +48,22 @@ export function buildHomeListFilterMenuItems(
     readonly onSelectThreads?: () => void;
   },
   resolve: MessageResolver = m,
-): AppBarMenuItem[] {
-  const items: AppBarMenuItem[] = [
-    ...(props.onSelectThreads
-      ? [
-          {
-            id: "select-threads",
-            title: resolve(msg("Select threads")),
-            icon: "checkmark.circle",
-            onPress: props.onSelectThreads,
-          },
-        ]
-      : []),
+): AppBarMenu[] {
+  const selectedEnvironment = props.environments.find(
+    (environment) => environment.environmentId === props.selectedEnvironmentId,
+  );
+  const selectedProject = props.projects.find(
+    (project) => project.key === props.selectedProjectKey,
+  );
+  return [
     {
-      id: "environment",
-      title: resolve(msg({ context: "filter menu heading" })`Environment`),
+      title: selectedEnvironment
+        ? resolve(
+            msg`Filter threads by environment: ${{ environment: selectedEnvironment.label }}`,
+          )
+        : resolve(msg("Filter threads by environment")),
+      icon: "server.rack",
+      selected: selectedEnvironment !== undefined,
       items: [
         {
           id: "all-environments",
@@ -78,12 +80,12 @@ export function buildHomeListFilterMenuItems(
         })),
       ],
     },
-  ];
-
-  if (props.projects.length > 0) {
-    items.push({
-      id: "project",
-      title: resolve(msg({ context: "filter menu heading" })`Project`),
+    {
+      title: selectedProject
+        ? resolve(msg`Filter threads by project: ${{ project: selectedProject.label }}`)
+        : resolve(msg("Filter threads by project")),
+      icon: selectedProject ? "folder.fill" : "folder",
+      selected: selectedProject !== undefined,
       items: [
         {
           id: "project:all",
@@ -98,9 +100,17 @@ export function buildHomeListFilterMenuItems(
           selected: props.selectedProjectKey === project.key,
           onPress: () => props.onProjectChange(project.key),
         })),
+        ...(props.onSelectThreads
+          ? [
+              {
+                id: "select-threads",
+                title: resolve(msg("Select threads")),
+                icon: "checkmark.circle",
+                onPress: props.onSelectThreads,
+              },
+            ]
+          : []),
       ],
-    });
-  }
-
-  return items;
+    },
+  ];
 }

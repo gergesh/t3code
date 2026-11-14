@@ -45,3 +45,19 @@ export function useThreadSearchHistory(onRecall: (query: string) => void, onClea
         };
   return { remember, menu };
 }
+
+/** Recent searches ride in the last filter menu, as a submenu. */
+export function withSearchHistoryMenu(
+  filters: ReadonlyArray<AppBarMenu>,
+  history: AppBarMenu | null,
+): ReadonlyArray<AppBarMenu> {
+  const last = filters.at(-1);
+  if (history === null || last === undefined) return filters;
+  return [
+    ...filters.slice(0, -1),
+    {
+      ...last,
+      items: [...last.items, { id: "search-history", title: history.title, items: history.items }],
+    },
+  ];
+}
