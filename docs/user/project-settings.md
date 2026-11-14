@@ -22,6 +22,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 
 - **Icons**: In **Settings → Projects**, set an icon, emoji, monogram, or image (applies across checkouts). Without one, T3 Code generates a two-character monogram (or single CJK character) from the project name.
 - **Multiple repositories**: See [Projects with several repositories](./multi-repo-projects.md).
+- **Grouping checkouts**: Checkouts of the same repository share one project in the sidebar, with one name and icon; **Settings → General → Project grouping** turns this off for every project. A Git worktree or jj workspace added as its own project, such as one folder per long-lived branch, stays its own project. To change that for one checkout, pick its **Grouping rule** under **Checkouts** in the project's settings.
 
 ## Worktree settings
 

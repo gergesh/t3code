@@ -26,6 +26,7 @@ import { readLocalApi } from "../../localApi";
 import {
   derivePhysicalProjectKey,
   SCRATCH_PROJECT_TITLE,
+  inheritedProjectGroupingMode,
 } from "@t3tools/client-runtime/state/project-grouping";
 import {
   PROJECT_GROUPING_MODE_LABELS,
@@ -91,6 +92,7 @@ function CheckoutGroupingSelect({ member }: { member: SidebarProjectGroupMember 
   const m = useMessages();
   const overrideKey = derivePhysicalProjectKey(member);
   const globalMode = useClientSettings((settings) => settings.sidebarProjectGroupingMode);
+  const inheritedMode = inheritedProjectGroupingMode(member, globalMode);
   const selection = useClientSettings(
     (settings) => settings.sidebarProjectGroupingOverrides?.[overrideKey] ?? "inherit",
   );
@@ -131,7 +133,7 @@ function CheckoutGroupingSelect({ member }: { member: SidebarProjectGroupMember 
       >
         <SelectValue>
           {selection === "inherit"
-            ? gt`Default (${{ mode: m(PROJECT_GROUPING_MODE_LABELS[globalMode]) }})`
+            ? gt`Default (${{ mode: m(PROJECT_GROUPING_MODE_LABELS[inheritedMode]) }})`
             : m(PROJECT_GROUPING_MODE_LABELS[selection])}
         </SelectValue>
       </SelectTrigger>
