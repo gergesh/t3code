@@ -230,6 +230,12 @@ overrides:
   "@vercel/config>zod": 4.6.7
 
 packageExtensions:
+  # OpenTUI's struct helper declares TypeScript as a peer but never imports it;
+  # installing it would resolve every optional TypeScript peer in the repo.
+  "bun-ffi-structs@*":
+    peerDependenciesMeta:
+      typescript:
+        optional: true
   # Our patch makes @effect/vitest import vite-plus/test. A catalog: spec here
   # resolves through the vite-plus override above.
   "@effect/vitest@*":

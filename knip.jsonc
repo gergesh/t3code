@@ -75,10 +75,12 @@
       "ignoreDependencies": [
         "@effect/platform-node-shared",
         "@t3tools/web",
+        "@opentui/core",
         "ffi-rs",
         "koffi",
         "speech-rule-engine",
         "transcribe-cpp",
+        "web-tree-sitter",
       ],
     },
     "apps/desktop": {

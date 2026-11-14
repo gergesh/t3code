@@ -370,7 +370,17 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
   const projects = yield* listAllProjects(tools);
   const byId = projects.find((project) => project.id === identifier);
   if (byId !== undefined) return byId;
+  return (yield* locateProjectByPath(projects, identifier)).project;
+});
 
+/**
+ * The project a path belongs to. `worktree` is the git worktree the path is in
+ * when the project was found through another checkout of the same repository.
+ * `exact` matches only a project rooted at the path itself, never an ancestor.
+ */
+export const locateProjectByPath = Effect.fn("cli.thread.locateProjectByPath")(function* <
+  P extends { readonly id: ProjectId; readonly title: string; readonly workspaceRoot: string },
+>(projects: ReadonlyArray<P>, identifier: string, options: { readonly exact?: boolean } = {}) {
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
   // Stored roots keep the path the project was added with, which may pass
@@ -407,7 +417,7 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
     const matchingPathLength = (root: string) =>
       originalPath !== undefined && contains(root, originalPath) ? root.length : 0;
     return roots
-      .filter(({ root }) => contains(root, candidate))
+      .filter(({ root }) => (options.exact ? root === candidate : contains(root, candidate)))
       .toSorted(
         (left, right) =>
           right.root.length - left.root.length ||
@@ -417,7 +427,9 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
   };
 
   const containingMatch = containingRoots(target, requestedPath)[0];
-  if (resolvedTarget !== undefined && containingMatch !== undefined) return containingMatch.project;
+  if (resolvedTarget !== undefined && containingMatch !== undefined) {
+    return { project: containingMatch.project, worktree: null };
+  }
   const projectNotFound = () => new ThreadProjectNotFoundError({ identifier });
   const statIfExists = (value: string) =>
     fileSystem.stat(value).pipe(
@@ -449,13 +461,15 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
         const relative = path.relative(root, candidate);
         return relative === "" ? 0 : relative.split(path.sep).length;
       };
-      return containingMatch?.absent &&
+      const project =
+        containingMatch?.absent &&
         depth(containingMatch.root, target) <= depth(canonical.root, checkoutTarget)
-        ? containingMatch.project
-        : canonical.project;
+          ? containingMatch.project
+          : canonical.project;
+      return { project, worktree: null };
     }
   }
-  if (containingMatch?.absent) return containingMatch.project;
+  if (containingMatch?.absent) return { project: containingMatch.project, worktree: null };
   const listed = yield* listGitCheckouts(gitDirectory).pipe(
     Effect.flatMap((paths) => Effect.forEach(paths, realPath)),
     Effect.provide(ProcessRunner.layer),
@@ -463,11 +477,11 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
   const ownCheckout = listed
     .filter((checkout) => contains(checkout, checkoutTarget))
     .toSorted((left, right) => right.length - left.length)[0];
-  if (ownCheckout === undefined) {
+  if (ownCheckout === undefined || (options.exact && ownCheckout !== checkoutTarget)) {
     return yield* projectNotFound();
   }
   const relative = path.relative(ownCheckout, checkoutTarget);
-  const matches = new Map<ProjectId, (typeof projects)[number]>();
+  const matches = new Map<ProjectId, P>();
   for (const checkout of listed) {
     if (checkout === ownCheckout) continue;
     const checkoutMatches = containingRoots(path.join(checkout, relative));
@@ -487,7 +501,7 @@ export const resolveProject = Effect.fn("cli.thread.resolveProject")(function* (
       detail: `'${identifier}' is in a git worktree shared by several projects: ${names.join(", ")}. Pass a project id instead.`,
     });
   }
-  return match;
+  return { project: match, worktree: ownCheckout };
 });
 
 /** Every item on a timeline view, oldest first. */
