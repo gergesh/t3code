@@ -13436,9 +13436,11 @@
   "24016f31b5792adc": [["workspaceNounTitle"], " ", ["refNoun"], " name"],
   "4e1d417201f9298c": ["Create ", ["workspaceNoun"]],
   "3787f3c42702aa15": ["Existing ", ["refNounPlural"]],
+  "710627d874cab546": ["Search ", ["refNounPlural"]],
   "8b2d53629a2b27d3": ["Loading ", ["refNounPlural"], "..."],
-  "f56a9c8caac3279c": ["No local ", ["refNounPlural"], " found."],
+  "b027aed3fb3befc4": ["No ", ["refNounPlural"], " found."],
   "3d65aacd172fc146": ["Checked out in another ", ["workspaceNoun"]],
+  "fb5eedf5e662551f": ["Remote ", ["refNoun"]],
   "d07aa0657e1b628d": ["Local ", ["refNoun"]],
   "cc6d02876c26af67": "Cancelar commit",
   "121fa4e705f6940b": [

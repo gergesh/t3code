@@ -178,7 +178,7 @@ function setup() {
   };
 }
 
-it("reaches local branches past the first page and checks them out", async () => {
+it("reaches branches past the first page, remote-only ones last, and checks them out", async () => {
   using screen = setup();
   expect(harness.rows.size).toBe(100);
   expect(harness.rows.has("feature/branch-100")).toBe(false);
@@ -199,8 +199,8 @@ it("reaches local branches past the first page and checks them out", async () =>
     ),
   );
   screen.render();
-  expect(harness.rows.size).toBe(105);
-  expect([...harness.rows.keys()].some((name) => name.startsWith("origin/"))).toBe(false);
+  expect(harness.rows.size).toBe(155);
+  expect([...harness.rows.keys()].filter((name) => name.startsWith("origin/"))).toHaveLength(50);
   expect(harness.buttons.has("Load more")).toBe(false);
   await act(async () => harness.rows.get("feature/branch-104")!.onPress());
   expect(harness.checkouts).toEqual(["feature/branch-104"]);
