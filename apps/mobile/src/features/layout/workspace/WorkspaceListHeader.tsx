@@ -1,16 +1,17 @@
-import { useGT, useMessages } from "gt-react-native";
+import { useMessages } from "gt-react-native";
 import { useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 
+import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardCommands";
 import { getConnectionAwareBrandHeaderOptions } from "./brand-header-options";
 import { createWorkspaceListHeaderItems } from "./workspace-list-header-items";
-import { useThreadSearchHistory } from "../../home/useThreadSearchHistory";
 import {
-  workspaceListFilterIcon,
-  type WorkspaceListHeaderProps,
-} from "./WorkspaceListHeader.types";
+  useThreadSearchHistory,
+  withSearchHistoryMenu,
+} from "../../home/useThreadSearchHistory";
+import type { WorkspaceListHeaderProps } from "./WorkspaceListHeader.types";
 
 export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
   return props.sidebar ? <SidebarColumnHeader {...props} sidebar={props.sidebar} /> : null;
@@ -21,10 +22,10 @@ function SidebarColumnHeader(
     readonly sidebar: NonNullable<WorkspaceListHeaderProps["sidebar"]>;
   },
 ) {
-  const gt = useGT();
   const m = useMessages();
   const { search, sidebar } = props;
   const searchBarRef = useRef<SearchBarCommands>(null);
+  const { colors } = useControlTheme();
   const searchHistory = useThreadSearchHistory(
     (query) => {
       searchBarRef.current?.setText(query);
@@ -48,23 +49,8 @@ function SidebarColumnHeader(
     return true;
   });
   const items = createWorkspaceListHeaderItems({
-    filter: {
-      accessibilityLabel: gt`Filter threads`,
-      icon: workspaceListFilterIcon(props.filter.customized),
-      title: gt`Thread list options`,
-      items: [
-        ...props.filter.items,
-        ...(searchHistory.menu
-          ? [
-              {
-                id: "search-history",
-                title: searchHistory.menu.title,
-                items: searchHistory.menu.items,
-              },
-            ]
-          : []),
-      ],
-    },
+    filters: withSearchHistoryMenu(props.filters, searchHistory.menu),
+    selectedTintColor: colors["--color-primary"],
     onOpenSettings: props.onOpenSettings,
     resolve: m,
   });
