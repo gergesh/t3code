@@ -1,5 +1,5 @@
 import { trimAsciiWhitespace } from "@t3tools/contracts";
-import { sanitizeFeatureBranchName } from "@t3tools/shared/git";
+import { sanitizeFeatureBranchName, sanitizeNewRefName } from "@t3tools/shared/git";
 import {
   resolveVcsTerminology,
   resolveVcsUnsupportedReason,
@@ -16,14 +16,17 @@ import { FormField, FormSection } from "../../../components/ui/FormSection";
 import { ListChoiceRow } from "../../../components/ui/ListChoiceRow";
 import { ListSection } from "../../../components/ui/ListSection";
 import { useEnvironmentQuery } from "../../../state/query";
-import { usePaginatedBranches } from "../../../state/queries";
+import { useDebouncedValue, usePaginatedBranches } from "../../../state/queries";
 import { useThreadSelection } from "../../../state/use-thread-selection";
 import { useSelectedThreadGitActions } from "../../../state/use-selected-thread-git-actions";
 import { useSelectedThreadGitState } from "../../../state/use-selected-thread-git-state";
 import { useSelectedThreadWorktree } from "../../../state/use-selected-thread-worktree";
 import { vcsEnvironment } from "../../../state/vcs";
 import { useRefreshBranchesOnFocus } from "../use-refresh-branches-on-focus";
+import { filterNewTaskBranches } from "../new-task-context-presentation";
 import { SheetActionButton } from "./gitSheetComponents";
+
+const BRANCH_SEARCH_DEBOUNCE_MS = 150;
 
 type GitBranchesSheetProps = StaticScreenProps<{
   readonly environmentId: string;
@@ -54,21 +57,25 @@ export function GitBranchesSheet(_props: GitBranchesSheetProps) {
   const vcsActionsSupported = supportsVcsActions(gitStatus.data);
   const currentBranch = gitStatus.data?.refName ?? selectedThread?.branch ?? null;
   const currentWorktreePath = selectedThreadCwd;
+  const [branchQuery, setBranchQuery] = useState("");
+  const branchSearchQuery = sanitizeNewRefName(branchQuery);
+  const debouncedBranchQuery = useDebouncedValue(branchSearchQuery, BRANCH_SEARCH_DEBOUNCE_MS);
+  // Server order: current, default, local by recency, then remote-only refs. The query runs on the
+  // server so it reaches refs past the first page; the local filter keeps typing instant.
   const branchPages = usePaginatedBranches({
     environmentId: selectedThread?.environmentId ?? null,
     cwd: selectedThreadCwd,
-    query: null,
-    refKind: "local",
+    query: debouncedBranchQuery,
   });
   // The saved first page shows until the live pages answer, including offline.
-  // Servers older than refKind return remote refs too.
-  const availableBranches =
-    branchPages.data === null
-      ? gitState.selectedThreadBranches
-      : branchPages.refs.filter((branch) => !branch.isRemote);
+  const availableBranches = filterNewTaskBranches(
+    branchPages.data === null ? gitState.selectedThreadBranches : branchPages.refs,
+    branchQuery,
+  );
   // Live ref pages stay waiting for changes, so only an unanswered first page is loading.
   const branchesLoading =
-    branchPages.data === null && branchPages.isPending && availableBranches.length === 0;
+    branchSearchQuery !== debouncedBranchQuery ||
+    (branchPages.data === null && branchPages.isPending && availableBranches.length === 0);
   const busy = gitState.gitOperationLabel !== null;
 
   const [newBranchName, setNewBranchName] = useState("");
@@ -175,14 +182,24 @@ export function GitBranchesSheet(_props: GitBranchesSheetProps) {
         />
       </FormSection>
 
+      <FormSection title={gt`Existing ${{ refNounPlural: vcsTerminology.refNounPlural }}`}>
+        <FormField
+          value={branchQuery}
+          onChangeText={setBranchQuery}
+          placeholder={gt`Search ${{ refNounPlural: vcsTerminology.refNounPlural }}`}
+          accessibilityLabel={gt`Search ${{ refNounPlural: vcsTerminology.refNounPlural }}`}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </FormSection>
       <ListSection
-        title={gt`Existing ${{ refNounPlural: vcsTerminology.refNounPlural }}`}
         footer={
           branchesLoading
             ? gt`Loading ${{ refNounPlural: vcsTerminology.refNounPlural }}...`
-            : availableBranches.length === 0
-              ? gt`No local ${{ refNounPlural: vcsTerminology.refNounPlural }} found.`
-              : undefined
+            : (branchPages.error ??
+              (availableBranches.length === 0
+                ? gt`No ${{ refNounPlural: vcsTerminology.refNounPlural }} found.`
+                : undefined))
         }
       >
         {availableBranches.map((branch, index) => {
@@ -193,7 +210,9 @@ export function GitBranchesSheet(_props: GitBranchesSheetProps) {
               : gt`Checked out in another ${{ workspaceNoun: vcsTerminology.workspaceNoun }}`
             : branch.isDefault
               ? vcsTerminology.defaultRefLabel
-              : gt`Local ${{ refNoun: vcsTerminology.refNoun }}`;
+              : branch.isRemote
+                ? gt`Remote ${{ refNoun: vcsTerminology.refNoun }}`
+                : gt`Local ${{ refNoun: vcsTerminology.refNoun }}`;
 
           return (
             <ListChoiceRow
