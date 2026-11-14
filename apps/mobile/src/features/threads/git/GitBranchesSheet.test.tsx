@@ -95,7 +95,15 @@ vi.mock("../../../state/use-selected-thread-git-state", () => ({
   }),
 }));
 vi.mock("../../../state/queries", () => ({
-  usePaginatedBranches: () => ({ data: null, refs: [], isPending: false }),
+  useDebouncedValue: <A,>(value: A) => value,
+  usePaginatedBranches: () => ({
+    data: null,
+    refs: [],
+    error: null,
+    isPending: false,
+    isFetchingNextPage: false,
+    loadNext: () => {},
+  }),
 }));
 vi.mock("../../../state/use-selected-thread-git-actions", () => ({
   useSelectedThreadGitActions: () => ({
