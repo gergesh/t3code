@@ -24727,5 +24727,8 @@
   "fdce7a834dd0dc4e": "Otwórz w osobnym oknie",
   "3c308ae0ad70a2b1": "Kliknij wątek prawym przyciskiem myszy, aby otworzyć go w osobnym oknie.",
   "d5955ff43dc976f4": "Osobne okna wątków",
-  "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno"
+  "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno",
+  "0acef98d1f246dca": "Informacje o zużywaniu najpierw konta z najbliższym resetem",
+  "16bb8efde2937d3f": "Ustawia priorytety kont huba tak, aby konto, którego tygodniowy limit resetuje się najwcześniej, obsługiwało każdą nową rozmowę, dopóki go nie wyczerpie.",
+  "b6451b5e92dd24eb": "Najpierw zużywaj konto z najbliższym resetem"
 }

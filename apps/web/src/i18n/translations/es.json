@@ -23086,5 +23086,8 @@
   "fdce7a834dd0dc4e": "Abrir en ventana independiente",
   "3c308ae0ad70a2b1": "Haz clic derecho en un hilo para abrirlo en su propia ventana.",
   "d5955ff43dc976f4": "Ventanas emergentes de hilos",
-  "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana"
+  "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana",
+  "0acef98d1f246dca": "Acerca de gastar primero la cuenta que se restablece antes",
+  "16bb8efde2937d3f": "Establece las prioridades de las cuentas del hub para que la cuenta cuya cuota semanal se restablece antes reciba cada conversación nueva hasta agotarse.",
+  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes"
 }
