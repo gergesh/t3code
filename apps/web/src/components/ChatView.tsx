@@ -2114,6 +2114,18 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo ||
     (activeProject?.trackedFolders?.length ?? 0) > 0 ||
     turnDiffSummaries.some((summary) => summary.repositories !== undefined);
+  const continueInProjectCheckout = useAtomCommand(vcsEnvironment.continueInProjectCheckout);
+  const canContinueInProjectCheckout = useAtomValue(
+    vcsEnvironment.continueInProjectCheckout.permissionAtom(activeThreadRef?.environmentId ?? null),
+  );
+  const missingWorktreePath = activeThread?.worktreePath ?? null;
+  const onContinueInProjectCheckoutStable = useStableCallback(() => {
+    if (activeThreadRef === null || missingWorktreePath === null) return;
+    void continueInProjectCheckout({
+      environmentId: activeThreadRef.environmentId,
+      input: { threadId: activeThreadRef.threadId, worktreePath: missingWorktreePath },
+    });
+  });
   // Provider-native subagents cannot take messages; approvals and questions go to the top-level parent.
   const showProviderSubagentBar = isProviderSubagent;
   const composerMounted = !showProviderSubagentBar;
@@ -4166,6 +4178,9 @@ export default function ChatView(props: ChatViewProps) {
                         retryableWorkspacePreparationRunIds,
                         onRetryWorkspacePreparation: onRetryWorkspacePreparationStable,
                       }
+                    : {})}
+                  {...(canContinueInProjectCheckout && missingWorktreePath !== null
+                    ? { onContinueInProjectCheckout: onContinueInProjectCheckoutStable }
                     : {})}
                   {...(draftId
                     ? { onWorktreeSetupWorkLocally: onWorktreeSetupWorkLocallyStable }
