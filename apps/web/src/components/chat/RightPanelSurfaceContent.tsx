@@ -38,6 +38,7 @@ import {
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
+import { ThreadMediaLinksPanel } from "./ThreadMediaLinksPanel";
 
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
@@ -262,6 +263,10 @@ export function RightPanelSurfaceContent(props: {
       );
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
+    case "media-links":
+      return (
+        <ThreadMediaLinksPanel threadRef={threadRef} workspaceRoot={props.files.workspaceRoot} />
+      );
     case "thread":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (

@@ -1530,6 +1530,12 @@ function ThreadRouteContent(
               onOpenFilesInspector={handleOpenFilesInspector}
               hasSubagents={hasSubagents}
               onOpenAgentsInspector={handleOpenAgentsInspector}
+              onOpenMediaLinks={() =>
+                navigation.navigate("ThreadMediaLinks", {
+                  environmentId: String(selectedThread.environmentId),
+                  threadId: String(selectedThread.id),
+                })
+              }
               onReturnToThread={props.onReturnToThread}
             />
           )

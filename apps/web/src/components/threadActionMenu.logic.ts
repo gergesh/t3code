@@ -7,6 +7,7 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "popout"
+  | "media-links"
   | "new-thread-on-branch"
   | "turn-into-project"
   | "project-settings"
@@ -114,6 +115,7 @@ export interface ThreadActionMenuState {
   readonly grouped?: boolean;
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
+  readonly canShowMediaLinks?: boolean;
   readonly branch: string | null;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
@@ -167,6 +169,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "organize",
     "hand-off",
     "popout",
+    "media-links",
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
@@ -552,6 +555,9 @@ export function buildThreadActionMenuItems(
                 icon: "square-arrow-out-up-right",
               },
         ]
+      : []),
+    ...(state.canShowMediaLinks
+      ? [{ id: "media-links" as const, label: "Media & links", icon: "images" }]
       : []),
     ...(state.branch
       ? [
