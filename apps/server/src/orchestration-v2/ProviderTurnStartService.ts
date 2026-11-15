@@ -1278,14 +1278,21 @@ export const layer: Layer.Layer<
           failure.cause.requiresSignIn === true;
         const workspaceMissing = failure._tag === "ProviderWorkspaceMissingError";
         if (input.willRetry === true && !requiresSignIn && !workspaceMissing) return yield* failure;
-        yield* settleStartFailure({
-          signal: "provider-session-open-failure",
-          title: "Provider session failed to open",
-          error: failure,
-          ...(workspaceMissing
-            ? { code: WORKSPACE_MISSING_ERROR_CODE, message: failure.message }
-            : {}),
-        });
+        yield* settleStartFailure(
+          workspaceMissing
+            ? {
+                signal: "provider-session-open-failure",
+                title: "Workspace folder is missing",
+                error: failure,
+                code: WORKSPACE_MISSING_ERROR_CODE,
+                message: failure.message,
+              }
+            : {
+                signal: "provider-session-open-failure",
+                title: "Provider session failed to open",
+                error: failure,
+              },
+        );
         return;
       }
       const session = sessionResult.success;

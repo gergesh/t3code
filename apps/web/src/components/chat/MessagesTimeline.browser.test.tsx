@@ -1926,24 +1926,6 @@ describe("compact reasoning math", () => {
       ),
     ).toEqual(expected);
   });
-  const vcsState = vi.hoisted(() => ({ kind: "git" as "git" | "jj", lookup: vi.fn() }));
-  vi.mock(import("../../state/vcs"), async (original) => ({
-    ...(await original()),
-    useVcsTerminology: (environmentId, workspaceRoot) => {
-      vcsState.lookup(environmentId, workspaceRoot);
-      return getVcsTerminology(vcsState.kind);
-    },
-  }));
-  function createVcsHarness(): Disposable {
-    vcsState.kind = "git";
-    vcsState.lookup.mockReset();
-    return {
-      [Symbol.dispose]() {
-        vcsState.kind = "git";
-        vcsState.lookup.mockReset();
-      },
-    };
-  }
 });
 
 it("shows an approval's characters that a screen would not draw, and the beginning and end of one too long to show", async () => {
