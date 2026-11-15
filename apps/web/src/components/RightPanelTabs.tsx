@@ -59,6 +59,7 @@ import {
   FileDiff,
   Files,
   Globe2,
+  Images,
   MessagesSquare,
   Plus,
   TerminalSquare,
@@ -192,6 +193,8 @@ export interface RightPanelTabsProps {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no thread messages to collect from. */
+  onAddMediaLinks?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -386,6 +389,8 @@ function RightPanelEmptyState(props: {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no thread messages to collect from. */
+  onAddMediaLinks?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -471,6 +476,19 @@ function RightPanelEmptyState(props: {
             available: props.subagentsAvailable,
             disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.subagents),
             onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
+    ...(props.onAddMediaLinks
+      ? [
+          {
+            label: msg("Media & links"),
+            description: msg("Every image, file, and link in this thread."),
+            icon: Images,
+            shortcut: "I",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddMediaLinks,
           },
         ]
       : []),
@@ -689,6 +707,8 @@ function surfaceTitle(
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
+    case "media-links":
+      return resolve(msg("Media & links"));
     case "device":
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
     case "thread":
@@ -805,6 +825,8 @@ function SurfaceIcon({
       );
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
+    case "media-links":
+      return <Images className="size-3 shrink-0" />;
     case "thread":
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
@@ -1445,6 +1467,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddMediaLinks
+      ? [
+          {
+            label: msg("Media & links"),
+            icon: Images,
+            shortcut: "I",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddMediaLinks,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -2004,6 +2038,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
             onAddSideChat={props.onAddSideChat}
+            onAddMediaLinks={props.onAddMediaLinks}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}
