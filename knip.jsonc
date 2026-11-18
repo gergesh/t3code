@@ -77,6 +77,7 @@
         "@t3tools/web",
         "@opentui/core",
         "ffi-rs",
+        "get-east-asian-width",
         "transcribe-cpp",
         "web-tree-sitter",
       ],
