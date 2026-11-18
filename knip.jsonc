@@ -79,6 +79,7 @@
         "ffi-rs",
         "koffi",
         "speech-rule-engine",
+        "get-east-asian-width",
         "transcribe-cpp",
         "web-tree-sitter",
       ],
