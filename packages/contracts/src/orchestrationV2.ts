@@ -3718,6 +3718,7 @@ export const OrchestrationV2Command = Schema.Union([
     delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
     /** Only the server sets this, for a thread that is a workflow run's agent step. */
     workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
+    tags: Schema.optional(Schema.Array(ThreadTag)),
     importedNativeThread: Schema.optional(
       Schema.Struct({
         ref: Schema.Struct({
