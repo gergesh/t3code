@@ -4413,6 +4413,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ? {}
         : { delegatedFrom: command.delegatedFrom }),
       ...(command.workflowRun === undefined ? {} : { workflowRun: command.workflowRun }),
+      // Tagged in the create itself, so a client hiding the tag never shows the thread.
+      ...(command.tags?.length ? { tags: [...new Set(command.tags)] } : {}),
       lineage: {
         parentThreadId: null,
         relationshipToParent: null,
