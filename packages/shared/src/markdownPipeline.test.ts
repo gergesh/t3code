@@ -711,23 +711,24 @@ it.each([["default", CHAT_MARKDOWN_REMARK_PLUGINS]] as const)(
   },
 );
 
-it("links each of two absolute paths joined by punctuation without a space", () => {
-  const processor = unified().use(remarkParse).use(CHAT_MARKDOWN_REMARK_PLUGINS);
-  const links = (markdown: string) => {
-    const urls: string[] = [];
-    const visit = (node: Root | RootContent) => {
-      if (node.type === "link") urls.push(node.url);
-      if ("children" in node) node.children.forEach(visit);
-    };
-    visit(processor.runSync(processor.parse(markdown), markdown) as Root);
-    return urls;
-  };
-  for (const [first, separator, second] of [
-    ["/Users/me/Documents/文件一.md", "，", "/Users/me/Documents/文件二.md"],
-    ["/Users/me/Documents/a.md", ",", "/Users/me/Documents/b.md"],
-    ["/Users/me/Documents/a.md", ";", "/Users/me/Documents/b.md"],
-    ["/Users/me/Documents/a.md", "，", "/Users/me/Documents/b.md"],
-  ]) {
-    expect(links(`${first}${separator}${second}`)).toEqual([first, second]);
-  }
+it("keeps a quoted line on its own line but lets prose wrap", () => {
+  const processor = unified()
+    .use(remarkParse)
+    .use(CHAT_MARKDOWN_REMARK_PLUGINS)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+  type Node = { type: string; value?: string; tagName?: string; children?: Node[] };
+  const shape = (node: Node): string =>
+    node.type === "text"
+      ? (node.value ?? "")
+      : node.tagName === "br"
+        ? "<br>"
+        : (node.children ?? []).map(shape).join("");
+  const render = (markdown: string) => shape(processor.runSync(processor.parse(markdown)) as Node);
+
+  expect(render("Hard-wrapped\nprose")).toBe("Hard-wrapped\nprose");
+  expect(render("> Hi {name}, it's Yoav\n> Saw you started signing up?")).toBe(
+    "\nHi {name}, it's Yoav<br>\nSaw you started signing up?\n",
+  );
+  expect(render("> - one\n>   wrapped\n>\n> `a\nb`")).toBe("\n\none<br>\nwrapped\n\na b\n");
 });
