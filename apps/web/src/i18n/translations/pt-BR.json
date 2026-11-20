@@ -23102,5 +23102,11 @@
   "fdce7a834dd0dc4e": "Abrir em janela separada",
   "3c308ae0ad70a2b1": "Clique com o botão direito em uma thread para abri-la em sua própria janela.",
   "d5955ff43dc976f4": "Janelas destacadas de thread",
-  "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela"
+  "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela",
+  "b85dde0a51358b48": "Sem papel",
+  "ffcac72a41e8b196": "Alterar papel da thread...",
+  "3a8ffc4722287317": "Papéis",
+  "6385c2e422a55d4d": "Papel: nenhum. Escolha um papel em .agents/roles para esta thread.",
+  "d584599a2f915b2f": "Papel: @{role}",
+  "7a614de3775b0581": "Papel"
 }

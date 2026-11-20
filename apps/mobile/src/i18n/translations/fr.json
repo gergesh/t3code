@@ -13973,5 +13973,8 @@
   "58e50732a57c3e94": "Supprimé lorsque vous vous déconnectez de T3 Connect ou changez de compte.",
   "5a6ecd53c23f1ef1": [["address"], " · associé directement"],
   "d26940b4c84bc412": "Impossible d’associer directement",
-  "cf60d69dc03bf548": "Cette route a été modifiée ou supprimée pendant l’association."
+  "cf60d69dc03bf548": "Cette route a été modifiée ou supprimée pendant l’association.",
+  "6661f97fb151e8b1": "Rôle",
+  "b85dde0a51358b48": "Aucun rôle",
+  "4526f59a34f99f19": "L’agent ne reçoit aucune consigne de rôle."
 }

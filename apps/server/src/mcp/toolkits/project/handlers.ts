@@ -26,6 +26,7 @@ import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts"
 import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
+import * as AgentRoles from "../../../project/AgentRoles.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import { mutateProjectWithClone } from "../../../project/ProjectMutation.ts";
@@ -343,6 +344,40 @@ const launchesThread = McpToolAccess.startsThreads(
               ),
             }
           : input.workspaceStrategy;
+      const launchRole =
+        input.role === undefined || project === undefined
+          ? undefined
+          : yield* Effect.gen(function* () {
+              const { roles } = yield* (yield* AgentRoles.AgentRoles).list(project.workspaceRoot);
+              const resolved = AgentRoles.resolveRequestedRole({
+                roles,
+                callerRole: caller?.role,
+                requested: input.role!,
+              });
+              return "role" in resolved
+                ? resolved.role
+                : yield* new OrchestratorMcpFailure({
+                    code: "invalid_request",
+                    message: resolved.problem,
+                  });
+            });
+      const roleModelSelection =
+        launchRole?.model === undefined || input.modelSelection !== undefined || replaying
+          ? undefined
+          : yield* Effect.gen(function* () {
+              const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
+              const instanceId =
+                launchRole.provider === undefined
+                  ? caller?.modelSelection.instanceId
+                  : providers.find(
+                      (provider) =>
+                        provider.instanceId === launchRole.provider ||
+                        provider.driver === launchRole.provider,
+                    )?.instanceId;
+              return instanceId === undefined
+                ? undefined
+                : { instanceId, model: launchRole.model! };
+            });
       let validatedModelSelection = input.modelSelection;
       if (!replaying && input.modelSelection !== undefined) {
         const requestedSelection = input.modelSelection;
@@ -458,6 +493,7 @@ const launchesThread = McpToolAccess.startsThreads(
       const modelSelection =
         launchedModel ??
         validatedModelSelection ??
+        roleModelSelection ??
         caller?.modelSelection ??
         (projectDefaults
           ? resolveNewThreadModelSelection({
@@ -478,9 +514,11 @@ const launchesThread = McpToolAccess.startsThreads(
           message:
             "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
         });
+      const defaultRuntimeMode =
+        launchRole?.runtimeMode ?? projectDefaults?.defaultRuntimeMode ?? undefined;
       let startedRuntimeMode =
-        projectDefaults !== undefined && input.runtimeMode === undefined
-          ? yield* resolveRuntimeMode(runtimeMode, projectDefaults.defaultRuntimeMode).pipe(
+        defaultRuntimeMode !== undefined && input.runtimeMode === undefined
+          ? yield* resolveRuntimeMode(runtimeMode, defaultRuntimeMode).pipe(
               Effect.orElseSucceed(() => runtimeMode),
             )
           : runtimeMode;
@@ -505,6 +543,7 @@ const launchesThread = McpToolAccess.startsThreads(
         interactionMode,
         // A worker gets its caller's tools as they are now; later changes stay with the caller.
         ...(caller?.toolOverrides === undefined ? {} : { toolOverrides: caller.toolOverrides }),
+        ...(launchRole === undefined ? {} : { role: launchRole.name }),
         workspaceStrategy: strategy ?? { type: "root" },
         // A blank message is no message: clients that fill every optional field send "".
         ...(!input.message?.trim() && attachments.length === 0

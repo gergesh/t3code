@@ -23161,5 +23161,11 @@
   "fdce7a834dd0dc4e": "In eigenem Fenster öffnen",
   "3c308ae0ad70a2b1": "Klicke mit der rechten Maustaste auf einen Thread, um ihn in einem eigenen Fenster zu öffnen.",
   "d5955ff43dc976f4": "Thread-Pop-out-Fenster",
-  "0419a86dcbff1088": "beta popout ablösen schwebend eigenständig thread fenster"
+  "0419a86dcbff1088": "beta popout ablösen schwebend eigenständig thread fenster",
+  "b85dde0a51358b48": "Keine Rolle",
+  "ffcac72a41e8b196": "Thread-Rolle ändern...",
+  "3a8ffc4722287317": "Rollen",
+  "6385c2e422a55d4d": "Rolle: keine. Wähle eine Rolle aus .agents/roles für diesen Thread.",
+  "d584599a2f915b2f": "Rolle: @{role}",
+  "7a614de3775b0581": "Rolle"
 }

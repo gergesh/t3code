@@ -13778,5 +13778,8 @@
   "58e50732a57c3e94": "Tas bort när du loggar ut från T3 Connect eller byter konto.",
   "5a6ecd53c23f1ef1": [["address"], " · parkopplad direkt"],
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
-  "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen."
+  "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen.",
+  "6661f97fb151e8b1": "Roll",
+  "b85dde0a51358b48": "Ingen roll",
+  "4526f59a34f99f19": "Agenten får ingen rollbeskrivning."
 }
