@@ -15,6 +15,7 @@ import {
   resolveModelPreferences,
 } from "@t3tools/shared/serverSettings";
 import type {
+  AgentRole,
   EnvironmentId,
   ModelSelection,
   ProjectId,
@@ -100,6 +101,8 @@ import { threadAllowsProviderSwitch } from "../../state/thread-provider-switchin
 import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { projectEnvironment } from "../../state/projects";
+import { threadEnvironment } from "../../state/threads";
 import { useNewTaskFlow } from "./new-task-flow-provider";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import {
@@ -291,6 +294,11 @@ function SwitchRow(props: {
   );
 }
 
+type ThreadSettingsRole = {
+  readonly current: string | null;
+  readonly onSelect: (role: AgentRole | null) => void;
+};
+
 type ThreadSettingsSessionProps = {
   readonly environmentId: EnvironmentId | null;
   readonly projectId: ProjectId | null;
@@ -307,6 +315,7 @@ type ThreadSettingsSessionProps = {
   readonly onUpdateOptionSelections: (selections: ReadonlyArray<ProviderOptionSelection>) => void;
   readonly runtimeMode: RuntimeMode;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
+  readonly role?: ThreadSettingsRole;
 };
 
 /** The composer draft the sheet edits: the thread's own, or a queued message being edited. */
@@ -326,6 +335,8 @@ type ThreadSettingsSessionValue = {
   readonly runtimeMode: RuntimeMode;
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
+  /** Null while the checkout defines no roles and the thread has none. */
+  readonly role: (ThreadSettingsRole & { readonly roles: ReadonlyArray<AgentRole> }) | null;
   readonly displayedDescriptors: ReadonlyArray<ProviderOptionDescriptor>;
   readonly promptTraits: ReturnType<typeof getPromptControlledTraits>;
   readonly displayedModelSelection: ModelSelection | null;
@@ -360,6 +371,15 @@ function ThreadSettingsSessionProvider(
     props.environmentId ? environmentCatalog.stateAtom(props.environmentId) : null,
   ).data;
   const connectionGeneration = connection?.phase === "connected" ? connection.generation : null;
+  const agentRoles =
+    useEnvironmentQuery(
+      props.role && props.environmentId && props.cwd
+        ? projectEnvironment.listAgentRoles({
+            environmentId: props.environmentId,
+            input: { cwd: props.cwd },
+          })
+        : null,
+    ).data?.roles ?? [];
   const pendingFavorites = useRef(
     new Map<string, { favorite: boolean; settings: ServerSettings; pending: boolean }>(),
   );
@@ -589,6 +609,10 @@ function ThreadSettingsSessionProvider(
     runtimeMode: compatibleRuntimeMode,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
+    role:
+      props.role && (agentRoles.length > 0 || props.role.current !== null)
+        ? { ...props.role, roles: agentRoles }
+        : null,
     displayedDescriptors,
     promptTraits,
     displayedModelSelection: props.selectedModel,
@@ -914,6 +938,30 @@ function ThreadSettingsOptionsItem(props: {
             </Animated.View>
           );
         })}
+        {session.role ? (
+          <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
+            <OptionMenu
+              label={gt({ context: "agent role setting" })`Role`}
+              value={session.role.current === null ? gt`No role` : `@${session.role.current}`}
+              choices={[
+                {
+                  id: "no-role",
+                  label: gt`No role`,
+                  description: gt`The agent gets no role brief.`,
+                  selected: session.role.current === null,
+                  onPress: () => session.role?.onSelect(null),
+                },
+                ...session.role.roles.map((entry) => ({
+                  id: entry.name,
+                  label: `@${entry.name}`,
+                  description: entry.title !== entry.name ? entry.title : entry.description,
+                  selected: entry.name === session.role?.current,
+                  onPress: () => session.role?.onSelect(entry),
+                })),
+              ]}
+            />
+          </Animated.View>
+        ) : null}
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <OptionMenu
             isLast
@@ -1298,6 +1346,7 @@ export function ExistingThreadSettingsRouteScreen({
   const draftSettings = useComposerDraftSettings(draftKey);
   const threadDraftSettings = useComposerDraftSettings(threadKey);
   const prompt = useComposerDraft(draftKey).text;
+  const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata, "set thread role");
 
   if (!selectedThread) {
     return <View className="flex-1 bg-sheet" />;
@@ -1347,6 +1396,14 @@ export function ExistingThreadSettingsRouteScreen({
       }}
       runtimeMode={threadDraftSettings.runtimeMode ?? selectedThread.runtimeMode}
       onUpdateRuntimeMode={(runtimeMode) => updateComposerDraftSettings(threadKey, { runtimeMode })}
+      role={{
+        current: selectedThread.source.role ?? null,
+        onSelect: (role) =>
+          void updateMetadata({
+            environmentId: selectedThread.environmentId,
+            input: { threadId: selectedThread.id, role: role?.name ?? null },
+          }),
+      }}
       onClose={() => navigation.goBack()}
     />
   );
@@ -1370,6 +1427,7 @@ export function NewTaskThreadSettingsRouteScreen() {
       onUpdateOptionSelections={flow.setSelectedModelOptions}
       runtimeMode={flow.runtimeMode}
       onUpdateRuntimeMode={flow.setRuntimeMode}
+      role={{ current: flow.role, onSelect: flow.setRole }}
       onClose={() => navigation.goBack()}
     />
   );
