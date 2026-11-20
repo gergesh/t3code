@@ -1879,6 +1879,8 @@ function codexThreadRuntimeParams(input: {
   readonly runtimePolicy?: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
   readonly reasoningEffort?: string | undefined;
   readonly backgroundCompaction: boolean;
+  /** Skills the thread's role leaves out; see `codexRoleDisabledSkills`. */
+  readonly roleDisabledSkills?: ReadonlyArray<string> | undefined;
 }): {
   readonly cwd?: string;
   readonly model?: string;
@@ -1917,6 +1919,9 @@ function codexThreadRuntimeParams(input: {
             omit_tools_from: ["code_mode", "deferred"],
           },
         };
+  const disabledSkills = [
+    ...new Set([...tools.disabledSkills, ...(input.roleDisabledSkills ?? [])]),
+  ];
   return {
     ...(input.runtimePolicy?.cwd == null ? {} : { cwd: input.runtimePolicy.cwd }),
     ...(input.modelSelection === undefined ? {} : { model: input.modelSelection.model }),
@@ -1956,11 +1961,11 @@ function codexThreadRuntimeParams(input: {
       ),
       // Thread config is Codex's session-flags layer, which its skill rules
       // read alongside the user's config.toml; a later name rule wins.
-      ...(tools.disabledSkills.length === 0
+      ...(disabledSkills.length === 0
         ? {}
         : {
             skills: {
-              config: tools.disabledSkills.map((name) => ({ name, enabled: false })),
+              config: disabledSkills.map((name) => ({ name, enabled: false })),
             },
           }),
     },
@@ -2001,6 +2006,12 @@ function codexUserMcpServers(
     ]),
   );
 }
+
+/** Codex hides skills only by name, so a role's allowlist becomes the names it leaves out. */
+export const codexRoleDisabledSkills = (
+  available: ReadonlyArray<string>,
+  allowed: ReadonlyArray<string>,
+): ReadonlyArray<string> => [...new Set(available.filter((name) => !allowed.includes(name)))];
 
 const decodeCodexResumeMetadata = Schema.decodeUnknownEffect(
   Schema.Struct({ thread: Schema.Struct({ id: Schema.String, updatedAt: Schema.Number }) }),
@@ -8674,6 +8685,29 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           );
         });
 
+        const roleDisabledSkills = Effect.fn("CodexAdapterV2.roleDisabledSkills")(function* (
+          runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy | undefined,
+        ) {
+          const allowed = runtimePolicy?.roleSkills;
+          const cwd = runtimePolicy?.cwd;
+          if (allowed === undefined || cwd == null) return undefined;
+          const listed = yield* client.request("skills/list", { cwds: [cwd] }).pipe(Effect.option);
+          if (Option.isNone(listed)) {
+            yield* Effect.logWarning(
+              "Codex skills/list failed; the role's skill list is not applied",
+              { cwd },
+            );
+            return undefined;
+          }
+          const entry = listed.value.data.find((candidate) => candidate.cwd === cwd);
+          const skills =
+            entry === undefined ? listed.value.data.flatMap((e) => e.skills) : entry.skills;
+          return codexRoleDisabledSkills(
+            skills.map((skill) => skill.name),
+            allowed,
+          );
+        });
+
         // Codex refuses to resume a session archived elsewhere until it is unarchived, and
         // one it is still unloading after thread/unsubscribe until it emits thread/closed.
         const resumeNativeThread = Effect.fn("CodexAdapterV2.resumeNativeThread")(function* (
@@ -8814,6 +8848,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   mcpSession,
                   mcpServerNames,
                   reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
+                  roleDisabledSkills: yield* roleDisabledSkills(turnInput.runtimePolicy),
                 }),
               }).pipe(withAppServerDeadline("thread/resume"));
             }
@@ -9244,8 +9279,9 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   Effect.flatMap(readMcpServerNames),
                 ),
                 backgroundCompactionEnabled,
+                roleDisabledSkills(input.runtimePolicy),
               ]).pipe(
-                Effect.flatMap(([mcpSession, mcpServerNames, backgroundCompaction]) =>
+                Effect.flatMap(([mcpSession, mcpServerNames, backgroundCompaction, disabledSkills]) =>
                   resumeNativeThread(threadId, mcpServerNames, {
                     excludeTurns: true,
                     ...codexThreadRuntimeParams({
@@ -9253,6 +9289,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                       threadId: providerThread.appThreadId,
                       mcpSession,
                       mcpServerNames,
+                      roleDisabledSkills: disabledSkills,
                     }),
                   }),
                 ),
@@ -9428,9 +9465,10 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   readMcpServerNames(threadInput.runtimePolicy.cwd),
                   adapterOptions.models ?? Effect.succeed([]),
                   backgroundCompactionEnabled,
+                  roleDisabledSkills(threadInput.runtimePolicy),
                 ]),
               ),
-              Effect.flatMap(([mcpSession, mcpServerNames, models, backgroundCompaction]) =>
+              Effect.flatMap(([mcpSession, mcpServerNames, models, backgroundCompaction, disabledSkills]) =>
                 client
                   .request("thread/start", {
                     ...codexThreadRuntimeParams({
@@ -9441,6 +9479,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                       modelSelection: threadInput.modelSelection,
                       runtimePolicy: threadInput.runtimePolicy,
                       reasoningEffort: codexReasoningEffort(models, threadInput.modelSelection),
+                      roleDisabledSkills: disabledSkills,
                     }),
                     threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
                       ? "subagent"
@@ -10723,6 +10762,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                     threadId: threadInput.providerThread.appThreadId,
                     mcpSession: yield* readMcpSession(threadInput.providerThread.appThreadId),
                     mcpServerNames,
+                    roleDisabledSkills: yield* roleDisabledSkills(input.runtimePolicy),
                   }),
                 });
               }
