@@ -58,7 +58,7 @@
         "src/bin.ts!",
         "src/claude-history-worker.ts!",
         // The standalone executable build aliases a package to this stand-in.
-        "src/cli/tuiStandalone.ts!",
+        "src/cli/opentuiStandalone.ts!",
         "scripts/cli.ts",
         "scripts/fetch-expo-schema.ts",
         "scripts/probe-claude-fork-local-rollback-replay.ts",
