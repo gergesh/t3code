@@ -7326,7 +7326,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               return { kind: task.kind, label, outcome };
             case "command":
             case undefined:
-              return { kind: "command", label, outcome };
+              return { kind: "command", label, outcome, command: task?.command };
           }
         });
         // `end` is the offered wake's last frame once known: its result, or the last frame a user turn absorbed.
