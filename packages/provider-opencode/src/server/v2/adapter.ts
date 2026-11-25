@@ -3286,6 +3286,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           report: {
             kind: "command",
             label: shell?.command ?? payload.description,
+            command: shell?.command,
             outcome: reportOutcome(stringField(payload.metadata, "state")),
           },
         });
