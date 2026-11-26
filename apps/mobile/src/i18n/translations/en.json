@@ -24521,5 +24521,13 @@
   "5ef6a0a3f2f7a150": "Signing in…",
   "056ee3ee0976fb66": "Callback URL",
   "52c2449d46a630b4": "Needs sign-in",
-  "b7b4a206ac8f757f": "Sign in with the same account."
+  "b7b4a206ac8f757f": "Sign in with the same account.",
+  "7d9dd949431a2743": "Weight",
+  "6a8d0d99377dfca8": "Manual override",
+  "5f35cdb6701a255d": "Automatic",
+  "db89367b182189de": "Priority",
+  "b6ec913ffe8f7e3c": "No usage resets available.",
+  "26e5768a893eab4d": "Zero weight excludes an account. Higher priorities are selected first; weights share traffic within the same priority. Manual overrides stay until you choose Automatic.",
+  "8cfaa098250ffd84": "Priority",
+  "6da95dec3e7a4e8c": "Weight"
 }

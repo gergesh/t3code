@@ -8,6 +8,7 @@ import {
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectHubAccountsNeedingSignIn,
+  collectHubAccountControls,
   collectLimitPools,
   displayLimitWindows,
   paceRemainingPercent,
@@ -25,6 +26,7 @@ import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react-native";
 import { Fragment, type ReactNode, use, useId, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useNowMinuteMs } from "../../lib/clock";
+import { HubAccountControls } from "./HubAccountControls";
 import { HubAccountReauth } from "./HubAccountReauth";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -644,6 +646,9 @@ export function UsageLimitsSection({
           </View>
         </View>
       ) : null}
+      {collectHubAccountControls(selected).map((target) => (
+        <HubAccountControls key={target.key} target={target} now={now} />
+      ))}
       {needsSignIn.map((account) => (
         <HubAccountReauth key={account.key} account={account} />
       ))}

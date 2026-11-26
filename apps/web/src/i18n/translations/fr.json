@@ -38481,5 +38481,11 @@
   "b7b4a206ac8f757f": "Connectez-vous avec le même compte.",
   "07a48012e50124c6": "Connexion au compte",
   "36cd63919d85bb60": "Vérifier la connexion",
-  "5ef6a0a3f2f7a150": "Connexion en cours…"
+  "5ef6a0a3f2f7a150": "Connexion en cours…",
+  "6da95dec3e7a4e8c": "Poids",
+  "db89367b182189de": "Priorité",
+  "6a8d0d99377dfca8": "Réglage manuel",
+  "26e5768a893eab4d": "Un poids nul exclut un compte. Les priorités les plus élevées sont sélectionnées en premier ; les poids répartissent le trafic à priorité égale. Les réglages manuels restent actifs jusqu’au choix Automatique.",
+  "b6ec913ffe8f7e3c": "Aucune réinitialisation d’utilisation disponible.",
+  "df7dcaa19d7c0834": "Contrôles des comptes du hub"
 }

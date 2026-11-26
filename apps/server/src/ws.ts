@@ -3563,6 +3563,7 @@ export const layerWsRpc = (
             return { outcome };
           }),
         [WS_METHODS.providerAuthStart]: (input) => providerAuth.start(input, currentSessionId),
+        [WS_METHODS.usageLimitSourceSetRouting]: (input) => usageLimitSources.setRouting(input),
         [WS_METHODS.usageLimitSourceReauthenticate]: (input) =>
           usageLimitSources.reauthenticate(input, currentSessionId),
         [WS_METHODS.providerAuthRespond]: (input) =>

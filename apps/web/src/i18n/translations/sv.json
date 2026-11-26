@@ -29680,7 +29680,7 @@
     " för att läsa ett värde från miljöns variabler i stället för att spara det här."
   ],
   "8bc4b2121710b2ea": "Klientregistrering",
-  "5f35cdb6701a255d": "Automatisk",
+  "5f35cdb6701a255d": "Automatiskt",
   "503855211a14e0ae": "Manuell",
   "f119b08bc6441449": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter T3 Code registrera en.",
   "86e96d05466345ab": "T3 Code registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
@@ -38606,5 +38606,11 @@
   "07a48012e50124c6": "Kontoinloggning",
   "36cd63919d85bb60": "Kontrollera inloggning",
   "52c2449d46a630b4": "Inloggning krävs",
-  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här."
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "6da95dec3e7a4e8c": "Vikt",
+  "db89367b182189de": "Prioritet",
+  "6a8d0d99377dfca8": "Manuell inställning",
+  "b6ec913ffe8f7e3c": "Inga användningsåterställningar tillgängliga.",
+  "df7dcaa19d7c0834": "Kontroller för hubbkonton",
+  "26e5768a893eab4d": "Vikten noll utesluter ett konto. Högre prioriteter väljs först; vikter fördelar trafiken inom samma prioritet. Manuella inställningar gäller tills du väljer Automatiskt."
 }

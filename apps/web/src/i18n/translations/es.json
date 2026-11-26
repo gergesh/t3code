@@ -38699,5 +38699,11 @@
   "fc0bf9d84cf12e29": "URL de retorno",
   "07a48012e50124c6": "Inicio de sesión de la cuenta",
   "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
-  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue."
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue.",
+  "6da95dec3e7a4e8c": "Peso",
+  "df7dcaa19d7c0834": "Controles de cuentas del hub",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "b6ec913ffe8f7e3c": "No hay restablecimientos de uso disponibles.",
+  "db89367b182189de": "Prioridad",
+  "26e5768a893eab4d": "Un peso de cero excluye una cuenta. Las prioridades más altas se seleccionan primero; los pesos reparten el tráfico dentro de la misma prioridad. Los ajustes manuales se mantienen hasta que elijas Automático."
 }

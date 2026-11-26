@@ -55,6 +55,8 @@ function fixture(
       email?: string;
       disabled?: boolean;
       priority?: number;
+      weight?: number;
+      cooldowns?: Array<{ reason: string }>;
       requires_sign_in?: boolean;
       project_id?: string;
       id_token?: { chatgpt_account_id: string; plan_type?: string; chatgpt_plan_type?: string };
@@ -420,32 +422,123 @@ describe("CLIProxyAPI built-in management API", () => {
     }),
   );
 
-  it.effect("writes only changed priorities and writes the default priority as a removal", () =>
+  it.effect("patches only changed routing fields and removes default values", () =>
     Effect.gen(function* () {
       const test = fixture({
         accounts: [
-          { ...accounts[0]!, priority: 3 },
+          { ...accounts[0]!, priority: 3, weight: 1000 },
           { ...accounts[1]!, priority: 2 },
           { id: "unprioritized.json", auth_index: "u", provider: "claude" },
           { id: "untouched.json", auth_index: "t", provider: "claude", priority: 5 },
         ],
       });
-      yield* (yield* test.api).setPriorities(
+      yield* (yield* test.api).setRouting(
         config,
         new Map([
-          ["first.json", 3],
-          ["second.json", 0],
-          ["unprioritized.json", 4],
-          ["missing.json", 1],
+          ["first.json", { priority: 3, weight: 1000 }],
+          ["second.json", { priority: 0, weight: 0 }],
+          ["unprioritized.json", { priority: 4 }],
+          ["missing.json", { priority: 1 }],
         ]),
       );
       expect(test.fieldPatches).toHaveLength(2);
       expect(test.fieldPatches).toEqual(
         expect.arrayContaining([
-          { name: "second.json", priority: null },
+          { name: "second.json", priority: null, weight: 0 },
           { name: "unprioritized.json", priority: 4 },
         ]),
       );
+    }),
+  );
+
+  it.effect(
+    "shows Claude reset grants and redeems them with safe retry IDs and account cooldown clearing",
+    () =>
+      Effect.gen(function* () {
+        let uncertain = true;
+        const grant = { id: "weekly_grant", resets_left: 2, usable_now: true, type: "weekly" };
+        const test = fixture({
+          accounts: [{ ...accounts[0]!, provider: "claude" }],
+          upstream: (request) => {
+            if (request.url?.endsWith("/profile"))
+              return { status: 200, body: { organization: { uuid: "org-a" } } };
+            if (request.url?.endsWith("/reset_rate_limits")) {
+              if (uncertain) {
+                uncertain = false;
+                return { status: 503, body: {} };
+              }
+              return { status: 200, body: { result: "reset" } };
+            }
+            return {
+              status: 200,
+              body: {
+                seven_day: { utilization: 100, resets_at: "2099-01-01T00:00:00Z" },
+                cedar_ember: { eligible: true, grants: [grant], next_grant_id: grant.id },
+              },
+            };
+          },
+        });
+        const api = yield* test.api;
+        const readings = yield* api.readAccounts(config);
+        expect(readings.accounts[0]?.usageLimits.resetCredits).toMatchObject({
+          availableCount: 2,
+          nextCreditId: grant.id,
+          options: [{ label: "Weekly reset" }],
+        });
+        expect((yield* api.consume(config, "first.json", grant.id).pipe(Effect.result))._tag).toBe(
+          "Failure",
+        );
+        expect(yield* api.consume(config, "first.json", grant.id)).toEqual({ outcome: "reset" });
+        expect(yield* api.consume(config, "first.json", grant.id)).toEqual({ outcome: "reset" });
+        const claims = test.requests
+          .filter((r) => r.body?.url?.endsWith("/reset_rate_limits"))
+          .map((r) => JSON.parse(r.body!.data!));
+        expect(claims[0]).toMatchObject({ program: "cedar_ember", grant_id: grant.id });
+        expect(claims[0].request_id).toBe(claims[1].request_id);
+        expect(claims[1].request_id).not.toBe(claims[2].request_id);
+        expect(
+          test.requests
+            .filter((r) => r.path.endsWith("/reset-quota"))
+            .map((r) => r.body?.auth_index),
+        ).toEqual(["a", "a"]);
+      }),
+  );
+
+  it.effect("clears only quota cooldowns confirmed recovered by a fresh provider reading", () =>
+    Effect.gen(function* () {
+      const test = fixture({
+        accounts: ["recovered", "spent", "unknown", "transient", "scoped"].map((id) => ({
+          id,
+          auth_index: id,
+          provider: "claude",
+          weight: 1000,
+          cooldowns: [{ reason: id === "transient" ? "transient_error" : "credential_quota" }],
+        })),
+        upstream: (request) => ({
+          status: request.auth_index === "unknown" ? 503 : 200,
+          body: {
+            seven_day: {
+              utilization: request.auth_index === "spent" ? 100 : 0,
+              resets_at: "2099-01-01T00:00:00Z",
+            },
+            ...(request.auth_index === "scoped"
+              ? {
+                  limits: [
+                    {
+                      kind: "weekly_scoped",
+                      percent: 100,
+                      scope: { model: { display_name: "Fable" } },
+                    },
+                  ],
+                }
+              : {}),
+          },
+        }),
+      });
+      yield* (yield* test.api).readAccounts(config);
+      expect(
+        test.requests.filter((r) => r.path.endsWith("/reset-quota")).map((r) => r.body?.auth_index),
+      ).toEqual(["recovered"]);
     }),
   );
 

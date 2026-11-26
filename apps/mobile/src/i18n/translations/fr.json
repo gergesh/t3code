@@ -24410,5 +24410,13 @@
   "024323cfdab88acc": "Mettez à jour le hub pour réauthentifier les comptes ici.",
   "5ef6a0a3f2f7a150": "Connexion en cours…",
   "aed866de1713c801": "Vérifier la connexion",
-  "c5ed6149cabb5b38": "Collez l’URL de retour finale, même si la page ne se charge pas."
+  "c5ed6149cabb5b38": "Collez l’URL de retour finale, même si la page ne se charge pas.",
+  "6a8d0d99377dfca8": "Réglage manuel",
+  "8cfaa098250ffd84": "Priorité",
+  "26e5768a893eab4d": "Un poids nul exclut un compte. Les priorités les plus élevées sont sélectionnées en premier ; les poids répartissent le trafic à priorité égale. Les réglages manuels restent actifs jusqu’au choix Automatique.",
+  "6da95dec3e7a4e8c": "Poids",
+  "7d9dd949431a2743": "Poids",
+  "b6ec913ffe8f7e3c": "Aucune réinitialisation d’utilisation disponible.",
+  "db89367b182189de": "Priorité",
+  "5f35cdb6701a255d": "Automatique"
 }

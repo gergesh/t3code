@@ -2333,6 +2333,10 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input]),
       },
     }),
+    setHubAccountRouting: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:set-hub-account-routing",
+      tag: WS_METHODS.usageLimitSourceSetRouting,
+    }),
     reauthenticateHubAccount: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:reauthenticate-hub-account",
       tag: WS_METHODS.usageLimitSourceReauthenticate,

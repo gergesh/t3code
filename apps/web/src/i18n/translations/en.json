@@ -38703,5 +38703,11 @@
   "5ef6a0a3f2f7a150": "Signing in…",
   "fc0bf9d84cf12e29": "Callback URL",
   "b7b4a206ac8f757f": "Sign in with the same account.",
-  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load."
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load.",
+  "6da95dec3e7a4e8c": "Weight",
+  "df7dcaa19d7c0834": "Hub account controls",
+  "b6ec913ffe8f7e3c": "No usage resets available.",
+  "db89367b182189de": "Priority",
+  "6a8d0d99377dfca8": "Manual override",
+  "26e5768a893eab4d": "Zero weight excludes an account. Higher priorities are selected first; weights share traffic within the same priority. Manual overrides stay until you choose Automatic."
 }

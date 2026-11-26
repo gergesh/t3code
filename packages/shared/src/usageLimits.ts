@@ -355,6 +355,35 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
   }));
 }
 
+export function collectHubAccountControls(presentations: LimitPresentations) {
+  const accounts = new Map<
+    string,
+    {
+      readonly key: string;
+      readonly environmentId: EnvironmentId;
+      readonly sourceId: UsageLimitSourceSnapshot["id"];
+      readonly account: UsageLimitSourceAccount;
+      readonly sourceLabel: string;
+    }
+  >();
+  for (const [environmentId, presentation] of presentations) {
+    for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
+      for (const account of source.accounts) {
+        const key = `${hubIdentity(environmentId, source)}:${account.id}`;
+        if (!accounts.has(key))
+          accounts.set(key, {
+            key,
+            environmentId,
+            sourceId: source.id,
+            account,
+            sourceLabel: `${presentation.entry.target.label} · ${source.label}`,
+          });
+      }
+    }
+  }
+  return [...accounts.values()];
+}
+
 export function collectHubAccountsNeedingSignIn(presentations: LimitPresentations) {
   const accounts = new Map<
     string,

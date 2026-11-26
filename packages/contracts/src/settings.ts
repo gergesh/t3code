@@ -15,6 +15,7 @@ import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import {
+  NonNegativeInt,
   EnvironmentId,
   ForwardCompatibleNullable,
   CliArgsString,
@@ -1010,6 +1011,17 @@ export const UsageLimitSourceConfig = Schema.Struct({
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** Writes the hub's per-account priorities so the account whose quota resets soonest is spent first. */
   routeBySoonestReset: Schema.optional(Schema.Boolean),
+  balancedQuotaRouting: Schema.optional(Schema.Boolean),
+  quotaCapacityWeights: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+  accountRoutingOverrides: Schema.optional(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        weight: NonNegativeInt.check(Schema.isLessThanOrEqualTo(1_000_000)),
+        priority: Schema.Int.check(Schema.isBetween({ minimum: -1_000_000, maximum: 1_000_000 })),
+      }),
+    ),
+  ),
 });
 export type UsageLimitSourceConfig = typeof UsageLimitSourceConfig.Type;
 

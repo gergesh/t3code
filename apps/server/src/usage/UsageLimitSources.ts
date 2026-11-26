@@ -10,6 +10,7 @@ import {
   settingsSecretLiteral,
   type UsageLimitSourceId,
   type UsageLimitSourceSnapshot,
+  type UsageLimitSourceRoutingInput,
   type UsageLimitSourceAuthInput,
   type UsageLimitSourceAuthState,
   type AuthSessionId,
@@ -36,7 +37,11 @@ import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as Settings from "../serverSettings.ts";
 import { windowLimitsModel } from "../provider/claudeUsageLimits.ts";
 import { type CliproxyHub, makeCliproxyApi } from "./cliproxyApi.ts";
-import { soonestResetPriorities } from "./hubRoutingPriorities.ts";
+import {
+  balancedQuotaRouting,
+  type HubRoutingActivity,
+  soonestResetPriorities,
+} from "./hubRoutingPriorities.ts";
 
 const decodeHttpQuotaJson = Schema.decodeUnknownEffect(Schema.fromJsonString(HttpQuotaResponse));
 const decodeHttpQuotaResponse = Effect.fn("UsageLimitSources.decodeHttpQuotaResponse")(function* (
@@ -71,6 +76,9 @@ export class UsageLimitSources extends Context.Service<
     readonly current: Effect.Effect<ReadonlyArray<UsageLimitSourceSnapshot>>;
     readonly streamChanges: Stream.Stream<ReadonlyArray<UsageLimitSourceSnapshot>>;
     readonly refresh: Effect.Effect<void>;
+    readonly setRouting: (
+      input: UsageLimitSourceRoutingInput,
+    ) => Effect.Effect<void, UsageLimitSourceError>;
     readonly reauthenticate: (
       input: UsageLimitSourceAuthInput,
       owner: AuthSessionId,
@@ -123,7 +131,7 @@ function keepLastGoodReadings(
         );
         if (!last || last.usageLimits.unavailable) return account;
         // Only the reading is lent; an unread model list stays unknown.
-        return { ...last, models: account.models };
+        return { ...last, ...account, usageLimits: last.usageLimits };
       }),
     };
   });
@@ -190,6 +198,9 @@ export const make = Effect.gen(function* () {
     return settingsSecretLiteral(resolved.managementKey);
   });
   const stateRef = yield* Ref.make<ReadonlyArray<UsageLimitSourceSnapshot>>([]);
+  const activityRef = yield* Ref.make<
+    ReadonlyMap<string, { readonly endpoint: string; readonly activity: HubRoutingActivity }>
+  >(new Map());
   const authRequests = new Map<
     string,
     {
@@ -206,7 +217,11 @@ export const make = Effect.gen(function* () {
   const steeredRef = yield* Ref.make<
     ReadonlyMap<
       UsageLimitSourceId,
-      { readonly hub: CliproxyHub; readonly accountIds: ReadonlyArray<string> }
+      {
+        readonly hub: CliproxyHub;
+        readonly accountIds: ReadonlyArray<string>;
+        readonly managesWeights: boolean;
+      }
     >
   >(new Map());
   const changes = yield* Effect.acquireRelease(
@@ -279,23 +294,82 @@ export const make = Effect.gen(function* () {
       return { ...base, accounts: [], error: accounts.failure.detail };
     }
     const { unreadProviders } = accounts.success;
-    if (config.routeBySoonestReset) {
+    let shown = accounts.success.accounts;
+    if (
+      config.routeBySoonestReset ||
+      config.balancedQuotaRouting ||
+      Object.keys(config.accountRoutingOverrides ?? {}).length
+    ) {
       const now = DateTime.toEpochMillis(yield* DateTime.now);
-      const accountIds = accounts.success.accounts.map((account) => account.id);
-      // Recorded before writing, so a partly applied write is still reset later.
-      yield* Ref.update(steeredRef, (steered) => new Map(steered).set(id, { hub, accountIds }));
-      yield* api.setPriorities(hub, soonestResetPriorities(accounts.success.accounts, now)).pipe(
-        Effect.catch((error) =>
-          Effect.logWarning("usage limit source priorities failed", {
-            id,
-            detail: error.detail,
+      const before = (yield* Ref.get(steeredRef)).get(id);
+      const managesWeights =
+        !!config.balancedQuotaRouting ||
+        !!before?.managesWeights ||
+        !!Object.keys(config.accountRoutingOverrides ?? {}).length;
+      let routing: ReadonlyMap<string, { priority: number; weight?: number }>;
+      if (config.balancedQuotaRouting && !config.routeBySoonestReset) {
+        const previous = (yield* Ref.get(activityRef)).get(id);
+        const result = balancedQuotaRouting(
+          accounts.success.accounts,
+          now,
+          previous && previous.endpoint === base.endpoint ? previous.activity : undefined,
+          config.quotaCapacityWeights,
+        );
+        routing = result.routing;
+        yield* Ref.update(activityRef, (current) =>
+          new Map(current).set(id, {
+            endpoint: base.endpoint ?? config.url,
+            activity: result.activity,
           }),
-        ),
+        );
+      } else {
+        const priorities = config.routeBySoonestReset
+          ? soonestResetPriorities(accounts.success.accounts, now)
+          : new Map<string, number>();
+        routing = new Map(
+          [...priorities].map(([accountId, priority]) => [
+            accountId,
+            { priority, ...(managesWeights ? { weight: 1 } : {}) },
+          ]),
+        );
+      }
+      const desired = new Map(routing);
+      for (const account of accounts.success.accounts) {
+        const override = config.accountRoutingOverrides?.[account.id];
+        if (override) desired.set(account.id, override);
+      }
+      yield* Ref.update(steeredRef, (steered) =>
+        new Map(steered).set(id, {
+          hub,
+          accountIds: [
+            ...new Set([
+              ...desired.keys(),
+              ...(before?.hub.url === hub.url ? before.accountIds : []),
+            ]),
+          ],
+          managesWeights,
+        }),
       );
+      const updated = yield* api.setRouting(hub, desired).pipe(Effect.result);
+      if (updated._tag === "Failure") {
+        yield* Effect.logWarning("usage limit source priorities failed", {
+          id,
+          detail: updated.failure.detail,
+        });
+      } else {
+        shown = accounts.success.accounts.map((account) => ({
+          ...account,
+          routing: {
+            weight: desired.get(account.id)?.weight ?? account.routing?.weight ?? 1,
+            priority: desired.get(account.id)?.priority ?? account.routing?.priority ?? 0,
+            manual: config.accountRoutingOverrides?.[account.id] !== undefined,
+          },
+        }));
+      }
     }
     return {
       ...base,
-      accounts: accounts.success.accounts,
+      accounts: shown,
       ...(unreadProviders.length > 0 ? { unreadProviders } : {}),
     };
   });
@@ -316,22 +390,39 @@ export const make = Effect.gen(function* () {
     const steered = yield* Ref.get(steeredRef);
     yield* Effect.forEach(
       [...steered].filter(([id]) => !steering.has(id)),
-      ([id, { hub, accountIds }]) =>
-        api.setPriorities(hub, new Map(accountIds.map((accountId) => [accountId, 0]))).pipe(
-          Effect.andThen(
-            Ref.update(steeredRef, (current) => {
-              const next = new Map(current);
-              next.delete(id);
-              return next;
-            }),
+      ([id, { hub, accountIds, managesWeights }]) =>
+        api
+          .setRouting(
+            hub,
+            new Map(
+              accountIds.map((accountId) => [
+                accountId,
+                { priority: 0, ...(managesWeights ? { weight: 1 } : {}) },
+              ]),
+            ),
+          )
+          .pipe(
+            Effect.andThen(
+              Ref.update(steeredRef, (current) => {
+                const next = new Map(current);
+                next.delete(id);
+                return next;
+              }),
+            ),
+            Effect.andThen(
+              Ref.update(activityRef, (current) => {
+                const next = new Map(current);
+                next.delete(id);
+                return next;
+              }),
+            ),
+            Effect.catch((error) =>
+              Effect.logWarning("usage limit source priority reset failed", {
+                id,
+                detail: error.detail,
+              }),
+            ),
           ),
-          Effect.catch((error) =>
-            Effect.logWarning("usage limit source priority reset failed", {
-              id,
-              detail: error.detail,
-            }),
-          ),
-        ),
       { concurrency: 4, discard: true },
     );
   });
@@ -354,11 +445,74 @@ export const make = Effect.gen(function* () {
     yield* releaseUnsteered(
       new Set(
         entries.flatMap(([id, config]) =>
-          config.kind === "cliproxy" && config.routeBySoonestReset ? [id] : [],
+          config.kind === "cliproxy" &&
+          (config.routeBySoonestReset ||
+            config.balancedQuotaRouting ||
+            Object.keys(config.accountRoutingOverrides ?? {}).length)
+            ? [id]
+            : [],
         ),
       ),
     );
   }).pipe(refreshLock.withPermits(1), Effect.ignoreCause({ log: true }));
+
+  const setRouting = Effect.fn("UsageLimitSources.setRouting")(function* (
+    input: UsageLimitSourceRoutingInput,
+  ) {
+    const settings = yield* settingsService.getSettings.pipe(
+      Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
+    );
+    const config = settings.usageLimitSources[input.sourceId];
+    if (!config?.enabled || config.kind !== "cliproxy")
+      return yield* new UsageLimitSourceError({
+        detail: "The usage limit source is missing or disabled.",
+      });
+    const managementKey = yield* readManagementKey(config);
+    if (!managementKey)
+      return yield* new UsageLimitSourceError({ detail: missingManagementKey(config) });
+    const hub = { url: config.url, managementKey };
+    const accounts = yield* api.readAccounts(hub);
+    if (!accounts.accounts.some((a) => a.id === input.accountId))
+      return yield* new UsageLimitSourceError({
+        detail: "The hub account is missing or disabled.",
+      });
+    yield* api.setRouting(
+      hub,
+      new Map([[input.accountId, input.routing ?? { weight: 1, priority: 0 }]]),
+    );
+    const currentSettings = yield* settingsService.getSettings.pipe(
+      Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
+    );
+    const currentConfig = currentSettings.usageLimitSources[input.sourceId];
+    if (
+      !currentConfig?.enabled ||
+      currentConfig.url !== config.url ||
+      (yield* readManagementKey(currentConfig)) !== managementKey
+    )
+      return yield* new UsageLimitSourceError({
+        detail: "The hub settings changed. Refresh and try again.",
+      });
+    const overrides = { ...currentConfig.accountRoutingOverrides };
+    if (input.routing) overrides[input.accountId] = input.routing;
+    else delete overrides[input.accountId];
+    const next = { ...currentConfig, accountRoutingOverrides: overrides };
+    yield* settingsService
+      .updateSettings({
+        usageLimitSources: { ...currentSettings.usageLimitSources, [input.sourceId]: next },
+      })
+      .pipe(
+        Effect.mapError(
+          () =>
+            new UsageLimitSourceError({ detail: "Could not save the account routing override." }),
+        ),
+      );
+    const snapshot = yield* readSource(input.sourceId, next);
+    yield* publish(
+      (yield* Ref.get(stateRef)).map((source) =>
+        source.id === input.sourceId ? snapshot : source,
+      ),
+    );
+  }, refreshLock.withPermits(1));
 
   const reauthenticate = Effect.fn("UsageLimitSources.reauthenticate")(function* (
     input: UsageLimitSourceAuthInput,
@@ -536,6 +690,7 @@ export const make = Effect.gen(function* () {
   return {
     current: Ref.get(stateRef),
     consumeResetCredit,
+    setRouting,
     reauthenticate,
     refresh,
     get streamChanges() {

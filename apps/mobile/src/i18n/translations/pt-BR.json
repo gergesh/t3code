@@ -24527,5 +24527,13 @@
   "aed866de1713c801": "Verificar login",
   "c5ed6149cabb5b38": "Cole a URL final de retorno, mesmo que a página não carregue.",
   "5ef6a0a3f2f7a150": "Entrando…",
-  "4294d69c4be60682": "Recomeçar"
+  "4294d69c4be60682": "Recomeçar",
+  "6da95dec3e7a4e8c": "Peso",
+  "26e5768a893eab4d": "Um peso zero exclui uma conta. As prioridades mais altas são selecionadas primeiro; os pesos distribuem o tráfego dentro da mesma prioridade. Os ajustes manuais permanecem até você escolher Automático.",
+  "b6ec913ffe8f7e3c": "Nenhuma redefinição de uso disponível.",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "7d9dd949431a2743": "Peso",
+  "8cfaa098250ffd84": "Prioridade",
+  "5f35cdb6701a255d": "Automático",
+  "db89367b182189de": "Prioridade"
 }
