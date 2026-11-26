@@ -3,6 +3,7 @@ import {
   CHATGPT_USAGE_URL,
   collectHttpQuotaSources,
   collectLimitAccounts,
+  collectHubAccountsNeedingSignIn,
   collectLimitPools,
   remainingPercent,
   usageLimitDisplayPercent,
@@ -21,6 +22,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
+import { HubAccountReauth } from "./HubAccountReauth";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitLedger } from "./UsageLimitLedger";
 
@@ -66,6 +68,7 @@ export function UsageLimitsSection({
 
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   const quotaSources = collectHttpQuotaSources(presentations);
+  const needsSignIn = collectHubAccountsNeedingSignIn(presentations);
   const externalLinks = collectExternalUsageLinks(presentations, m);
   const hasBalances =
     pools.length > 0 ||
@@ -136,10 +139,16 @@ export function UsageLimitsSection({
       ))}
       {prompts.length > 0 ? (
         <UsageAccessQuestion prompts={prompts} />
-      ) : !hasBalances && externalLinks.length === 0 && notices.length === 0 ? (
+      ) : !hasBalances &&
+        externalLinks.length === 0 &&
+        notices.length === 0 &&
+        needsSignIn.length === 0 ? (
         <p className="text-sm text-muted-foreground">{gt`No limits reported.`}</p>
       ) : null}
       <LimitNotices notices={notices} />
+      {needsSignIn.map((account) => (
+        <HubAccountReauth key={account.key} account={account} />
+      ))}
     </div>
   );
 }

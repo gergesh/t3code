@@ -13189,6 +13189,14 @@
   "94cdb67e3a37baf6": "Mostrar detalles de la cuenta",
   "d0fa717d49d42313": "Ocultar el correo de la cuenta",
   "9028c87074e02483": "Mostrar el correo de la cuenta",
+  "901cd115db93fa15": "URL de callback",
+  "7771024207d30bde": "Comprobar inicio de sesión",
+  "aadab1f6c517e860": "Empezar de nuevo",
+  "52c2449d46a630b4": "Requiere iniciar sesión",
+  "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
+  "b7b4a206ac8f757f": "Inicia sesión con la misma cuenta.",
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue.",
+  "5ef6a0a3f2f7a150": "Iniciando sesión…",
   "ef6f24ec951d5f6b": [
     {
       "i": 1,

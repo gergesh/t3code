@@ -55,11 +55,14 @@ function fixture(
       email?: string;
       disabled?: boolean;
       priority?: number;
+      requires_sign_in?: boolean;
       project_id?: string;
       id_token?: { chatgpt_account_id: string; plan_type?: string; chatgpt_plan_type?: string };
     }>;
     upstream?: (request: RequestBody) => { status: number; body: unknown };
     cooldownStatus?: number;
+    credentialsStatus?: number;
+    oauthStart?: unknown;
     models?: (name: string) => Response;
   } = {},
 ) {
@@ -69,6 +72,21 @@ function fixture(
     Effect.sync(() => {
       expect(request.headers.authorization).toBe("Bearer management-secret");
       const path = new URL(request.url).pathname;
+      if (path.endsWith("/credentials")) {
+        requests.push({ path });
+        return HttpClientResponse.fromWeb(
+          request,
+          Response.json(
+            { files: options.accounts ?? accounts },
+            { status: options.credentialsStatus ?? 200 },
+          ),
+        );
+      }
+      if (path.endsWith("/oauth/auth-url")) {
+        expect(request.method).toBe("POST");
+        expect(request.body._tag).toBe("Uint8Array");
+        return HttpClientResponse.fromWeb(request, Response.json(options.oauthStart));
+      }
       if (path.endsWith("/auth-files/fields") && request.body._tag === "Uint8Array") {
         expect(request.method).toBe("PATCH");
         fieldPatches.push(JSON.parse(new TextDecoder().decode(request.body.body)));
@@ -160,6 +178,81 @@ describe("CLIProxyAPI hub failures", () => {
 
 describe("CLIProxyAPI built-in management API", () => {
   it.effect(
+    "supports legacy lists without offering reauthentication and does not downgrade unauthorized hubs",
+    () =>
+      Effect.gen(function* () {
+        const expired = {
+          id: "expired.json",
+          auth_index: "expired",
+          provider: "claude",
+          requires_sign_in: true,
+        };
+        const legacy = fixture({ credentialsStatus: 404, accounts: [expired] });
+        const api = yield* legacy.api;
+        expect((yield* api.readAccounts(config)).accounts[0]?.auth).toEqual({
+          status: "needsSignIn",
+          canReauthenticate: false,
+        });
+        expect(
+          (yield* api.startReauthentication(config, expired.id).pipe(Effect.result))._tag,
+        ).toBe("Failure");
+        const unauthorized = fixture({ credentialsStatus: 401 });
+        const unauthorizedApi = yield* unauthorized.api;
+        expect((yield* unauthorizedApi.readAccounts(config).pipe(Effect.result))._tag).toBe(
+          "Failure",
+        );
+        expect(unauthorized.requests.map((request) => request.path)).toEqual([
+          "/v8/management/credentials",
+        ]);
+      }),
+  );
+
+  it.effect(
+    "rejects a login for a different saved credential and accepts device sign-in without a callback",
+    () =>
+      Effect.gen(function* () {
+        const invalid = fixture({
+          oauthStart: { state: "state", url: "https://login.test", target_auth_id: "another.json" },
+        });
+        const invalidApi = yield* invalid.api;
+        expect(
+          (yield* invalidApi.startReauthentication(config, "first.json").pipe(Effect.result))._tag,
+        ).toBe("Failure");
+        const device = fixture({
+          oauthStart: {
+            state: "state",
+            url: "https://login.test/device",
+            target_auth_id: "first.json",
+            flow: "device",
+            user_code: "ABCD-EFGH",
+          },
+        });
+        const deviceApi = yield* device.api;
+        expect(yield* deviceApi.startReauthentication(config, "first.json")).toMatchObject({
+          requestId: "state",
+          userCode: "ABCD-EFGH",
+          needsCallback: false,
+        });
+      }),
+  );
+
+  it.effect(
+    "keeps expired logins visible without trying to read quota with their dead tokens",
+    () =>
+      Effect.gen(function* () {
+        const test = fixture({
+          accounts: [{ ...accounts[0]!, provider: "claude", requires_sign_in: true }],
+        });
+        const result = yield* (yield* test.api).readAccounts(config);
+        expect(result.accounts[0]).toMatchObject({
+          id: "first.json",
+          email: "first@example.com",
+          auth: { status: "needsSignIn", canReauthenticate: true },
+        });
+        expect(test.requests.some(({ path }) => path.endsWith("/api-call"))).toBe(false);
+      }),
+  );
+  it.effect(
     "reads both accounts and their earliest unexpired credits without plugin endpoints",
     () =>
       Effect.gen(function* () {
@@ -218,7 +311,7 @@ describe("CLIProxyAPI built-in management API", () => {
       yield* api.readAccounts({ ...config, url });
       expect(test.requests.length).toBeGreaterThan(0);
       expect(
-        test.requests.every((request) => request.path.startsWith("/cliproxy/v0/management/")),
+        test.requests.every((request) => /^\/cliproxy\/v[08]\/management\//.test(request.path)),
       ).toBe(true);
     }),
   );
@@ -389,7 +482,11 @@ describe("CLIProxyAPI built-in management API", () => {
       expect((yield* api.consume(config, "first.json", "credit").pipe(Effect.result))._tag).toBe(
         "Failure",
       );
-      expect(test.requests.every((request) => request.path.endsWith("/auth-files"))).toBe(true);
+      expect(
+        test.requests.every((request) =>
+          ["/auth-files", "/credentials"].some((suffix) => request.path.endsWith(suffix)),
+        ),
+      ).toBe(true);
     }),
   );
 
@@ -408,7 +505,9 @@ describe("CLIProxyAPI built-in management API", () => {
         accounts: [],
         unreadProviders: ["antigravity", "kimi-ai"],
       });
-      expect(test.requests.every((request) => request.path.endsWith("/auth-files"))).toBe(true);
+      expect(test.requests.every((request) => request.path === "/v8/management/credentials")).toBe(
+        true,
+      );
     }),
   );
 });

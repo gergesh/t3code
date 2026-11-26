@@ -1,0 +1,61 @@
+import { useState } from "react";
+import {
+  AuthProvidersManageScope,
+  type UsageLimitSourceAuthInput,
+  type UsageLimitSourceAuthState,
+} from "@t3tools/contracts";
+import { formatEnvironmentQueryError } from "../../state/query";
+import type { collectHubAccountsNeedingSignIn } from "@t3tools/shared/usageLimits";
+import { serverEnvironment } from "../../state/server";
+import { useEnvironmentScope } from "../../state/session";
+import { useAtomCommand } from "../../state/use-atom-command";
+
+export function useHubAccountAuth(
+  target: ReturnType<typeof collectHubAccountsNeedingSignIn>[number],
+) {
+  const canManage = useEnvironmentScope(target.environmentId, AuthProvidersManageScope);
+  const execute = useAtomCommand(serverEnvironment.reauthenticateHubAccount, {
+    reportFailure: false,
+  });
+  const [state, setState] = useState<UsageLimitSourceAuthState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [callbackUrl, setCallbackUrl] = useState("");
+  const run = async (input: UsageLimitSourceAuthInput) => {
+    setBusy(true);
+    setError(null);
+    const result = await execute({ environmentId: target.environmentId, input });
+    setBusy(false);
+    if (result._tag === "Failure") {
+      setError(formatEnvironmentQueryError(result.cause));
+      return;
+    }
+    setState(result.value.status === "cancelled" ? null : result.value);
+    if (result.value.status !== "waiting") setCallbackUrl("");
+  };
+  const account = { sourceId: target.sourceId, accountId: target.accountId };
+  const start = () => {
+    setCallbackUrl("");
+    return run({ ...account, action: "start" });
+  };
+  const check = () =>
+    state ? run({ ...account, action: "check", requestId: state.requestId }) : Promise.resolve();
+  const complete = () =>
+    state
+      ? run({ ...account, action: "complete", requestId: state.requestId, callbackUrl })
+      : Promise.resolve();
+  const cancel = () =>
+    state ? run({ ...account, action: "cancel", requestId: state.requestId }) : Promise.resolve();
+  return {
+    state,
+    canManage,
+    busy,
+    error,
+    callbackUrl,
+    setCallbackUrl,
+    start,
+    check,
+    complete,
+    cancel,
+  };
+}
