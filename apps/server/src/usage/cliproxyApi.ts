@@ -21,6 +21,8 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
+import { claudeResetCreditsToContract } from "../provider/claudeResetCredits.ts";
+import * as ResetCreditCoordinator from "../provider/resetCreditCoordinator.ts";
 import { codexPlanLabel } from "../provider/CodexProvider.ts";
 import { codexRateLimitsToLimits } from "../provider/codexUsageLimits.ts";
 import { claudeUsageResponseToLimits } from "../provider/claudeUsageLimits.ts";
@@ -43,6 +45,9 @@ const AuthFile = Schema.Struct({
   email: Schema.optional(Schema.String),
   disabled: Schema.optional(Schema.Boolean),
   priority: Schema.optional(Schema.Number),
+  weight: Schema.optional(Schema.Number),
+  success: Schema.optional(Schema.Number),
+  cooldowns: Schema.optional(Schema.Array(Schema.Struct({ reason: Schema.String }))),
   requires_sign_in: Schema.optional(Schema.Boolean),
   id_token: Schema.optional(
     Schema.Struct({
@@ -78,6 +83,7 @@ const ClaudeWindow = Schema.Struct({
   resets_at: Schema.NullOr(Schema.String),
 });
 const ClaudeUsage = Schema.Struct({
+  cedar_ember: Schema.optional(Schema.Unknown),
   five_hour: Schema.optional(Schema.NullOr(ClaudeWindow)),
   seven_day: Schema.optional(Schema.NullOr(ClaudeWindow)),
   spend: Schema.optional(Schema.Unknown),
@@ -118,6 +124,30 @@ const CreditList = Schema.Struct({
     }),
   ),
 });
+
+const decodeClaudeProfile = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ organization: Schema.Struct({ uuid: Schema.String }) })),
+);
+const decodeClaudeClaim = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      result: Schema.Literals([
+        "reset",
+        "not_limited",
+        "already_used",
+        "ineligible",
+        "cooldown",
+        "unavailable",
+      ]),
+    }),
+  ),
+);
+const CLAUDE_CLAIM_OUTCOMES = {
+  reset: "reset",
+  not_limited: "nothingToReset",
+  already_used: "alreadyRedeemed",
+  ineligible: "noCredit",
+} as const;
 
 const decodeAuthFiles = Schema.decodeUnknownEffect(AuthFiles);
 const decodeAuthStart = Schema.decodeUnknownEffect(
@@ -394,7 +424,7 @@ const HUB_PROVIDERS = new Map<string, HubProvider>([
       }),
       read: Effect.fnUntraced(function* ({ account, call, checkedAt }) {
         const usage = yield* decodeClaudeUsage(
-          yield* call("https://api.anthropic.com/api/oauth/usage"),
+          yield* call("https://api.anthropic.com/api/oauth/usage?cedar_ember=1"),
         );
         const model_scoped = (usage.limits ?? []).flatMap((limit) =>
           limit.kind === "weekly_scoped" && limit.scope?.model && typeof limit.percent === "number"
@@ -414,13 +444,17 @@ const HUB_PROVIDERS = new Map<string, HubProvider>([
           spend: usage.spend,
           extra_usage: usage.extra_usage ?? null,
         };
+        const resets = claudeResetCreditsToContract(usage.cedar_ember, Date.parse(checkedAt));
         return {
           ...listedIdentity(account),
           plan: "Claude Subscription",
-          usageLimits: claudeUsageResponseToLimits({
-            checkedAt,
-            response: { rate_limits_available: true, rate_limits: rateLimits },
-          }).limits,
+          usageLimits: {
+            ...claudeUsageResponseToLimits({
+              checkedAt,
+              response: { rate_limits_available: true, rate_limits: rateLimits },
+            }).limits,
+            ...(resets ? { resetCredits: resets } : {}),
+          },
         };
       }),
     },
@@ -449,6 +483,7 @@ const HUB_PROVIDERS = new Map<string, HubProvider>([
 export const makeCliproxyApi = Effect.gen(function* () {
   const client = yield* HttpClient.HttpClient;
   const digest = yield* Digest.Digest;
+  const resetCoordinator = yield* ResetCreditCoordinator.make;
 
   const management = Effect.fn("CliproxyApi.management")(function* (
     hub: CliproxyHub,
@@ -557,10 +592,15 @@ export const makeCliproxyApi = Effect.gen(function* () {
   ) {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     const call: HubCall = (url, data) => apiCall(hub, account, provider.header(account), url, data);
+    const identity = {
+      id: account.id,
+      driver: provider.driver,
+      routing: { weight: Math.max(0, account.weight ?? 1), priority: account.priority ?? 0 },
+      ...(account.success === undefined ? {} : { successfulRequests: account.success }),
+    };
     if (account.requires_sign_in) {
       return {
-        id: account.id,
-        driver: provider.driver,
+        ...identity,
         ...listedIdentity(account),
         auth: {
           status: "needsSignIn" as const,
@@ -584,7 +624,30 @@ export const makeCliproxyApi = Effect.gen(function* () {
         }),
       ),
     );
-    return { id: account.id, driver: provider.driver, ...reading };
+    const windows = reading.usageLimits.windows.filter(
+      (w) => w.kind === "session" || w.kind === "weekly",
+    );
+    if (
+      !reading.usageLimits.unavailable &&
+      windows.length > 0 &&
+      windows.every(
+        (w) =>
+          w.usedPercent < 100 &&
+          !(w.usedPercent > 0 && Date.parse(w.resetsAt ?? "") <= Date.parse(checkedAt)),
+      ) &&
+      account.cooldowns?.length &&
+      account.cooldowns.every((c) => c.reason === "quota" || c.reason === "credential_quota")
+    ) {
+      yield* management(hub, "reset-quota", { auth_index: account.auth_index }).pipe(
+        Effect.catch(() =>
+          Effect.logWarning("Could not clear a recovered hub account's quota cooldown."),
+        ),
+      );
+    }
+    return {
+      ...identity,
+      ...reading,
+    };
   });
 
   const readAccounts = Effect.fn("CliproxyApi.readAccounts")(function* (
@@ -651,33 +714,69 @@ export const makeCliproxyApi = Effect.gen(function* () {
   ): Effect.fn.Return<ProviderConsumeResetCreditResult, UsageLimitSourceError> {
     const operation = Effect.gen(function* () {
       const account = (yield* authFiles(hub)).find((account) => account.id === accountId);
-      if (!account || account.disabled || account.provider !== "codex") {
+      if (!account || account.disabled || !["codex", "claude"].includes(account.provider)) {
         return yield* new UsageLimitSourceError({
-          detail: "The Codex hub account is missing or disabled.",
+          detail: "The hub account is missing or disabled.",
         });
       }
-      const body = yield* apiCall(
-        hub,
-        account,
-        CODEX_HUB.header(account),
-        `${CREDIT_URL}/consume`,
-        {
-          redeem_request_id: yield* creditRedeemRequestId(
-            account.id_token?.chatgpt_account_id ?? account.id,
-            creditId,
-          ).pipe(Effect.provideService(Digest.Digest, digest)),
-          credit_id: creditId,
-        },
-      );
-      const response = yield* decodeConsumeResponse(body);
-      const outcome = (
-        {
-          reset: "reset",
-          nothing_to_reset: "nothingToReset",
-          no_credit: "noCredit",
-          already_redeemed: "alreadyRedeemed",
-        } as const
-      )[response.code];
+      let outcome: ProviderConsumeResetCreditResult["outcome"];
+      if (account.provider === "claude") {
+        if (!/^[a-z0-9_-]{1,40}$/.test(creditId))
+          return yield* new UsageLimitSourceError({ detail: "The reset credit is not valid." });
+        const provider = HUB_PROVIDERS.get("claude")!;
+        const header = provider.header(account);
+        const profile = yield* apiCall(
+          hub,
+          account,
+          header,
+          "https://api.anthropic.com/api/oauth/profile",
+        ).pipe(Effect.flatMap(decodeClaudeProfile));
+        outcome = yield* resetCoordinator.redeem(
+          yield* encodeJson([hub.url, account.id, creditId]),
+          Effect.fn("CliproxyApi.claimClaudeReset")(function* (requestId) {
+            const raw = yield* apiCall(
+              hub,
+              account,
+              header,
+              `https://api.anthropic.com/api/organizations/${encodeURIComponent(profile.organization.uuid)}/reset_rate_limits`,
+              { program: "cedar_ember", grant_id: creditId, request_id: requestId },
+            );
+            const claim = yield* decodeClaudeClaim(raw);
+            const value =
+              claim.result === "cooldown" || claim.result === "unavailable"
+                ? undefined
+                : CLAUDE_CLAIM_OUTCOMES[claim.result];
+            if (!value)
+              return yield* new UsageLimitSourceError({
+                detail: "Claude could not confirm the reset. Try again later.",
+              });
+            return value;
+          }),
+        );
+      } else {
+        const body = yield* apiCall(
+          hub,
+          account,
+          CODEX_HUB.header(account),
+          `${CREDIT_URL}/consume`,
+          {
+            redeem_request_id: yield* creditRedeemRequestId(
+              account.id_token?.chatgpt_account_id ?? account.id,
+              creditId,
+            ).pipe(Effect.provideService(Digest.Digest, digest)),
+            credit_id: creditId,
+          },
+        );
+        const response = yield* decodeConsumeResponse(body);
+        outcome = (
+          {
+            reset: "reset",
+            nothing_to_reset: "nothingToReset",
+            no_credit: "noCredit",
+            already_redeemed: "alreadyRedeemed",
+          } as const
+        )[response.code];
+      }
       if (outcome !== "reset" && outcome !== "alreadyRedeemed") return { outcome };
       const cleared = yield* management(hub, "reset-quota", {
         auth_index: account.auth_index,
@@ -702,11 +801,10 @@ export const makeCliproxyApi = Effect.gen(function* () {
       ),
     );
   });
-  /** Patches only accounts whose priority differs. The default priority 0 is written as a removal. */
-  const setPriorities = Effect.fn("CliproxyApi.setPriorities")(function* (
+  const setRouting = Effect.fn("CliproxyApi.setRouting")(function* (
     hub: CliproxyHub,
-    priorities: ReadonlyMap<string, number>,
-  ): Effect.fn.Return<void, UsageLimitSourceError> {
+    routing: ReadonlyMap<string, { readonly priority: number; readonly weight?: number }>,
+  ) {
     const files = yield* authFiles(hub).pipe(
       Effect.mapError((error) =>
         isUsageLimitSourceError(error)
@@ -714,14 +812,27 @@ export const makeCliproxyApi = Effect.gen(function* () {
           : new UsageLimitSourceError({ detail: "The hub could not list accounts." }),
       ),
     );
-    const changed = files.flatMap((file) => {
-      const priority = priorities.get(file.id);
-      if (priority === undefined || (file.priority ?? 0) === priority) return [];
-      return [{ name: file.id, priority: priority === 0 ? null : priority }];
-    });
     yield* Effect.forEach(
-      changed,
-      (patch) => management(hub, "auth-files/fields", patch, "PATCH"),
+      files,
+      Effect.fn("CliproxyApi.patchRouting")(function* (file) {
+        const desired = routing.get(file.id);
+        if (!desired) return;
+        const priorityChanged = (file.priority ?? 0) !== desired.priority;
+        const weightChanged = desired.weight !== undefined && (file.weight ?? 1) !== desired.weight;
+        if (!priorityChanged && !weightChanged) return;
+        yield* management(
+          hub,
+          "auth-files/fields",
+          {
+            name: file.id,
+            ...(priorityChanged
+              ? { priority: desired.priority === 0 ? null : desired.priority }
+              : {}),
+            ...(weightChanged ? { weight: desired.weight === 1 ? null : desired.weight } : {}),
+          },
+          "PATCH",
+        );
+      }),
       { concurrency: 4, discard: true },
     );
   });
@@ -823,7 +934,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
   return {
     readAccounts,
     consume,
-    setPriorities,
+    setRouting,
     startReauthentication,
     completeReauthentication,
     checkReauthentication,

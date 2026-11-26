@@ -973,77 +973,120 @@ it.effect(
   },
 );
 
-it.effect("steers a hub's priorities while enabled and hands them back when turned off", () => {
-  const priorities = new Map<string, number>([["later.json", 7]]);
-  const resets: Record<string, string> = { "soon.json": at(10), "later.json": at(100) };
-  const hubId = UsageLimitSourceId.make("steered-hub");
-  const steeredHub = {
-    kind: "cliproxy" as const,
-    url: "https://steered.test",
-    managementKey: "key",
-    enabled: true,
-    routeBySoonestReset: true,
-  };
-  return Effect.gen(function* () {
-    yield* TestClock.setTime(NOW);
-    const settings = yield* ServerSettings.ServerSettingsService;
-    const sources = yield* UsageLimitSources.make;
-    yield* sources.refresh;
-    expect(Object.fromEntries(priorities)).toEqual({ "soon.json": 2, "later.json": 1 });
+it.effect.each(["balanced", "soonest", "manual"])(
+  "steers routing, preserves manual overrides, and restores automatic routing (mode=%s)",
+  (mode) => {
+    const balanced = mode === "balanced";
+    const automatic = mode !== "manual";
+    const weights = new Map<string, number>([["later.json", 55]]);
+    const priorities = new Map<string, number>([["later.json", 7]]);
+    const resets: Record<string, string> = { "soon.json": at(10), "later.json": at(100) };
+    const hubId = UsageLimitSourceId.make("steered-hub");
+    const steeredHub = {
+      kind: "cliproxy" as const,
+      url: "https://steered.test",
+      managementKey: "key",
+      enabled: true,
+      routeBySoonestReset: mode === "soonest",
+      balancedQuotaRouting: balanced,
+    };
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(NOW);
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const sources = yield* UsageLimitSources.make;
+      yield* sources.refresh;
+      expect(Object.fromEntries(priorities)).toEqual(
+        automatic
+          ? {
+              "soon.json": balanced ? 1 : 2,
+              "later.json": 1,
+            }
+          : { "later.json": 7 },
+      );
+      yield* sources.setRouting({
+        sourceId: hubId,
+        accountId: "soon.json",
+        routing: { weight: 0, priority: 0 },
+      });
+      yield* sources.refresh;
+      expect(weights.get("soon.json")).toBe(0);
+      if (!automatic) expect(weights.get("later.json")).toBe(55);
+      expect(
+        (yield* sources.current)[0]?.accounts.find((a) => a.id === "soon.json")?.routing,
+      ).toEqual({ weight: 0, priority: 0, manual: true });
+      yield* sources.setRouting({ sourceId: hubId, accountId: "soon.json", routing: null });
+      yield* sources.refresh;
+      expect(priorities.get("soon.json")).toBe(automatic ? (balanced ? 1 : 2) : undefined);
+      expect(weights.get("soon.json") ?? 1).toBe(balanced ? 1000 : 1);
+      expect(
+        (yield* sources
+          .setRouting({
+            sourceId: hubId,
+            accountId: "missing.json",
+            routing: { weight: 4, priority: 1 },
+          })
+          .pipe(Effect.result))._tag,
+      ).toBe("Failure");
 
-    yield* settings.updateSettings({
-      usageLimitSources: { [hubId]: { ...steeredHub, routeBySoonestReset: false } },
-    });
-    yield* sources.refresh;
-    expect(Object.fromEntries(priorities)).toEqual({});
-  }).pipe(
-    Effect.provide([
-      ServerSettings.layerTest({ usageLimitSources: { [hubId]: steeredHub } }),
-      Layer.mock(BackgroundPolicy.BackgroundPolicy)({
-        shouldRunScopeWork: () => Effect.succeed(false),
-      }),
-      Layer.succeed(SecretResolver.SecretResolver, {
-        label: (provider) => Effect.succeed(provider),
-        read: (references) => Effect.succeed(references.map(() => undefined)),
-        invalidate: () => Effect.void,
-      }),
-      Layer.succeed(
-        HttpClient.HttpClient,
-        HttpClient.make((request) =>
-          Effect.sync(() => {
-            const path = new URL(request.url).pathname;
-            const body =
-              request.body._tag === "Uint8Array"
-                ? JSON.parse(new TextDecoder().decode(request.body.body))
-                : undefined;
-            if (path.endsWith("/auth-files") || path.endsWith("/credentials")) {
-              const files = Object.keys(resets).map((id) => ({
-                id,
-                auth_index: id,
-                provider: "claude",
-                ...(priorities.has(id) ? { priority: priorities.get(id) } : {}),
-              }));
-              return HttpClientResponse.fromWeb(request, Response.json({ files }));
-            }
-            if (path.endsWith("/auth-files/fields")) {
-              if (body.priority === null) priorities.delete(body.name);
-              else priorities.set(body.name, body.priority);
-              return HttpClientResponse.fromWeb(request, Response.json({ status: "ok" }));
-            }
-            if (path.endsWith("/auth-files/models"))
-              return HttpClientResponse.fromWeb(request, Response.json({}, { status: 404 }));
-            const usage = {
-              five_hour: null,
-              seven_day: { utilization: 40, resets_at: resets[body.auth_index] },
-            };
-            return HttpClientResponse.fromWeb(
-              request,
-              Response.json({ status_code: 200, body: JSON.stringify(usage) }),
-            );
-          }),
+      yield* settings.updateSettings({
+        usageLimitSources: {
+          [hubId]: { ...steeredHub, routeBySoonestReset: false, balancedQuotaRouting: false },
+        },
+      });
+      yield* sources.refresh;
+      expect(Object.fromEntries(priorities)).toEqual(automatic ? {} : { "later.json": 7 });
+    }).pipe(
+      Effect.provide([
+        ServerSettings.layerTest({ usageLimitSources: { [hubId]: steeredHub } }),
+        Layer.mock(BackgroundPolicy.BackgroundPolicy)({
+          shouldRunScopeWork: () => Effect.succeed(false),
+        }),
+        Layer.succeed(SecretResolver.SecretResolver, {
+          label: (provider) => Effect.succeed(provider),
+          read: (references) => Effect.succeed(references.map(() => undefined)),
+          invalidate: () => Effect.void,
+        }),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request) =>
+            Effect.sync(() => {
+              const path = new URL(request.url).pathname;
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? JSON.parse(new TextDecoder().decode(request.body.body))
+                  : undefined;
+              if (path.endsWith("/auth-files") || path.endsWith("/credentials")) {
+                const files = Object.keys(resets).map((id) => ({
+                  id,
+                  auth_index: id,
+                  provider: "claude",
+                  ...(priorities.has(id) ? { priority: priorities.get(id) } : {}),
+                  ...(weights.has(id) ? { weight: weights.get(id) } : {}),
+                }));
+                return HttpClientResponse.fromWeb(request, Response.json({ files }));
+              }
+              if (path.endsWith("/auth-files/fields")) {
+                if (body.priority === null) priorities.delete(body.name);
+                else if (body.priority !== undefined) priorities.set(body.name, body.priority);
+                if (body.weight === null) weights.delete(body.name);
+                else if (body.weight !== undefined) weights.set(body.name, body.weight);
+                return HttpClientResponse.fromWeb(request, Response.json({ status: "ok" }));
+              }
+              if (path.endsWith("/auth-files/models"))
+                return HttpClientResponse.fromWeb(request, Response.json({}, { status: 404 }));
+              const usage = {
+                five_hour: null,
+                seven_day: { utilization: 40, resets_at: resets[body.auth_index] },
+              };
+              return HttpClientResponse.fromWeb(
+                request,
+                Response.json({ status_code: 200, body: JSON.stringify(usage) }),
+              );
+            }),
+          ),
         ),
-      ),
-      NodeCrypto.layer,
-    ]),
-  );
-});
+        NodeCrypto.layer,
+      ]),
+    );
+  },
+);

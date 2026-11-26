@@ -86,6 +86,14 @@ export const UsageLimitSourceAccount = Schema.Struct({
       canReauthenticate: Schema.Boolean,
     }),
   ),
+  routing: Schema.optional(
+    Schema.Struct({
+      weight: NonNegativeInt,
+      priority: Schema.Int,
+      manual: Schema.optional(Schema.Boolean),
+    }),
+  ),
+  successfulRequests: Schema.optional(NonNegativeInt),
   /** The models the hub routes to this account. */
   models: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   usageLimits: ServerProviderUsageLimits,
@@ -159,6 +167,17 @@ export class UsageLimitSourceError extends Schema.TaggedError<UsageLimitSourceEr
 }
 
 const HubAccount = { sourceId: UsageLimitSourceId, accountId: TrimmedNonEmptyString };
+export const UsageLimitSourceRoutingInput = Schema.Struct({
+  ...HubAccount,
+  routing: Schema.NullOr(
+    Schema.Struct({
+      weight: NonNegativeInt.check(Schema.isLessThanOrEqualTo(1_000_000)),
+      priority: Schema.Int.check(Schema.isBetween({ minimum: -1_000_000, maximum: 1_000_000 })),
+    }),
+  ),
+});
+export type UsageLimitSourceRoutingInput = typeof UsageLimitSourceRoutingInput.Type;
+
 const HubAuthRequest = { ...HubAccount, requestId: TrimmedNonEmptyString };
 export const UsageLimitSourceAuthInput = Schema.Union([
   Schema.Struct({ ...HubAccount, action: Schema.Literal("start") }),

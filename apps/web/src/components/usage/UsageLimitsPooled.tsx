@@ -4,6 +4,7 @@ import {
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectHubAccountsNeedingSignIn,
+  collectHubAccountControls,
   collectLimitPools,
   remainingPercent,
   usageLimitDisplayPercent,
@@ -22,6 +23,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
+import { HubAccountControls } from "./HubAccountControls";
 import { HubAccountReauth } from "./HubAccountReauth";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitLedger } from "./UsageLimitLedger";
@@ -145,6 +147,9 @@ export function UsageLimitsSection({
         needsSignIn.length === 0 ? (
         <p className="text-sm text-muted-foreground">{gt`No limits reported.`}</p>
       ) : null}
+      {collectHubAccountControls(presentations).map((target) => (
+        <HubAccountControls key={target.key} target={target} now={now} />
+      ))}
       <LimitNotices notices={notices} />
       {needsSignIn.map((account) => (
         <HubAccountReauth key={account.key} account={account} />
