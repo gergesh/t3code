@@ -3240,7 +3240,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3255,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -13291,5 +13297,14 @@
   "38785e57e9d383b9": "Add project and move",
   "47d674b1232b75b5": "{count, plural, =1 {Searched pull requests} other {Searched pull requests {count} times}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tried to search pull requests} other {Tried to search pull requests {count} times}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
+  "52c2449d46a630b4": "Needs sign-in",
+  "024323cfdab88acc": "Update the hub to reauthenticate accounts here.",
+  "36cd63919d85bb60": "Check sign-in",
+  "07a48012e50124c6": "Account sign-in",
+  "6a33b3b66c6e7b3a": "Start again",
+  "5ef6a0a3f2f7a150": "Signing in…",
+  "fc0bf9d84cf12e29": "Callback URL",
+  "b7b4a206ac8f757f": "Sign in with the same account.",
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load."
 }

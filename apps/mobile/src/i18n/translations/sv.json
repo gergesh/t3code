@@ -5878,5 +5878,13 @@
   "f8cfb0a4af931a49": "Favoriter",
   "47d674b1232b75b5": "{count, plural, =1 {Sökte efter pull requests} other {Sökte efter pull requests {count} gånger}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Försökte söka efter pull requests} other {Försökte söka efter pull requests {count} gånger}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}",
+  "056ee3ee0976fb66": "Återanropsadress",
+  "b7b4a206ac8f757f": "Logga in med samma konto.",
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "aed866de1713c801": "Kontrollera inloggning",
+  "c5ed6149cabb5b38": "Klistra in den slutliga återanropsadressen även om sidan inte laddas.",
+  "4294d69c4be60682": "Börja om",
+  "52c2449d46a630b4": "Inloggning krävs",
+  "5ef6a0a3f2f7a150": "Loggar in…"
 }

@@ -5878,5 +5878,13 @@
   "f8cfb0a4af931a49": "Favoriten",
   "47d674b1232b75b5": "{count, plural, =1 {Pull Requests gesucht} other {{count}-mal nach Pull Requests gesucht}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Versucht, nach Pull Requests zu suchen} other {{count}-mal versucht, nach Pull Requests zu suchen}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
+  "024323cfdab88acc": "Aktualisiere den Hub, um Konten hier erneut anzumelden.",
+  "4294d69c4be60682": "Neu starten",
+  "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
+  "52c2449d46a630b4": "Anmeldung erforderlich",
+  "056ee3ee0976fb66": "Callback-URL",
+  "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
+  "5ef6a0a3f2f7a150": "Anmeldung läuft…",
+  "aed866de1713c801": "Anmeldung prüfen"
 }

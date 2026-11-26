@@ -3241,7 +3241,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"]
+      "c": [
+        " ",
+        "auf dem Computer, der diese Seite geöffnet hat"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3253,7 +3256,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"]
+      "c": [
+        " ",
+        "· wer es ausführt, erhält diesen Zugriff"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
@@ -13283,5 +13289,14 @@
   "38785e57e9d383b9": "Projekt hinzufügen und verschieben",
   "47d674b1232b75b5": "{count, plural, =1 {Pull Requests gesucht} other {{count}-mal nach Pull Requests gesucht}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Versucht, nach Pull Requests zu suchen} other {{count}-mal versucht, nach Pull Requests zu suchen}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
+  "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
+  "fc0bf9d84cf12e29": "Callback-URL",
+  "5ef6a0a3f2f7a150": "Anmeldung läuft…",
+  "024323cfdab88acc": "Aktualisiere den Hub, um Konten hier erneut anzumelden.",
+  "36cd63919d85bb60": "Anmeldung prüfen",
+  "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
+  "07a48012e50124c6": "Kontoanmeldung",
+  "52c2449d46a630b4": "Anmeldung erforderlich",
+  "6a33b3b66c6e7b3a": "Neu starten"
 }

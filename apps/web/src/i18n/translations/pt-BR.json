@@ -3240,7 +3240,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "no computador que abriu esta página"]
+      "c": [
+        " ",
+        "no computador que abriu esta página"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3255,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quem executar recebe este acesso"]
+      "c": [
+        " ",
+        "· quem executar recebe este acesso"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Aprove apenas um login que você acabou de iniciar.",
@@ -13283,5 +13289,14 @@
   "38785e57e9d383b9": "Adicionar projeto e mover",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests buscados} other {Pull requests buscados {count} vezes}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentou buscar pull requests} other {Tentou buscar pull requests {count} vezes}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}",
+  "07a48012e50124c6": "Login da conta",
+  "5ef6a0a3f2f7a150": "Entrando…",
+  "6a33b3b66c6e7b3a": "Recomeçar",
+  "52c2449d46a630b4": "Login necessário",
+  "c5ed6149cabb5b38": "Cole a URL final de retorno, mesmo que a página não carregue.",
+  "b7b4a206ac8f757f": "Entre com a mesma conta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "024323cfdab88acc": "Atualize o hub para reautenticar contas aqui.",
+  "36cd63919d85bb60": "Verificar login"
 }

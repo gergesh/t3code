@@ -5872,5 +5872,13 @@
   "f8cfb0a4af931a49": "Favoris",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests recherchées} other {Recherche de pull requests effectuée {count} fois}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentative de recherche de pull requests} other {{count} tentatives de recherche de pull requests}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
+  "b7b4a206ac8f757f": "Connectez-vous avec le même compte.",
+  "52c2449d46a630b4": "Connexion requise",
+  "056ee3ee0976fb66": "URL de retour",
+  "4294d69c4be60682": "Recommencer",
+  "024323cfdab88acc": "Mettez à jour le hub pour réauthentifier les comptes ici.",
+  "5ef6a0a3f2f7a150": "Connexion en cours…",
+  "aed866de1713c801": "Vérifier la connexion",
+  "c5ed6149cabb5b38": "Collez l’URL de retour finale, même si la page ne se charge pas."
 }

@@ -5880,5 +5880,13 @@
   "f8cfb0a4af931a49": "Ulubione",
   "47d674b1232b75b5": "{count, plural, =1 {Wyszukano pull requesty} other {Wyszukano pull requesty {count} razy}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Podjęto próbę wyszukania pull requestów} few {Podjęto {count} próby wyszukania pull requestów} other {Podjęto {count} prób wyszukania pull requestów}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
+  "aed866de1713c801": "Sprawdź logowanie",
+  "056ee3ee0976fb66": "Adres URL wywołania zwrotnego",
+  "4294d69c4be60682": "Zacznij od nowa",
+  "c5ed6149cabb5b38": "Wklej końcowy adres URL wywołania zwrotnego, nawet jeśli strona się nie wczyta.",
+  "5ef6a0a3f2f7a150": "Logowanie…",
+  "024323cfdab88acc": "Zaktualizuj hub, aby ponownie logować tu konta.",
+  "b7b4a206ac8f757f": "Zaloguj się na to samo konto.",
+  "52c2449d46a630b4": "Wymaga zalogowania"
 }

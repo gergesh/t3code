@@ -18,6 +18,7 @@ import {
   sameUsageLimitCommandCoverage,
   withUsageLimitsCommands,
   collectLimitAccounts,
+  collectHubAccountsNeedingSignIn,
   collectExternalUsageLinks,
   collectLimitPools,
   elapsedShare,
@@ -2018,6 +2019,38 @@ describe("external usage settings", () => {
       ],
     });
     const desktop = { entry: { target: { label: "Desktop" } }, serverConfig: hub([failed]) };
+    const expired = {
+      ...failed,
+      auth: { status: "needsSignIn" as const, canReauthenticate: true },
+    };
+    const presentations = new Map([
+      [
+        EnvironmentId.make("a"),
+        { entry: { target: { label: "Desktop" } }, serverConfig: hub([expired]) },
+      ],
+      [EnvironmentId.make("b"), { entry: { target: { label: "WSL" } }, serverConfig: hub([read]) }],
+    ]);
+    // A healthy login elsewhere must not hide this saved credential's expired sign-in.
+    expect(collectHubAccountsNeedingSignIn(presentations)).toMatchObject([
+      { environmentId: "a", sourceId: "hub", accountId: expired.id, canReauthenticate: true },
+    ]);
+    expect(collectLimitNotices(presentations)).toEqual([]);
+    const shared = { ...hub([expired]).usageLimitSources[0]!, endpoint: "https://hub.test" };
+    expect(
+      collectHubAccountsNeedingSignIn(
+        new Map([
+          [
+            EnvironmentId.make("a"),
+            { ...desktop, serverConfig: { providers: [], usageLimitSources: [shared] } },
+          ],
+          [
+            EnvironmentId.make("b"),
+            { ...desktop, serverConfig: { providers: [], usageLimitSources: [shared] } },
+          ],
+        ]),
+      ),
+    ).toHaveLength(1);
+
     expect(collectLimitNotices(new Map([[EnvironmentId.make("a"), desktop]]))).toEqual([
       "hub · tg@example.com: The provider refused the hub request (HTTP 429).",
     ]);

@@ -5856,5 +5856,13 @@
   "f8cfb0a4af931a49": "즐겨찾기",
   "47d674b1232b75b5": "{count, plural, =1 {풀 리퀘스트를 검색했습니다} other {풀 리퀘스트를 {count}번 검색했습니다}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {풀 리퀘스트 검색을 시도했습니다} other {풀 리퀘스트 검색을 {count}번 시도했습니다}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {풀 리퀘스트 검색 중} completed {풀 리퀘스트를 검색했습니다} failed {풀 리퀘스트를 검색하지 못했습니다} declined {풀 리퀘스트 검색이 거부되었습니다} stopped {풀 리퀘스트 검색을 중지했습니다} other {풀 리퀘스트 검색 중}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {풀 리퀘스트 검색 중} completed {풀 리퀘스트를 검색했습니다} failed {풀 리퀘스트를 검색하지 못했습니다} declined {풀 리퀘스트 검색이 거부되었습니다} stopped {풀 리퀘스트 검색을 중지했습니다} other {풀 리퀘스트 검색 중}}",
+  "4294d69c4be60682": "다시 시작",
+  "024323cfdab88acc": "여기서 계정을 재인증하려면 허브를 업데이트하세요.",
+  "b7b4a206ac8f757f": "동일한 계정으로 로그인하세요.",
+  "aed866de1713c801": "로그인 확인",
+  "5ef6a0a3f2f7a150": "로그인 중…",
+  "056ee3ee0976fb66": "콜백 URL",
+  "52c2449d46a630b4": "로그인 필요",
+  "c5ed6149cabb5b38": "페이지가 로드되지 않아도 최종 콜백 URL을 붙여넣으세요."
 }

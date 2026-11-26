@@ -5880,5 +5880,13 @@
   "f8cfb0a4af931a49": "Favorites",
   "47d674b1232b75b5": "{count, plural, =1 {Searched pull requests} other {Searched pull requests {count} times}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tried to search pull requests} other {Tried to search pull requests {count} times}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load.",
+  "024323cfdab88acc": "Update the hub to reauthenticate accounts here.",
+  "aed866de1713c801": "Check sign-in",
+  "4294d69c4be60682": "Start again",
+  "5ef6a0a3f2f7a150": "Signing in…",
+  "056ee3ee0976fb66": "Callback URL",
+  "52c2449d46a630b4": "Needs sign-in",
+  "b7b4a206ac8f757f": "Sign in with the same account."
 }
