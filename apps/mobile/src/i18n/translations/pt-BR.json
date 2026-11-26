@@ -13916,5 +13916,13 @@
   "58e50732a57c3e94": "Removido quando você sai do T3 Connect ou troca de conta.",
   "5a6ecd53c23f1ef1": [["address"], " · pareado diretamente"],
   "d26940b4c84bc412": "Não foi possível parear diretamente",
-  "cf60d69dc03bf548": "Esta rota foi alterada ou removida durante o pareamento."
+  "cf60d69dc03bf548": "Esta rota foi alterada ou removida durante o pareamento.",
+  "52c2449d46a630b4": "Login necessário",
+  "b7b4a206ac8f757f": "Entre com a mesma conta.",
+  "024323cfdab88acc": "Atualize o hub para reautenticar contas aqui.",
+  "056ee3ee0976fb66": "URL de retorno",
+  "aed866de1713c801": "Verificar login",
+  "c5ed6149cabb5b38": "Cole a URL final de retorno, mesmo que a página não carregue.",
+  "5ef6a0a3f2f7a150": "Entrando…",
+  "4294d69c4be60682": "Recomeçar"
 }

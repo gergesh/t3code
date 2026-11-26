@@ -13713,5 +13713,13 @@
   "58e50732a57c3e94": "Removed when you sign out of T3 Connect or switch accounts.",
   "5a6ecd53c23f1ef1": [["address"], " · paired directly"],
   "d26940b4c84bc412": "Could not pair directly",
-  "cf60d69dc03bf548": "This route changed or was removed while pairing."
+  "cf60d69dc03bf548": "This route changed or was removed while pairing.",
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load.",
+  "024323cfdab88acc": "Update the hub to reauthenticate accounts here.",
+  "aed866de1713c801": "Check sign-in",
+  "4294d69c4be60682": "Start again",
+  "5ef6a0a3f2f7a150": "Signing in…",
+  "056ee3ee0976fb66": "Callback URL",
+  "52c2449d46a630b4": "Needs sign-in",
+  "b7b4a206ac8f757f": "Sign in with the same account."
 }

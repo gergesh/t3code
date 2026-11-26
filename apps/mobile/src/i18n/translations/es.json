@@ -13928,5 +13928,13 @@
   "58e50732a57c3e94": "Se elimina cuando cierras sesión en T3 Connect o cambias de cuenta.",
   "5a6ecd53c23f1ef1": [["address"], " · emparejado directamente"],
   "d26940b4c84bc412": "No se pudo emparejar directamente",
-  "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento."
+  "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento.",
+  "b7b4a206ac8f757f": "Inicia sesión con la misma cuenta.",
+  "4294d69c4be60682": "Volver a empezar",
+  "aed866de1713c801": "Comprobar inicio de sesión",
+  "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
+  "5ef6a0a3f2f7a150": "Iniciando sesión…",
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue.",
+  "52c2449d46a630b4": "Requiere iniciar sesión",
+  "056ee3ee0976fb66": "URL de retorno"
 }

@@ -23164,5 +23164,14 @@
   "0419a86dcbff1088": "beta popout ablösen schwebend eigenständig thread fenster",
   "0acef98d1f246dca": "Über „Zuerst das Konto mit dem nächsten Reset nutzen“",
   "16bb8efde2937d3f": "Setzt die Kontoprioritäten des Hubs so, dass das Konto, dessen Wochenkontingent am frühesten zurückgesetzt wird, jede neue Unterhaltung übernimmt, bis es aufgebraucht ist.",
-  "b6451b5e92dd24eb": "Zuerst das Konto mit dem nächsten Reset nutzen"
+  "b6451b5e92dd24eb": "Zuerst das Konto mit dem nächsten Reset nutzen",
+  "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
+  "fc0bf9d84cf12e29": "Callback-URL",
+  "5ef6a0a3f2f7a150": "Anmeldung läuft…",
+  "024323cfdab88acc": "Aktualisiere den Hub, um Konten hier erneut anzumelden.",
+  "36cd63919d85bb60": "Anmeldung prüfen",
+  "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
+  "07a48012e50124c6": "Kontoanmeldung",
+  "52c2449d46a630b4": "Anmeldung erforderlich",
+  "6a33b3b66c6e7b3a": "Neu starten"
 }

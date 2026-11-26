@@ -13778,5 +13778,13 @@
   "58e50732a57c3e94": "Tas bort när du loggar ut från T3 Connect eller byter konto.",
   "5a6ecd53c23f1ef1": [["address"], " · parkopplad direkt"],
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
-  "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen."
+  "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen.",
+  "056ee3ee0976fb66": "Återanropsadress",
+  "b7b4a206ac8f757f": "Logga in med samma konto.",
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "aed866de1713c801": "Kontrollera inloggning",
+  "c5ed6149cabb5b38": "Klistra in den slutliga återanropsadressen även om sidan inte laddas.",
+  "4294d69c4be60682": "Börja om",
+  "52c2449d46a630b4": "Inloggning krävs",
+  "5ef6a0a3f2f7a150": "Loggar in…"
 }

@@ -2309,6 +2309,15 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input]),
       },
     }),
+    reauthenticateHubAccount: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:reauthenticate-hub-account",
+      tag: WS_METHODS.usageLimitSourceReauthenticate,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) =>
+          JSON.stringify([environmentId, input.sourceId, input.accountId]),
+      },
+    }),
     refreshProviders: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:refresh-providers",
       tag: WS_METHODS.serverRefreshProviders,

@@ -22803,5 +22803,14 @@
   "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
   "0acef98d1f246dca": "About spending the soonest reset first",
   "16bb8efde2937d3f": "Sets the hub's account priorities so the account whose weekly quota resets soonest takes every new conversation until it runs out.",
-  "b6451b5e92dd24eb": "Spend soonest reset first"
+  "b6451b5e92dd24eb": "Spend soonest reset first",
+  "52c2449d46a630b4": "Needs sign-in",
+  "024323cfdab88acc": "Update the hub to reauthenticate accounts here.",
+  "36cd63919d85bb60": "Check sign-in",
+  "07a48012e50124c6": "Account sign-in",
+  "6a33b3b66c6e7b3a": "Start again",
+  "5ef6a0a3f2f7a150": "Signing in…",
+  "fc0bf9d84cf12e29": "Callback URL",
+  "b7b4a206ac8f757f": "Sign in with the same account.",
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load."
 }

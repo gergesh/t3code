@@ -4,6 +4,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
+  type UsageLimitSourceAccount,
   UsageLimitSourceId,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
@@ -15,6 +16,7 @@ import {
   withUsageLimitsCommands,
   collectHttpQuotaSources,
   collectLimitAccounts,
+  collectHubAccountsNeedingSignIn,
   collectLimitPools,
   elapsedShare,
   exhaustedUsageWindow,
@@ -1223,5 +1225,76 @@ describe("sameUsageLimitCommandCoverage", () => {
     ];
     expect(sameUsageLimitCommandCoverage(withCodex, withCodexLater)).toBe(true);
     expect(sameUsageLimitCommandCoverage(withCodex, [{ ...base, accounts: [] }])).toBe(false);
+  });
+});
+
+describe("hub accounts needing sign-in", () => {
+  it("names an expired login even when another environment reads a healthy one", () => {
+    const checkedAt = "2026-09-03T11:00:00.000Z";
+    const account = {
+      id: "claude-tg@example.com.json",
+      driver: ProviderDriverKind.make("claudeAgent"),
+      email: "tg@example.com",
+    };
+    const expired = {
+      ...account,
+      usageLimits: {
+        checkedAt,
+        windows: [],
+        unavailable: {
+          reason: "probeFailed" as const,
+          message: "The provider refused the hub request (HTTP 429).",
+        },
+      },
+      auth: { status: "needsSignIn" as const, canReauthenticate: true },
+    };
+    const read = {
+      ...account,
+      usageLimits: { checkedAt, windows: [{ ...window, usedPercent: 10 }] },
+    };
+    const hub = (accounts: readonly UsageLimitSourceAccount[]) => ({
+      providers: [],
+      usageLimitSources: [
+        {
+          id: UsageLimitSourceId.make("hub"),
+          kind: "cliproxy" as const,
+          label: "hub",
+          checkedAt,
+          accounts,
+        },
+      ],
+    });
+    const presentations = new Map([
+      [
+        EnvironmentId.make("a"),
+        { entry: { target: { label: "Desktop" } }, serverConfig: hub([expired]) },
+      ],
+      [EnvironmentId.make("b"), { entry: { target: { label: "WSL" } }, serverConfig: hub([read]) }],
+    ]);
+    // A healthy login elsewhere must not hide this saved credential's expired sign-in.
+    expect(collectHubAccountsNeedingSignIn(presentations)).toMatchObject([
+      { environmentId: "a", sourceId: "hub", accountId: expired.id, canReauthenticate: true },
+    ]);
+    const shared = { ...hub([expired]).usageLimitSources[0]!, endpoint: "https://hub.test" };
+    expect(
+      collectHubAccountsNeedingSignIn(
+        new Map([
+          [
+            EnvironmentId.make("a"),
+            {
+              entry: { target: { label: "Desktop" } },
+              serverConfig: { providers: [], usageLimitSources: [shared] },
+            },
+          ],
+          [
+            EnvironmentId.make("b"),
+            {
+              entry: { target: { label: "Desktop" } },
+              serverConfig: { providers: [], usageLimitSources: [shared] },
+            },
+          ],
+        ]),
+      ),
+    ).toHaveLength(1);
   });
 });

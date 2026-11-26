@@ -6,6 +6,7 @@ import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/prov
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
+  collectHubAccountsNeedingSignIn,
   collectLimitPools,
   displayLimitWindows,
   paceRemainingPercent,
@@ -22,6 +23,7 @@ import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react-native";
 import { Fragment, type ReactNode, use, useId, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useNowMinuteMs } from "../../lib/clock";
+import { HubAccountReauth } from "./HubAccountReauth";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { Defs, Path, Pattern, Rect, Svg } from "react-native-svg";
@@ -463,6 +465,7 @@ export function UsageLimitsSection({
       : new Map([...presentations].filter(([id]) => selectedEnvironmentIds.has(id)));
   const pools = collectLimitPools(collectLimitAccounts(selected), now);
   const quotaSources = collectHttpQuotaSources(selected);
+  const needsSignIn = collectHubAccountsNeedingSignIn(selected);
   const m = useMessages();
   const notices = collectLimitNotices(selected, m);
   const externalLinks = collectExternalUsageLinks(selected, m);
@@ -473,6 +476,7 @@ export function UsageLimitsSection({
       {pools.length === 0 &&
       notices.length === 0 &&
       failedLabels.length === 0 &&
+      needsSignIn.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
         <Text className="py-12 text-center text-base text-foreground-muted">
@@ -585,6 +589,9 @@ export function UsageLimitsSection({
           </View>
         </View>
       ) : null}
+      {needsSignIn.map((account) => (
+        <HubAccountReauth key={account.key} account={account} />
+      ))}
     </View>
   );
 }

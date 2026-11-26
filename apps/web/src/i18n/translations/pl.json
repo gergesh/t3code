@@ -24730,5 +24730,14 @@
   "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno",
   "0acef98d1f246dca": "Informacje o zużywaniu najpierw konta z najbliższym resetem",
   "16bb8efde2937d3f": "Ustawia priorytety kont huba tak, aby konto, którego tygodniowy limit resetuje się najwcześniej, obsługiwało każdą nową rozmowę, dopóki go nie wyczerpie.",
-  "b6451b5e92dd24eb": "Najpierw zużywaj konto z najbliższym resetem"
+  "b6451b5e92dd24eb": "Najpierw zużywaj konto z najbliższym resetem",
+  "52c2449d46a630b4": "Wymaga zalogowania",
+  "5ef6a0a3f2f7a150": "Logowanie…",
+  "fc0bf9d84cf12e29": "Adres URL wywołania zwrotnego",
+  "6a33b3b66c6e7b3a": "Zacznij od nowa",
+  "c5ed6149cabb5b38": "Wklej końcowy adres URL wywołania zwrotnego, nawet jeśli strona się nie wczyta.",
+  "024323cfdab88acc": "Zaktualizuj hub, aby ponownie logować tu konta.",
+  "07a48012e50124c6": "Logowanie do konta",
+  "b7b4a206ac8f757f": "Zaloguj się na to samo konto.",
+  "36cd63919d85bb60": "Sprawdź logowanie"
 }

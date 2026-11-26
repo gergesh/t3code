@@ -13966,5 +13966,13 @@
   "58e50732a57c3e94": "Wird entfernt, wenn du dich von T3 Connect abmeldest oder das Konto wechselst.",
   "5a6ecd53c23f1ef1": [["address"], " · direkt gekoppelt"],
   "d26940b4c84bc412": "Direkte Kopplung fehlgeschlagen",
-  "cf60d69dc03bf548": "Diese Route wurde während der Kopplung geändert oder entfernt."
+  "cf60d69dc03bf548": "Diese Route wurde während der Kopplung geändert oder entfernt.",
+  "024323cfdab88acc": "Aktualisiere den Hub, um Konten hier erneut anzumelden.",
+  "4294d69c4be60682": "Neu starten",
+  "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
+  "52c2449d46a630b4": "Anmeldung erforderlich",
+  "056ee3ee0976fb66": "Callback-URL",
+  "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
+  "5ef6a0a3f2f7a150": "Anmeldung läuft…",
+  "aed866de1713c801": "Anmeldung prüfen"
 }

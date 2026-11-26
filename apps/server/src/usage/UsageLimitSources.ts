@@ -10,6 +10,9 @@ import {
   settingsSecretLiteral,
   type UsageLimitSourceId,
   type UsageLimitSourceSnapshot,
+  type UsageLimitSourceAuthInput,
+  type UsageLimitSourceAuthState,
+  type AuthSessionId,
 } from "@t3tools/contracts";
 import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
 import { hubRoutes } from "@t3tools/shared/usageLimits";
@@ -68,6 +71,10 @@ export class UsageLimitSources extends Context.Service<
     readonly current: Effect.Effect<ReadonlyArray<UsageLimitSourceSnapshot>>;
     readonly streamChanges: Stream.Stream<ReadonlyArray<UsageLimitSourceSnapshot>>;
     readonly refresh: Effect.Effect<void>;
+    readonly reauthenticate: (
+      input: UsageLimitSourceAuthInput,
+      owner: AuthSessionId,
+    ) => Effect.Effect<UsageLimitSourceAuthState, UsageLimitSourceError>;
     readonly consumeResetCredit: (
       input: UsageLimitSourceConsumeResetCreditInput,
     ) => Effect.Effect<ProviderConsumeResetCreditResult, UsageLimitSourceError>;
@@ -101,6 +108,7 @@ function keepLastGoodReadings(
     return {
       ...source,
       accounts: source.accounts.map((account) => {
+        if (account.auth?.status === "needsSignIn") return account;
         if (account.usageLimits.unavailable?.reason !== "probeFailed") return account;
         // Without a listed login, a reused auth file name cannot be told apart from the old one.
         if (account.email === undefined && account.workspaceId === undefined) return account;
@@ -182,6 +190,18 @@ export const make = Effect.gen(function* () {
     return settingsSecretLiteral(resolved.managementKey);
   });
   const stateRef = yield* Ref.make<ReadonlyArray<UsageLimitSourceSnapshot>>([]);
+  const authRequests = new Map<
+    string,
+    {
+      readonly owner: AuthSessionId;
+      readonly sourceId: UsageLimitSourceId;
+      readonly accountId: string;
+      readonly hub: CliproxyHub;
+      readonly expiresAt: number;
+      readonly login: Effect.Success<ReturnType<typeof api.startReauthentication>>;
+      callbackSubmitted: boolean;
+    }
+  >();
   // Hubs whose priorities this server wrote, kept so turning steering off can reset them.
   const steeredRef = yield* Ref.make<
     ReadonlyMap<
@@ -340,6 +360,108 @@ export const make = Effect.gen(function* () {
     );
   }).pipe(refreshLock.withPermits(1), Effect.ignoreCause({ log: true }));
 
+  const reauthenticate = Effect.fn("UsageLimitSources.reauthenticate")(function* (
+    input: UsageLimitSourceAuthInput,
+    owner: AuthSessionId,
+  ): Effect.fn.Return<UsageLimitSourceAuthState, UsageLimitSourceError> {
+    const now = DateTime.toEpochMillis(yield* DateTime.now);
+    for (const [id, request] of authRequests) if (request.expiresAt <= now) authRequests.delete(id);
+    const settings = yield* settingsService.getSettings.pipe(
+      Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
+    );
+    const config = settings.usageLimitSources[input.sourceId];
+    if (!config?.enabled || config.kind !== "cliproxy")
+      return yield* new UsageLimitSourceError({
+        detail: "The usage limit source is missing or disabled.",
+      });
+    const managementKey = yield* readManagementKey(config);
+    if (!managementKey)
+      return yield* new UsageLimitSourceError({ detail: missingManagementKey(config) });
+    const hub = { url: config.url, managementKey };
+    if (input.action === "start") {
+      for (const [id, request] of authRequests) {
+        if (
+          request.owner === owner &&
+          request.sourceId === input.sourceId &&
+          request.accountId === input.accountId
+        ) {
+          yield* api.cancelReauthentication(request.hub, id);
+          authRequests.delete(id);
+        }
+      }
+      if (authRequests.size >= 32)
+        return yield* new UsageLimitSourceError({
+          detail: "Too many pending sign-ins. Finish or cancel one first.",
+        });
+      const login = yield* api.startReauthentication(hub, input.accountId);
+      authRequests.set(login.requestId, {
+        owner,
+        sourceId: input.sourceId,
+        accountId: input.accountId,
+        hub,
+        expiresAt: now + 10 * 60_000,
+        login,
+        callbackSubmitted: false,
+      });
+      const { provider: _provider, ...state } = login;
+      return { ...state, status: "waiting" };
+    }
+    const request = authRequests.get(input.requestId);
+    if (
+      !request ||
+      request.owner !== owner ||
+      request.sourceId !== input.sourceId ||
+      request.accountId !== input.accountId ||
+      request.hub.url !== hub.url ||
+      request.hub.managementKey !== hub.managementKey
+    ) {
+      return yield* new UsageLimitSourceError({
+        detail: "This sign-in is no longer available. Start again.",
+      });
+    }
+    if (input.action === "cancel") {
+      yield* api.cancelReauthentication(hub, input.requestId);
+      authRequests.delete(input.requestId);
+      return { requestId: input.requestId, status: "cancelled" };
+    }
+    if (input.action === "complete" && !request.callbackSubmitted) {
+      const callback = URL.parse(input.callbackUrl.trim());
+      const expected = URL.parse(
+        new URL(request.login.authorizationUrl).searchParams.get("redirect_uri") ?? "",
+      );
+      if (
+        !callback ||
+        !expected ||
+        callback.origin !== expected.origin ||
+        callback.pathname !== expected.pathname ||
+        callback.username ||
+        callback.password ||
+        callback.hash ||
+        callback.searchParams.get("state") !== input.requestId ||
+        !callback.searchParams.get("code")
+      ) {
+        return yield* new UsageLimitSourceError({
+          detail: "Paste the callback URL from this sign-in, including its code and state.",
+        });
+      }
+      // An ambiguous network failure must not replay an already consumed authorization code.
+      request.callbackSubmitted = true;
+      yield* api.completeReauthentication(hub, request.login.provider, callback.toString());
+    }
+    const status = yield* api.checkReauthentication(hub, input.requestId, input.accountId);
+    if (status === "success") {
+      authRequests.delete(input.requestId);
+      const snapshot = yield* readSource(input.sourceId, config);
+      yield* publish(
+        (yield* Ref.get(stateRef)).map((source) =>
+          source.id === input.sourceId ? snapshot : source,
+        ),
+      );
+    }
+    const { provider: _provider, ...state } = request.login;
+    return { ...state, status };
+  }, refreshLock.withPermits(1));
+
   // Shares the refresh lock so a stale in-flight read cannot overwrite a redemption.
   const consumeResetCredit = Effect.fn("UsageLimitSources.consumeResetCredit")(function* (
     input: UsageLimitSourceConsumeResetCreditInput,
@@ -413,6 +535,7 @@ export const make = Effect.gen(function* () {
   return {
     current: Ref.get(stateRef),
     consumeResetCredit,
+    reauthenticate,
     refresh,
     get streamChanges() {
       return Stream.unwrap(

@@ -23089,5 +23089,14 @@
   "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana",
   "0acef98d1f246dca": "Acerca de gastar primero la cuenta que se restablece antes",
   "16bb8efde2937d3f": "Establece las prioridades de las cuentas del hub para que la cuenta cuya cuota semanal se restablece antes reciba cada conversación nueva hasta agotarse.",
-  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes"
+  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes",
+  "6a33b3b66c6e7b3a": "Volver a empezar",
+  "52c2449d46a630b4": "Requiere iniciar sesión",
+  "5ef6a0a3f2f7a150": "Iniciando sesión…",
+  "36cd63919d85bb60": "Comprobar inicio de sesión",
+  "b7b4a206ac8f757f": "Inicia sesión con la misma cuenta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "07a48012e50124c6": "Inicio de sesión de la cuenta",
+  "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue."
 }

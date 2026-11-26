@@ -80,6 +80,12 @@ export const UsageLimitSourceAccount = Schema.Struct({
   email: Schema.optional(TrimmedNonEmptyString),
   plan: Schema.optional(TrimmedNonEmptyString),
   workspaceId: Schema.optional(TrimmedNonEmptyString),
+  auth: Schema.optional(
+    Schema.Struct({
+      status: Schema.Literal("needsSignIn"),
+      canReauthenticate: Schema.Boolean,
+    }),
+  ),
   /** The models the hub routes to this account. */
   models: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   usageLimits: ServerProviderUsageLimits,
@@ -145,12 +151,33 @@ export type ProviderConsumeResetCreditInput = typeof ProviderConsumeResetCreditI
 
 export class UsageLimitSourceError extends Schema.TaggedError<UsageLimitSourceError>()(
   "UsageLimitSourceError",
-  { detail: Schema.String },
+  { detail: Schema.String, httpStatus: Schema.optional(NonNegativeInt) },
 ) {
   override get message(): string {
     return this.detail;
   }
 }
+
+const HubAccount = { sourceId: UsageLimitSourceId, accountId: TrimmedNonEmptyString };
+const HubAuthRequest = { ...HubAccount, requestId: TrimmedNonEmptyString };
+export const UsageLimitSourceAuthInput = Schema.Union([
+  Schema.Struct({ ...HubAccount, action: Schema.Literal("start") }),
+  Schema.Struct({ ...HubAuthRequest, action: Schema.Literals(["check", "cancel"]) }),
+  Schema.Struct({
+    ...HubAuthRequest,
+    action: Schema.Literal("complete"),
+    callbackUrl: Schema.String.check(Schema.isMaxLength(16_384)),
+  }),
+]);
+export type UsageLimitSourceAuthInput = typeof UsageLimitSourceAuthInput.Type;
+export const UsageLimitSourceAuthState = Schema.Struct({
+  requestId: TrimmedNonEmptyString,
+  status: Schema.Literals(["waiting", "success", "cancelled"]),
+  authorizationUrl: Schema.optional(TrimmedNonEmptyString),
+  userCode: Schema.optional(TrimmedNonEmptyString),
+  needsCallback: Schema.optional(Schema.Boolean),
+});
+export type UsageLimitSourceAuthState = typeof UsageLimitSourceAuthState.Type;
 
 export const ProviderConsumeResetCreditOutcome = Schema.Literals([
   "reset",

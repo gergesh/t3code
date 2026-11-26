@@ -47,6 +47,8 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
 
 Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
 
+Expired hub logins stay visible as **Needs sign-in**. Choose **Sign in**, open the sign-in page, and use the same account. When prompted, paste the final callback URL and choose **Finish sign-in**, even if the callback page did not load; this also works with a remote hub. For a device-code sign-in, approve the displayed code and choose **Check sign-in**. Reauthentication requires permission to manage providers and a hub with the v8 targeted sign-in API. The existing account and its routing settings are preserved.
+
 Turn on **Spend soonest reset first** for a hub to spend the account whose weekly quota resets soonest first, so usage is not lost at reset. After every usage check T3 Code rewrites each account's hub priority; the hub sends new conversations to the highest-priority account it can use, and the next one takes over when it runs out or cools down. A spent session window only takes an account out until it refills. Works with any `routing.strategy`; turn on `routing.session-affinity` to keep a conversation on one account. While on, T3 Code replaces any priorities set on the hub's accounts; turning it off or removing the hub resets them. If T3 Code stops, the last priorities stay in place.
 
 ## Connect an HTTP quota source

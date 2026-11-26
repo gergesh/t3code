@@ -15015,5 +15015,13 @@
   "58e50732a57c3e94": "Usuwane po wylogowaniu z T3 Connect lub zmianie konta.",
   "5a6ecd53c23f1ef1": [["address"], " · sparowano bezpośrednio"],
   "d26940b4c84bc412": "Nie udało się sparować bezpośrednio",
-  "cf60d69dc03bf548": "Podczas parowania ta trasa została zmieniona lub usunięta."
+  "cf60d69dc03bf548": "Podczas parowania ta trasa została zmieniona lub usunięta.",
+  "aed866de1713c801": "Sprawdź logowanie",
+  "056ee3ee0976fb66": "Adres URL wywołania zwrotnego",
+  "4294d69c4be60682": "Zacznij od nowa",
+  "c5ed6149cabb5b38": "Wklej końcowy adres URL wywołania zwrotnego, nawet jeśli strona się nie wczyta.",
+  "5ef6a0a3f2f7a150": "Logowanie…",
+  "024323cfdab88acc": "Zaktualizuj hub, aby ponownie logować tu konta.",
+  "b7b4a206ac8f757f": "Zaloguj się na to samo konto.",
+  "52c2449d46a630b4": "Wymaga zalogowania"
 }
