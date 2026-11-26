@@ -2,7 +2,7 @@ import { ProviderDriverKind, type UsageLimitSourceAccount } from "@t3tools/contr
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { soonestResetPriorities } from "./hubRoutingPriorities.ts";
+import { balancedQuotaRouting, soonestResetPriorities } from "./hubRoutingPriorities.ts";
 
 const NOW = Date.parse("2026-11-14T12:00:00Z");
 const claude = ProviderDriverKind.make("claudeAgent");
@@ -17,6 +17,155 @@ const weekly = (usedPercent: number, resetsAt?: string) => ({
   windowDurationMins: 7 * 24 * 60,
   usedPercent,
   ...(resetsAt ? { resetsAt } : {}),
+});
+
+describe("balancedQuotaRouting", () => {
+  const usedAccount = (id: string, used: number, days: number, successfulRequests = 10) => ({
+    ...account(id, [weekly(used, inDays(days))]),
+    successfulRequests,
+  });
+
+  it("weights remaining allowance by its deadline, with capacity scaling and separate provider pools", () => {
+    const result = balancedQuotaRouting(
+      [
+        usedAccount("soon", 40, 1),
+        usedAccount("later", 40, 3),
+        { ...usedAccount("codex", 40, 1), driver: codex },
+      ],
+      NOW,
+    );
+    const soon = result.routing.get("soon")!;
+    const later = result.routing.get("later")!;
+    expect(soon.priority).toBe(later.priority);
+    expect(soon.weight / later.weight).toBeCloseTo(3, 1);
+    expect(result.routing.get("codex")?.weight).toBe(1000);
+
+    const scaled = balancedQuotaRouting(
+      [usedAccount("small", 40, 1), usedAccount("large", 40, 1)],
+      NOW,
+      undefined,
+      { large: 4 },
+    );
+    expect(scaled.routing.get("large")!.weight / scaled.routing.get("small")!.weight).toBeCloseTo(
+      4,
+    );
+  });
+
+  it("prefers the next overdue account until successful traffic is observed, then resumes weighting", () => {
+    const accounts = [usedAccount("a", 40, 1), usedAccount("b", 40, 3)];
+    const readAt = (now: number) =>
+      accounts.map((a) => ({ ...a, usageLimits: { ...a.usageLimits, checkedAt: iso(now) } }));
+    const initial = balancedQuotaRouting(accounts, NOW);
+    const idle = balancedQuotaRouting(
+      readAt(NOW + 6 * 3_600_000),
+      NOW + 6 * 3_600_000,
+      initial.activity,
+    );
+    expect(idle.routing.get("a")!.priority).toBeGreaterThan(idle.routing.get("b")!.priority);
+    const repeated = balancedQuotaRouting(
+      readAt(NOW + 6 * 3_600_000 + 60_000),
+      NOW + 6 * 3_600_000 + 60_000,
+      idle.activity,
+    );
+    expect(repeated.routing.get("a")!.priority).toBeGreaterThan(
+      repeated.routing.get("b")!.priority,
+    );
+
+    const afterA = balancedQuotaRouting(
+      readAt(NOW + 6 * 3_600_000 + 120_000).map((a) => ({
+        ...a,
+        successfulRequests: a.id === "a" ? 11 : 10,
+      })),
+      NOW + 6 * 3_600_000 + 120_000,
+      repeated.activity,
+    );
+    expect(afterA.routing.get("b")!.priority).toBeGreaterThan(afterA.routing.get("a")!.priority);
+    const afterBoth = balancedQuotaRouting(
+      readAt(NOW + 6 * 3_600_000 + 180_000).map((a) => ({ ...a, successfulRequests: 11 })),
+      NOW + 6 * 3_600_000 + 180_000,
+      afterA.activity,
+    );
+    expect(afterBoth.routing.get("a")!.priority).toBe(afterBoth.routing.get("b")!.priority);
+  });
+
+  it("excludes exhausted, unreadable and stale readings without blocking healthy model-specific traffic", () => {
+    const accounts = [
+      usedAccount("healthy", 40, 1),
+      {
+        ...usedAccount("session-spent", 40, 1),
+        usageLimits: {
+          checkedAt: iso(NOW),
+          windows: [session(100, inDays(0.1)), weekly(40, inDays(1))],
+        },
+      },
+      usedAccount("weekly-spent", 100, 1),
+      {
+        ...usedAccount("unreadable", 40, 1),
+        usageLimits: {
+          checkedAt: iso(NOW),
+          windows: [],
+          unavailable: { reason: "probeFailed" as const },
+        },
+      },
+      {
+        ...usedAccount("stale", 40, 1),
+        usageLimits: { checkedAt: iso(NOW - 3_600_000), windows: [weekly(40, inDays(1))] },
+      },
+      {
+        ...usedAccount("scoped", 40, 1),
+        usageLimits: {
+          checkedAt: iso(NOW),
+          windows: [
+            weekly(40, inDays(1)),
+            { ...weekly(100, inDays(1)), modelIds: ["claude-fable-5-1"] },
+          ],
+        },
+      },
+    ];
+    const { routing } = balancedQuotaRouting(accounts, NOW);
+    for (const id of ["session-spent", "weekly-spent", "unreadable", "stale"]) {
+      expect(routing.get(id)).toEqual({ priority: 0, weight: 0 });
+    }
+    expect(routing.get("healthy")!.weight).toBeGreaterThan(0);
+    expect(routing.get("scoped")!.weight).toBeGreaterThan(0);
+  });
+
+  it("uses a full window for fresh accounts, bounds near-reset urgency, and rejects expired snapshots", () => {
+    const { routing } = balancedQuotaRouting(
+      [
+        account("fresh", [weekly(0)]),
+        account("fresh-after-reset", [weekly(0, iso(NOW - 1))]),
+        account("soon", [weekly(1, iso(NOW + 1))]),
+        account("reset-passed", [weekly(80, iso(NOW - 1))]),
+        account("unknown", []),
+      ],
+      NOW,
+    );
+    expect(routing.get("fresh")!.weight).toBeGreaterThan(0);
+    expect(routing.get("fresh-after-reset")!.weight).toBe(routing.get("fresh")!.weight);
+    expect(routing.get("soon")!.weight).toBeLessThanOrEqual(1000);
+    expect(routing.get("reset-passed")!.weight).toBe(0);
+    expect(routing.get("unknown")!.weight).toBe(0);
+  });
+
+  it("does not confuse quota polls, counter resets, or a replacement login with successful traffic", () => {
+    const a = usedAccount("a", 40, 1);
+    const first = balancedQuotaRouting([a], NOW);
+    const reset = balancedQuotaRouting(
+      [{ ...a, successfulRequests: 0 }],
+      NOW + 1000,
+      first.activity,
+    );
+    expect(reset.activity.get("a")!.lastUsedAt).toBe(NOW);
+    const replaced = balancedQuotaRouting(
+      [{ ...a, email: "replacement@example.com" }],
+      NOW + 2000,
+      reset.activity,
+    );
+    expect(replaced.activity.get("a")!.lastUsedAt).toBe(NOW + 2000);
+    const removed = balancedQuotaRouting([], NOW + 3000, replaced.activity);
+    expect(removed.activity.size).toBe(0);
+  });
 });
 const session = (usedPercent: number, resetsAt: string) => ({
   id: "five_hour",
