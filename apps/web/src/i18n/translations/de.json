@@ -23173,5 +23173,12 @@
   "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
   "07a48012e50124c6": "Kontoanmeldung",
   "52c2449d46a630b4": "Anmeldung erforderlich",
-  "6a33b3b66c6e7b3a": "Neu starten"
+  "6a33b3b66c6e7b3a": "Neu starten",
+  "6da95dec3e7a4e8c": "Gewichtung",
+  "26e5768a893eab4d": "Eine Gewichtung von null schließt ein Konto aus. Höhere Prioritäten werden zuerst ausgewählt; Gewichtungen verteilen den Datenverkehr innerhalb derselben Priorität. Manuelle Vorgaben bleiben bestehen, bis Sie Automatisch wählen.",
+  "b6ec913ffe8f7e3c": "Keine Nutzungszurücksetzungen verfügbar.",
+  "5f35cdb6701a255d": "Automatisch",
+  "db89367b182189de": "Priorität",
+  "6a8d0d99377dfca8": "Manuelle Vorgabe",
+  "df7dcaa19d7c0834": "Hub-Kontosteuerung"
 }

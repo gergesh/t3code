@@ -3,6 +3,7 @@ import {
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectHubAccountsNeedingSignIn,
+  collectHubAccountControls,
   collectLimitPools,
   displayLimitWindows,
   type LimitAccount,
@@ -28,6 +29,7 @@ import {
   useState,
 } from "react";
 
+import { HubAccountControls } from "./HubAccountControls";
 import { ensureLocalApi } from "../../localApi";
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -787,6 +789,9 @@ export function UsageLimitsPooled({
             <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
           </Button>
         </section>
+      ))}
+      {collectHubAccountControls(presentations).map((target) => (
+        <HubAccountControls key={target.key} target={target} now={now} />
       ))}
       <LimitNotices notices={notices} />
       {needsSignIn.map((account) => (

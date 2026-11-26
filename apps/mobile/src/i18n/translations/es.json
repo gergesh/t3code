@@ -13936,5 +13936,13 @@
   "5ef6a0a3f2f7a150": "Iniciando sesión…",
   "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue.",
   "52c2449d46a630b4": "Requiere iniciar sesión",
-  "056ee3ee0976fb66": "URL de retorno"
+  "056ee3ee0976fb66": "URL de retorno",
+  "26e5768a893eab4d": "Un peso de cero excluye una cuenta. Las prioridades más altas se seleccionan primero; los pesos reparten el tráfico dentro de la misma prioridad. Los ajustes manuales se mantienen hasta que elijas Automático.",
+  "db89367b182189de": "Prioridad",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "b6ec913ffe8f7e3c": "No hay restablecimientos de uso disponibles.",
+  "6da95dec3e7a4e8c": "Peso",
+  "8cfaa098250ffd84": "Prioridad",
+  "5f35cdb6701a255d": "Automático",
+  "7d9dd949431a2743": "Peso"
 }

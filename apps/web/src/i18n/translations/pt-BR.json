@@ -23114,5 +23114,12 @@
   "b7b4a206ac8f757f": "Entre com a mesma conta.",
   "fc0bf9d84cf12e29": "URL de retorno",
   "024323cfdab88acc": "Atualize o hub para reautenticar contas aqui.",
-  "36cd63919d85bb60": "Verificar login"
+  "36cd63919d85bb60": "Verificar login",
+  "df7dcaa19d7c0834": "Controles de contas do hub",
+  "5f35cdb6701a255d": "Automático",
+  "db89367b182189de": "Prioridade",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "6da95dec3e7a4e8c": "Peso",
+  "b6ec913ffe8f7e3c": "Nenhuma redefinição de uso disponível.",
+  "26e5768a893eab4d": "Um peso zero exclui uma conta. As prioridades mais altas são selecionadas primeiro; os pesos distribuem o tráfego dentro da mesma prioridade. Os ajustes manuais permanecem até você escolher Automático."
 }

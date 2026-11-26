@@ -1,6 +1,7 @@
 import { EnvironmentId, ProviderDriverKind, UsageLimitSourceId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
 
@@ -87,4 +88,80 @@ it("lets a remote hub account retry a failed sign-in and submit its callback", a
       callbackUrl,
     },
   });
+});
+
+it("edits hub weights, restores automatic routing, and confirms reset redemption", async () => {
+  using _scope = vi.spyOn(session, "useEnvironmentScope").mockReturnValue(true);
+  using _readScope = vi.spyOn(session, "readEnvironmentScope").mockReturnValue(true);
+  mocks.execute.mockReset().mockResolvedValue({ _tag: "Success", value: { outcome: "reset" } });
+  const environmentId = EnvironmentId.make("remote");
+  const sourceId = UsageLimitSourceId.make("hub");
+  const presentations = new Map([
+    [
+      environmentId,
+      {
+        entry: { target: { label: "Remote" } },
+        serverConfig: {
+          providers: [],
+          usageLimitSources: [
+            {
+              id: sourceId,
+              kind: "cliproxy" as const,
+              label: "Hub",
+              checkedAt,
+              accounts: [
+                {
+                  id: "account.json",
+                  email: "synthetic@example.com",
+                  driver: ProviderDriverKind.make("claudeAgent"),
+                  routing: { weight: 1000, priority: 1, manual: true },
+                  usageLimits: {
+                    checkedAt,
+                    windows: [],
+                    resetCredits: {
+                      availableCount: 1,
+                      nextCreditId: "weekly_grant",
+                      options: [
+                        {
+                          creditId: "weekly_grant",
+                          label: "Weekly reset",
+                          description: "Refills your weekly limit.",
+                          availableCount: 1,
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  ]);
+  await using screen = await render(
+    <UsageLimitsPooled presentations={presentations} now={Date.parse(checkedAt)} />,
+  );
+  await screen.getByLabelText("Weight", { exact: true }).fill("0");
+  await screen.getByRole("button", { name: "Save", exact: true }).click();
+  expect(mocks.execute).toHaveBeenLastCalledWith({
+    environmentId,
+    input: { sourceId, accountId: "account.json", routing: { weight: 0, priority: 1 } },
+  });
+  await screen.getByRole("button", { name: "Automatic", exact: true }).click();
+  expect(mocks.execute).toHaveBeenLastCalledWith({
+    environmentId,
+    input: { sourceId, accountId: "account.json", routing: null },
+  });
+  await screen.getByRole("button", { name: "Use", exact: true }).click();
+  await expect.element(page.getByRole("alertdialog")).toBeVisible();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Use credit", exact: true })
+    .click();
+  expect(mocks.execute).toHaveBeenLastCalledWith({
+    environmentId,
+    input: { sourceId, accountId: "account.json", creditId: "weekly_grant" },
+  });
+  await expect.element(screen.getByText("Reset applied. Your windows have cleared.")).toBeVisible();
 });

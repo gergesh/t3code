@@ -22947,5 +22947,12 @@
   "36cd63919d85bb60": "Kontrollera inloggning",
   "6a33b3b66c6e7b3a": "Börja om",
   "52c2449d46a630b4": "Inloggning krävs",
-  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här."
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "6da95dec3e7a4e8c": "Vikt",
+  "5f35cdb6701a255d": "Automatiskt",
+  "db89367b182189de": "Prioritet",
+  "6a8d0d99377dfca8": "Manuell inställning",
+  "b6ec913ffe8f7e3c": "Inga användningsåterställningar tillgängliga.",
+  "df7dcaa19d7c0834": "Kontroller för hubbkonton",
+  "26e5768a893eab4d": "Vikten noll utesluter ett konto. Högre prioriteter väljs först; vikter fördelar trafiken inom samma prioritet. Manuella inställningar gäller tills du väljer Automatiskt."
 }

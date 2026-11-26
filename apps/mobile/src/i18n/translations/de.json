@@ -13974,5 +13974,13 @@
   "056ee3ee0976fb66": "Callback-URL",
   "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
   "5ef6a0a3f2f7a150": "Anmeldung läuft…",
-  "aed866de1713c801": "Anmeldung prüfen"
+  "aed866de1713c801": "Anmeldung prüfen",
+  "5f35cdb6701a255d": "Automatisch",
+  "b6ec913ffe8f7e3c": "Keine Nutzungszurücksetzungen verfügbar.",
+  "6da95dec3e7a4e8c": "Gewichtung",
+  "26e5768a893eab4d": "Eine Gewichtung von null schließt ein Konto aus. Höhere Prioritäten werden zuerst ausgewählt; Gewichtungen verteilen den Datenverkehr innerhalb derselben Priorität. Manuelle Vorgaben bleiben bestehen, bis Sie Automatisch wählen.",
+  "6a8d0d99377dfca8": "Manuelle Vorgabe",
+  "db89367b182189de": "Priorität",
+  "8cfaa098250ffd84": "Priorität",
+  "7d9dd949431a2743": "Gewichtung"
 }

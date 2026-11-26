@@ -24739,5 +24739,12 @@
   "024323cfdab88acc": "Zaktualizuj hub, aby ponownie logować tu konta.",
   "07a48012e50124c6": "Logowanie do konta",
   "b7b4a206ac8f757f": "Zaloguj się na to samo konto.",
-  "36cd63919d85bb60": "Sprawdź logowanie"
+  "36cd63919d85bb60": "Sprawdź logowanie",
+  "5f35cdb6701a255d": "Automatycznie",
+  "6a8d0d99377dfca8": "Ręczne ustawienie",
+  "6da95dec3e7a4e8c": "Waga",
+  "26e5768a893eab4d": "Zerowa waga wyklucza konto. Wyższe priorytety są wybierane jako pierwsze; wagi dzielą ruch w obrębie tego samego priorytetu. Ręczne ustawienia pozostają, dopóki nie wybierzesz opcji Automatycznie.",
+  "df7dcaa19d7c0834": "Ustawienia konta huba",
+  "b6ec913ffe8f7e3c": "Brak dostępnych resetów użycia.",
+  "db89367b182189de": "Priorytet"
 }
