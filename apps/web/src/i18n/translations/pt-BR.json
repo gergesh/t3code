@@ -22879,7 +22879,7 @@
   "4ed27bf946e504db": "Configurar",
   "c89526a757823139": "Este servidor não pode instalá-lo para você. Instale-o aqui em um terminal.",
   "245104e37f2b1ee4": "Entre aqui por um terminal. Esta página é atualizada quando você terminar.",
-  "6a33b3b66c6e7b3a": "Começar de novo",
+  "6a33b3b66c6e7b3a": "Recomeçar",
   "9f273d9038db2df4": "Abrir novamente",
   "5925b078f4b29d31": "Primeira vez? Ative o login por código de dispositivo nas configurações de segurança do ChatGPT.",
   "be77eeb30301c795": "Copiar código",
@@ -38634,5 +38634,13 @@
   ],
   "0acef98d1f246dca": "Sobre gastar primeiro a conta que reinicia antes",
   "16bb8efde2937d3f": "Define as prioridades das contas do hub para que a conta cuja cota semanal reinicia antes receba toda nova conversa até se esgotar.",
-  "b6451b5e92dd24eb": "Gastar primeiro a conta que reinicia antes"
+  "b6451b5e92dd24eb": "Gastar primeiro a conta que reinicia antes",
+  "07a48012e50124c6": "Login da conta",
+  "5ef6a0a3f2f7a150": "Entrando…",
+  "52c2449d46a630b4": "Login necessário",
+  "c5ed6149cabb5b38": "Cole a URL final de retorno, mesmo que a página não carregue.",
+  "b7b4a206ac8f757f": "Entre com a mesma conta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "024323cfdab88acc": "Atualize o hub para reautenticar contas aqui.",
+  "36cd63919d85bb60": "Verificar login"
 }

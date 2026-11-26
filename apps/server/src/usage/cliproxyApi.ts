@@ -43,6 +43,7 @@ const AuthFile = Schema.Struct({
   email: Schema.optional(Schema.String),
   disabled: Schema.optional(Schema.Boolean),
   priority: Schema.optional(Schema.Number),
+  requires_sign_in: Schema.optional(Schema.Boolean),
   id_token: Schema.optional(
     Schema.Struct({
       chatgpt_account_id: Schema.optional(Schema.String),
@@ -119,6 +120,21 @@ const CreditList = Schema.Struct({
 });
 
 const decodeAuthFiles = Schema.decodeUnknownEffect(AuthFiles);
+const decodeAuthStart = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    url: Schema.String,
+    state: Schema.String,
+    target_auth_id: Schema.String,
+    flow: Schema.optional(Schema.String),
+    user_code: Schema.optional(Schema.String),
+  }),
+);
+const decodeAuthStatus = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    status: Schema.Literals(["ok", "wait", "error"]),
+    auth_id: Schema.optional(Schema.String),
+  }),
+);
 const decodeAuthFileModels = Schema.decodeUnknownEffect(AuthFileModels);
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const decodeApiResponse = Schema.decodeUnknownEffect(ApiResponse);
@@ -258,7 +274,7 @@ const creditRedeemRequestId = Effect.fn("CliproxyApi.creditRedeemRequestId")(fun
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 });
 
-type AuthFile = typeof AuthFile.Type;
+type AuthFile = typeof AuthFile.Type & { readonly supportsReauthentication?: boolean };
 /** Sends one upstream request with the account's token, as GET or as a JSON POST of `data`. */
 type HubCall = (
   url: string,
@@ -438,23 +454,26 @@ export const makeCliproxyApi = Effect.gen(function* () {
     hub: CliproxyHub,
     path: string,
     body?: unknown,
-    method: "POST" | "PATCH" = "POST",
+    method: "POST" | "PATCH" | "DELETE" = "POST",
+    version: "v0" | "v8" = "v0",
   ) {
     const url = yield* Effect.try({
       try: () => {
         const base = new URL(hub.url);
         // Users often paste the hub's web panel URL, which ends in management.html.
         base.pathname = base.pathname.replace(/(\/management\.html)?\/?$/i, "/");
-        return new URL(`v0/management/${path}`, base).toString();
+        return new URL(`${version}/management/${path}`, base).toString();
       },
       catch: () => new UsageLimitSourceError({ detail: "The hub URL is not valid." }),
     });
     const request = (
-      body === undefined
-        ? HttpClientRequest.get(url)
-        : method === "PATCH"
-          ? HttpClientRequest.patch(url)
-          : HttpClientRequest.post(url)
+      method === "DELETE"
+        ? HttpClientRequest.delete(url)
+        : body === undefined
+          ? HttpClientRequest.get(url)
+          : method === "PATCH"
+            ? HttpClientRequest.patch(url)
+            : HttpClientRequest.post(url)
     ).pipe(HttpClientRequest.setHeader("Authorization", `Bearer ${hub.managementKey}`));
     const response = yield* client
       .execute(body === undefined ? request : request.pipe(HttpClientRequest.bodyJsonUnsafe(body)))
@@ -464,15 +483,34 @@ export const makeCliproxyApi = Effect.gen(function* () {
         Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
         Effect.timeout("15 seconds"),
         Effect.mapError(
-          (error) => new UsageLimitSourceError({ detail: describeManagementFailure(error) }),
+          (error) =>
+            new UsageLimitSourceError({
+              detail: describeManagementFailure(error),
+              ...(HttpClientError.isHttpClientError(error) &&
+              error.reason._tag === "StatusCodeError"
+                ? { httpStatus: error.reason.response.status }
+                : {}),
+            }),
         ),
       );
     return response;
   });
 
   const authFiles = Effect.fn("CliproxyApi.authFiles")(function* (hub: CliproxyHub) {
-    const response = yield* management(hub, "auth-files");
-    return (yield* decodeAuthFiles(response)).files;
+    const modern = yield* management(hub, "credentials", undefined, "POST", "v8").pipe(
+      Effect.map((response) => ({ response, supportsReauthentication: true })),
+      Effect.catchIf(
+        (error) => error.httpStatus === 404,
+        () =>
+          management(hub, "auth-files").pipe(
+            Effect.map((response) => ({ response, supportsReauthentication: false })),
+          ),
+      ),
+    );
+    return (yield* decodeAuthFiles(modern.response)).files.map((file) => ({
+      ...file,
+      supportsReauthentication: modern.supportsReauthentication,
+    }));
   });
 
   // Older hubs lack this endpoint; the account then counts for every model of its driver.
@@ -519,6 +557,18 @@ export const makeCliproxyApi = Effect.gen(function* () {
   ) {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     const call: HubCall = (url, data) => apiCall(hub, account, provider.header(account), url, data);
+    if (account.requires_sign_in) {
+      return {
+        id: account.id,
+        driver: provider.driver,
+        ...listedIdentity(account),
+        auth: {
+          status: "needsSignIn" as const,
+          canReauthenticate: account.supportsReauthentication === true,
+        },
+        usageLimits: makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed" }),
+      };
+    }
     const reading = yield* provider.read({ account, call, checkedAt }).pipe(
       Effect.catch((error) =>
         Effect.succeed({
@@ -676,5 +726,107 @@ export const makeCliproxyApi = Effect.gen(function* () {
     );
   });
 
-  return { readAccounts, consume, setPriorities };
+  const startReauthentication = Effect.fn("CliproxyApi.startReauthentication")(
+    function* (hub: CliproxyHub, accountId: string) {
+      const account = (yield* authFiles(hub)).find((file) => file.id === accountId);
+      if (!account || account.disabled || !HUB_PROVIDERS.has(account.provider))
+        return yield* new UsageLimitSourceError({
+          detail: "The hub account is missing or disabled.",
+        });
+      if (!account.supportsReauthentication)
+        return yield* new UsageLimitSourceError({
+          detail: "Update the hub to reauthenticate accounts here.",
+        });
+      const response = yield* decodeAuthStart(
+        yield* management(
+          hub,
+          "oauth/auth-url",
+          { name: account.id, is_webui: false },
+          "POST",
+          "v8",
+        ),
+      );
+      const url = URL.parse(response.url);
+      if (
+        response.target_auth_id !== account.id ||
+        !url ||
+        url.protocol !== "https:" ||
+        url.username ||
+        url.password ||
+        response.state.length === 0
+      )
+        return yield* new UsageLimitSourceError({
+          detail: "The hub returned an invalid sign-in response.",
+        });
+      return {
+        requestId: response.state,
+        authorizationUrl: response.url,
+        provider: account.provider,
+        ...(response.user_code ? { userCode: response.user_code } : {}),
+        needsCallback: response.flow !== "device",
+      };
+    },
+    Effect.mapError((error) =>
+      isUsageLimitSourceError(error)
+        ? error
+        : new UsageLimitSourceError({ detail: "The hub could not start sign-in." }),
+    ),
+  );
+
+  const completeReauthentication = Effect.fn("CliproxyApi.completeReauthentication")(function* (
+    hub: CliproxyHub,
+    provider: string,
+    callbackUrl: string,
+  ) {
+    yield* management(hub, "oauth/callback", { provider, redirect_url: callbackUrl }, "POST", "v8");
+  });
+  const checkReauthentication = Effect.fn("CliproxyApi.checkReauthentication")(
+    function* (hub: CliproxyHub, requestId: string, accountId: string) {
+      const response = yield* decodeAuthStatus(
+        yield* management(
+          hub,
+          `oauth/status?state=${encodeURIComponent(requestId)}`,
+          undefined,
+          "POST",
+          "v8",
+        ),
+      );
+      if (response.status === "error")
+        return yield* new UsageLimitSourceError({
+          detail: "Sign-in failed or expired. Start again and choose the same account.",
+        });
+      if (response.status === "ok" && response.auth_id !== accountId)
+        return yield* new UsageLimitSourceError({
+          detail: "The hub did not confirm sign-in to the selected account.",
+        });
+      return response.status === "ok" ? ("success" as const) : ("waiting" as const);
+    },
+    Effect.mapError((error) =>
+      isUsageLimitSourceError(error)
+        ? error
+        : new UsageLimitSourceError({ detail: "The hub could not check sign-in." }),
+    ),
+  );
+
+  const cancelReauthentication = Effect.fn("CliproxyApi.cancelReauthentication")(function* (
+    hub: CliproxyHub,
+    requestId: string,
+  ) {
+    yield* management(
+      hub,
+      `oauth/session?state=${encodeURIComponent(requestId)}`,
+      undefined,
+      "DELETE",
+      "v8",
+    );
+  });
+  return {
+    readAccounts,
+    consume,
+    setPriorities,
+    startReauthentication,
+    completeReauthentication,
+    checkReauthentication,
+    cancelReauthentication,
+  };
 });

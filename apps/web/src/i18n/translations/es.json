@@ -22915,7 +22915,7 @@
   "4ed27bf946e504db": "Configurar",
   "c89526a757823139": "Este servidor no puede instalarlo por ti. Instálalo aquí en una terminal.",
   "245104e37f2b1ee4": "Inicia sesión aquí desde una terminal. Esta página se actualiza cuando termines.",
-  "6a33b3b66c6e7b3a": "Empezar de nuevo",
+  "6a33b3b66c6e7b3a": "Volver a empezar",
   "9f273d9038db2df4": "Abrir de nuevo",
   "5925b078f4b29d31": "¿Primera vez? Activa el inicio de sesión con código de dispositivo en los ajustes de seguridad de ChatGPT.",
   "be77eeb30301c795": "Copiar código",
@@ -38691,5 +38691,13 @@
   ],
   "0acef98d1f246dca": "Acerca de gastar primero la cuenta que se restablece antes",
   "16bb8efde2937d3f": "Establece las prioridades de las cuentas del hub para que la cuenta cuya cuota semanal se restablece antes reciba cada conversación nueva hasta agotarse.",
-  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes"
+  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes",
+  "52c2449d46a630b4": "Requiere iniciar sesión",
+  "5ef6a0a3f2f7a150": "Iniciando sesión…",
+  "36cd63919d85bb60": "Comprobar inicio de sesión",
+  "b7b4a206ac8f757f": "Inicia sesión con la misma cuenta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "07a48012e50124c6": "Inicio de sesión de la cuenta",
+  "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue."
 }

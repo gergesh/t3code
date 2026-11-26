@@ -38473,5 +38473,13 @@
   ],
   "0acef98d1f246dca": "À propos de l'utilisation prioritaire du compte réinitialisé le plus tôt",
   "16bb8efde2937d3f": "Définit les priorités des comptes du hub pour que le compte dont le quota hebdomadaire se réinitialise le plus tôt reçoive chaque nouvelle conversation jusqu'à épuisement.",
-  "b6451b5e92dd24eb": "Utiliser d'abord le compte réinitialisé le plus tôt"
+  "b6451b5e92dd24eb": "Utiliser d'abord le compte réinitialisé le plus tôt",
+  "024323cfdab88acc": "Mettez à jour le hub pour réauthentifier les comptes ici.",
+  "fc0bf9d84cf12e29": "URL de retour",
+  "52c2449d46a630b4": "Connexion requise",
+  "c5ed6149cabb5b38": "Collez l’URL de retour finale, même si la page ne se charge pas.",
+  "b7b4a206ac8f757f": "Connectez-vous avec le même compte.",
+  "07a48012e50124c6": "Connexion au compte",
+  "36cd63919d85bb60": "Vérifier la connexion",
+  "5ef6a0a3f2f7a150": "Connexion en cours…"
 }
