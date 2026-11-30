@@ -1879,7 +1879,11 @@
   "a1fcc064a5cece14": "Copiar hilo",
   "2eb493c9e7a5fe9a": "Vincular una pull request al hilo",
   "abbbacfec60327d7": "Mostrar elementos vinculados",
+  "bb60ae295c8b6b30": "Mostrar multimedia y enlaces",
   "67f5b13c3c7bcd40": "Compartir con un invitado",
+  "b85dde0a51358b48": "Sin rol",
+  "ffcac72a41e8b196": "Cambiar el rol del hilo...",
+  "3a8ffc4722287317": "Roles",
   "82da5b8b340217ac": "Reiniciar sesión del agente",
   "963d099509eabcd6": "La sesión del agente se reiniciará",
   "71ed7c0da0b93c77": "Tu próximo mensaje reinicia el agente. Esta conversación se conserva.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull request",
   "ad3929f0103925d7": "Elementos vinculados",
+  "11e2e47843898e17": "Multimedia y enlaces",
   "ac0de2a59d9c8860": "Dispositivo",
   "1354df9fb7278843": "Mira un simulador de iOS o un emulador de Android.",
   "fdcd9643e2e63b15": "Haz una pregunta aparte mientras este hilo sigue trabajando.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "No se pudo reactivar el hilo",
   "e26ae432b56a2577": "No se pudo fijar el hilo",
   "b08fe4c9d5c1ef5f": "No se pudo desfijar el hilo",
-  "ce12d88ccfbf1221": "No se pudieron reordenar los hilos activos",
   "bfbb62b05e014f62": "No se pudieron reordenar los hilos fijados",
   "195a5029df504a1e": "No se pudo posponer el hilo",
   "8af746628aa06e30": "Resolver ({count})",
@@ -2982,7 +2986,6 @@
   "1343cf9e3a6caa44": "El servidor de este entorno aún no permite desactivar la resolución automática por hilo. Actualiza el servidor para usarlo.",
   "e0b0a010ccc46ebb": "El servidor de este entorno aún no permite fijar hilos. Actualiza el servidor para usar Fijar.",
   "896ef1088c142813": "El servidor de este entorno aún no permite reordenar los hilos fijados. Actualiza el servidor para reordenarlos.",
-  "5ffdda97a244ad41": "Actualiza el servidor de este entorno para reordenar los hilos activos.",
   "3de7871831b4938e": "¿Desfijar el hilo \"este hilo\"?",
   "08f5b642746eebbe": "¿Desfijar el hilo \"{title}\"?",
   "bc574b901d06687c": "Esto sacará el hilo de tu sección de fijados.",
@@ -3240,7 +3243,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "en el ordenador que abrió esta página"]
+      "c": [
+        " ",
+        "en el ordenador que abrió esta página"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3258,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quien lo ejecute obtiene este acceso"]
+      "c": [
+        " ",
+        "· quien lo ejecute obtiene este acceso"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Aprueba solo un inicio de sesión que acabes de iniciar.",
@@ -3593,12 +3602,14 @@
   "35e0b8f7418b4a86": "Clic para poner en cola, {modifier}-clic para redirigir",
   "eed080cf5eb25bfd": "Resumir {tokens} tokens del historial y enviar",
   "e4116d7f64a6f593": "Compactar {tokens} tokens del historial antes de enviar",
-  "d6143c122719b099": "Conservar",
   "7335dc479a68818e": "Compactar",
   "b2411ad43ce3b143": "El próximo envío conserva los {tokens} tokens.",
   "ab6720311ff3140d": "El próximo envío compacta primero {tokens} tokens.",
   "1486a422ba77a084": "Clic para compactar primero",
   "b971f881c5dc4fca": "Clic para conservar todo el historial",
+  "6385c2e422a55d4d": "Rol: ninguno. Elige un rol de .agents/roles para este hilo.",
+  "d584599a2f915b2f": "Rol: @{role}",
+  "7a614de3775b0581": "Rol",
   "89426e9b039148d7": "Falló la entrada de voz",
   "2220a0fbb5b6fa47": "Descargando el modelo {percent} %",
   "5c05b24be2880672": "Grabando",
@@ -11636,6 +11647,9 @@
   ],
   "39f64d971ba424b5": "No hay fuentes de uso configuradas.",
   "dbd877abdc2c7c81": "Fuente de cuotas HTTP",
+  "0acef98d1f246dca": "Acerca de gastar primero la cuenta que se restablece antes",
+  "16bb8efde2937d3f": "Establece las prioridades de las cuentas del hub para que la cuenta cuya cuota semanal se restablece antes reciba cada conversación nueva hasta agotarse.",
+  "b6451b5e92dd24eb": "Gastar primero la cuenta que se restablece antes",
   "4cf6a373a7535324": "{name} · Deshabilitado",
   "c792e744936dbe1b": "Añadir fuente HTTP",
   "4032a03ee5301037": "La conexión guardada y sus credenciales se eliminan de este entorno.",
@@ -13275,5 +13289,21 @@
   "38785e57e9d383b9": "Añadir proyecto y mover",
   "47d674b1232b75b5": "{count, plural, =1 {Se buscaron pull requests} other {Se buscaron pull requests {count} veces}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Se intentó buscar pull requests} other {Se intentó buscar pull requests {count} veces}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Se buscaron pull requests} failed {No se pudieron buscar pull requests} declined {Se rechazó la búsqueda de pull requests} stopped {Se detuvo la búsqueda de pull requests} other {Buscando pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Se buscaron pull requests} failed {No se pudieron buscar pull requests} declined {Se rechazó la búsqueda de pull requests} stopped {Se detuvo la búsqueda de pull requests} other {Buscando pull requests}}",
+  "6a33b3b66c6e7b3a": "Volver a empezar",
+  "52c2449d46a630b4": "Requiere iniciar sesión",
+  "5ef6a0a3f2f7a150": "Iniciando sesión…",
+  "36cd63919d85bb60": "Comprobar inicio de sesión",
+  "b7b4a206ac8f757f": "Inicia sesión con la misma cuenta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "07a48012e50124c6": "Inicio de sesión de la cuenta",
+  "024323cfdab88acc": "Actualiza el hub para volver a autenticar las cuentas aquí.",
+  "c5ed6149cabb5b38": "Pega la URL final de retorno, aunque la página no cargue.",
+  "5f35cdb6701a255d": "Automático",
+  "6da95dec3e7a4e8c": "Peso",
+  "df7dcaa19d7c0834": "Controles de cuentas del hub",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "b6ec913ffe8f7e3c": "No hay restablecimientos de uso disponibles.",
+  "db89367b182189de": "Prioridad",
+  "26e5768a893eab4d": "Un peso de cero excluye una cuenta. Las prioridades más altas se seleccionan primero; los pesos reparten el tráfico dentro de la misma prioridad. Los ajustes manuales se mantienen hasta que elijas Automático."
 }

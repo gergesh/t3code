@@ -46,6 +46,7 @@ import {
 } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import {
+  ORCHESTRATION_V2_WORKSPACE_MISSING_FAILURE_CODE,
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type EnvironmentId,
   type RunId,
@@ -60,6 +61,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { workspacePreparationRetryRunIds } from "@t3tools/client-runtime/state/turn-item-presentation";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { useProject } from "../../state/entities";
+import { useVcsActionSupport, vcsEnvironment } from "../../state/vcs";
 import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { useMarkdownCodeHighlight } from "./markdownCodeHighlightState";
 import { highlightCommand, type HighlightedLines, withTokenStarts } from "../../lib/highlights";
@@ -794,6 +797,15 @@ function WorkspacePreparationRetryButton(props: {
   readonly runId: RunId;
   readonly inline?: boolean;
 }) {
+  const thread = useThreadShell(scopeThreadRef(props.environmentId, props.threadId));
+  const project = useProject(
+    thread ? { environmentId: props.environmentId, projectId: thread.projectId } : null,
+  );
+  const vcsSupport = useVcsActionSupport(props.environmentId, project?.workspaceRoot ?? null);
+  const workspaceVcsSupport = useVcsActionSupport(
+    props.environmentId,
+    thread?.worktreePath ?? null,
+  );
   const retryable = useAtomValue(
     environmentThreadDetails.threadAtom(scopeThreadRef(props.environmentId, props.threadId)),
     (thread) => {
@@ -813,11 +825,12 @@ function WorkspacePreparationRetryButton(props: {
   return (
     <View className={props.inline ? "shrink-0" : "ml-7 mt-2"}>
       <Button
-        label={gt("Retry")}
+        label={vcsSupport.unsupportedReason ?? workspaceVcsSupport.unsupportedReason ?? gt("Retry")}
         tone="secondary"
         accessibilityLabel={gt("Retry workspace preparation")}
-        disabled={busy}
+        disabled={busy || !vcsSupport.supported || !workspaceVcsSupport.supported}
         onPress={() => {
+          if (!vcsSupport.canUseVcsActions() || !workspaceVcsSupport.canUseVcsActions()) return;
           setBusy(true);
           void Haptics.selectionAsync();
           void retry({
@@ -826,6 +839,40 @@ function WorkspacePreparationRetryButton(props: {
           }).finally(() => setBusy(false));
         }}
         icon="arrow.clockwise"
+      />
+    </View>
+  );
+}
+
+function ContinueInProjectCheckoutButton(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}) {
+  const worktreePath =
+    useThreadShell(scopeThreadRef(props.environmentId, props.threadId))?.worktreePath ?? null;
+  const allowed = useAtomValue(
+    vcsEnvironment.continueInProjectCheckout.permissionAtom(props.environmentId),
+  );
+  const move = useAtomCommand(
+    vcsEnvironment.continueInProjectCheckout,
+    "continue in project checkout",
+  );
+  const [busy, setBusy] = useState(false);
+  if (worktreePath === null || !allowed) return null;
+  return (
+    <View className="ml-7 mt-2">
+      <Button
+        label="Continue in project checkout"
+        tone="secondary"
+        disabled={busy}
+        onPress={() => {
+          setBusy(true);
+          void Haptics.selectionAsync();
+          void move({
+            environmentId: props.environmentId,
+            input: { threadId: props.threadId, worktreePath },
+          }).finally(() => setBusy(false));
+        }}
       />
     </View>
   );
@@ -1078,6 +1125,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               environmentId={props.environmentId}
               threadId={failureItem.threadId}
               runId={failureItem.runId}
+            />
+          ) : null}
+          {failureItem.failure.code === ORCHESTRATION_V2_WORKSPACE_MISSING_FAILURE_CODE ? (
+            <ContinueInProjectCheckoutButton
+              environmentId={props.environmentId}
+              threadId={failureItem.threadId}
             />
           ) : null}
         </View>

@@ -1879,7 +1879,11 @@
   "a1fcc064a5cece14": "Kopiera tråd",
   "2eb493c9e7a5fe9a": "Länka pull request till tråd",
   "abbbacfec60327d7": "Visa länkade objekt",
+  "bb60ae295c8b6b30": "Visa media och länkar",
   "67f5b13c3c7bcd40": "Dela med gäst",
+  "b85dde0a51358b48": "Ingen roll",
+  "ffcac72a41e8b196": "Ändra trådens roll...",
+  "3a8ffc4722287317": "Roller",
   "82da5b8b340217ac": "Starta om agentsessionen",
   "963d099509eabcd6": "Agentsessionen startas om",
   "71ed7c0da0b93c77": "Ditt nästa meddelande startar om agenten. Den här konversationen behålls.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull request",
   "ad3929f0103925d7": "Länkade objekt",
+  "11e2e47843898e17": "Media och länkar",
   "ac0de2a59d9c8860": "Enhet",
   "1354df9fb7278843": "Titta på en iOS-simulator eller Android-emulator.",
   "fdcd9643e2e63b15": "Ställ en sidofråga medan tråden fortsätter arbeta.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "Det gick inte att väcka tråden",
   "e26ae432b56a2577": "Det gick inte att fästa tråden",
   "b08fe4c9d5c1ef5f": "Det gick inte att lossa tråden",
-  "ce12d88ccfbf1221": "Det gick inte att ändra ordningen på aktiva trådar",
   "bfbb62b05e014f62": "Det gick inte att ändra ordningen på fästa trådar",
   "195a5029df504a1e": "Det gick inte att snooza tråden",
   "8af746628aa06e30": "Markera som klar ({count})",
@@ -2982,7 +2986,6 @@
   "1343cf9e3a6caa44": "Den här miljöns server stöder inte att stänga av automatisk markering som klar per tråd än. Uppdatera servern för att använda det.",
   "e0b0a010ccc46ebb": "Den här miljöns server stöder inte fästning än. Uppdatera servern för att använda Fäst.",
   "896ef1088c142813": "Den här miljöns server stöder inte att ändra ordning på fästa trådar än. Uppdatera servern för att ändra ordningen.",
-  "5ffdda97a244ad41": "Uppdatera den här miljöns server för att ändra ordning på aktiva trådar.",
   "3de7871831b4938e": "Lossa tråden ”den här tråden”?",
   "08f5b642746eebbe": "Lossa tråden ”{title}”?",
   "bc574b901d06687c": "Det här flyttar tråden från dina fästa trådar.",
@@ -3240,7 +3243,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "på datorn som öppnade den här sidan"]
+      "c": [
+        " ",
+        "på datorn som öppnade den här sidan"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3258,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· den som kör den får den här åtkomsten"]
+      "c": [
+        " ",
+        "· den som kör den får den här åtkomsten"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
@@ -3593,12 +3602,14 @@
   "35e0b8f7418b4a86": "Klicka för att köa, {modifier}-klicka för att styra om",
   "eed080cf5eb25bfd": "Sammanfatta {tokens} token historik och skicka sedan",
   "e4116d7f64a6f593": "Komprimera {tokens} token historik innan du skickar",
-  "d6143c122719b099": "Behåll",
   "7335dc479a68818e": "Komprimera",
   "b2411ad43ce3b143": "Nästa sändning behåller alla {tokens} token.",
   "ab6720311ff3140d": "Nästa sändning komprimerar {tokens} token först.",
   "1486a422ba77a084": "Klicka för att komprimera först",
   "b971f881c5dc4fca": "Klicka för att behålla hela historiken",
+  "6385c2e422a55d4d": "Roll: ingen. Välj en roll från .agents/roles för den här tråden.",
+  "d584599a2f915b2f": "Roll: @{role}",
+  "7a614de3775b0581": "Roll",
   "89426e9b039148d7": "Röstinmatningen misslyckades",
   "2220a0fbb5b6fa47": "Laddar ned modell {percent} %",
   "5c05b24be2880672": "Spelar in",
@@ -11649,6 +11660,9 @@
   ],
   "39f64d971ba424b5": "Inga användningskällor har konfigurerats.",
   "dbd877abdc2c7c81": "HTTP-källa för kvoter",
+  "0acef98d1f246dca": "Om att använda kontot som återställs först",
+  "16bb8efde2937d3f": "Ställer in hubbens kontoprioriteter så att kontot vars veckokvot återställs först tar varje ny konversation tills den är slut.",
+  "b6451b5e92dd24eb": "Använd kontot som återställs först",
   "4cf6a373a7535324": "{name} · Inaktiverad",
   "c792e744936dbe1b": "Lägg till HTTP-källa",
   "4032a03ee5301037": "Den sparade anslutningen och dess autentiseringsuppgifter tas bort från den här miljön.",
@@ -13287,5 +13301,21 @@
   "38785e57e9d383b9": "Lägg till projekt och flytta",
   "47d674b1232b75b5": "{count, plural, =1 {Sökte efter pull requests} other {Sökte efter pull requests {count} gånger}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Försökte söka efter pull requests} other {Försökte söka efter pull requests {count} gånger}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}",
+  "fc0bf9d84cf12e29": "Återanropsadress",
+  "5ef6a0a3f2f7a150": "Loggar in…",
+  "b7b4a206ac8f757f": "Logga in med samma konto.",
+  "c5ed6149cabb5b38": "Klistra in den slutliga återanropsadressen även om sidan inte laddas.",
+  "07a48012e50124c6": "Kontoinloggning",
+  "36cd63919d85bb60": "Kontrollera inloggning",
+  "6a33b3b66c6e7b3a": "Börja om",
+  "52c2449d46a630b4": "Inloggning krävs",
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "6da95dec3e7a4e8c": "Vikt",
+  "5f35cdb6701a255d": "Automatiskt",
+  "db89367b182189de": "Prioritet",
+  "6a8d0d99377dfca8": "Manuell inställning",
+  "b6ec913ffe8f7e3c": "Inga användningsåterställningar tillgängliga.",
+  "df7dcaa19d7c0834": "Kontroller för hubbkonton",
+  "26e5768a893eab4d": "Vikten noll utesluter ett konto. Högre prioriteter väljs först; vikter fördelar trafiken inom samma prioritet. Manuella inställningar gäller tills du väljer Automatiskt."
 }

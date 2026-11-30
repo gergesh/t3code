@@ -1879,7 +1879,11 @@
   "a1fcc064a5cece14": "Copier le fil",
   "2eb493c9e7a5fe9a": "Associer une pull request au fil",
   "abbbacfec60327d7": "Afficher les éléments associés",
+  "bb60ae295c8b6b30": "Afficher les médias et liens",
   "67f5b13c3c7bcd40": "Partager avec un invité",
+  "b85dde0a51358b48": "Aucun rôle",
+  "ffcac72a41e8b196": "Changer le rôle du fil...",
+  "3a8ffc4722287317": "Rôles",
   "82da5b8b340217ac": "Redémarrer la session de l’agent",
   "963d099509eabcd6": "La session de l’agent va redémarrer",
   "71ed7c0da0b93c77": "Votre prochain message redémarre l’agent. Cette conversation est conservée.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull request",
   "ad3929f0103925d7": "Éléments associés",
+  "11e2e47843898e17": "Médias et liens",
   "ac0de2a59d9c8860": "Appareil",
   "1354df9fb7278843": "Regardez un simulateur iOS ou un émulateur Android.",
   "fdcd9643e2e63b15": "Posez une question annexe pendant que ce fil continue de travailler.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "Échec du réveil du fil",
   "e26ae432b56a2577": "Échec de l’épinglage du fil",
   "b08fe4c9d5c1ef5f": "Échec du désépinglage du fil",
-  "ce12d88ccfbf1221": "Échec du réordonnancement des fils actifs",
   "bfbb62b05e014f62": "Échec du réordonnancement des fils épinglés",
   "195a5029df504a1e": "Échec du report du fil",
   "8af746628aa06e30": "Clore ({count})",
@@ -2982,7 +2986,6 @@
   "1343cf9e3a6caa44": "Le serveur de cet environnement ne permet pas encore de désactiver la clôture automatique par fil. Mettez à jour le serveur pour l’utiliser.",
   "e0b0a010ccc46ebb": "Le serveur de cet environnement ne permet pas encore l’épinglage. Mettez à jour le serveur pour utiliser Épingler.",
   "896ef1088c142813": "Le serveur de cet environnement ne permet pas encore de réordonner les fils épinglés. Mettez à jour le serveur pour réordonner les épingles.",
-  "5ffdda97a244ad41": "Mettez à jour le serveur de cet environnement pour réordonner les fils actifs.",
   "3de7871831b4938e": "Désépingler le fil « ce fil » ?",
   "08f5b642746eebbe": "Désépingler le fil « {title} » ?",
   "bc574b901d06687c": "Le fil sera retiré de votre section des épinglés.",
@@ -3240,7 +3243,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "sur l’ordinateur qui a ouvert cette page"]
+      "c": [
+        " ",
+        "sur l’ordinateur qui a ouvert cette page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3258,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quiconque l’exécute obtient cet accès"]
+      "c": [
+        " ",
+        "· quiconque l’exécute obtient cet accès"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "N’approuvez qu’une connexion que vous venez de lancer.",
@@ -3593,12 +3602,14 @@
   "35e0b8f7418b4a86": "Cliquez pour mettre en file d’attente, {modifier}-clic pour réorienter",
   "eed080cf5eb25bfd": "Résumer {tokens} tokens d’historique, puis envoyer",
   "e4116d7f64a6f593": "Compacter {tokens} tokens d’historique avant l’envoi",
-  "d6143c122719b099": "Garder",
   "7335dc479a68818e": "Compacter",
   "b2411ad43ce3b143": "Le prochain envoi garde les {tokens} tokens.",
   "ab6720311ff3140d": "Le prochain envoi compacte d’abord {tokens} tokens.",
   "1486a422ba77a084": "Cliquez pour compacter d’abord",
   "b971f881c5dc4fca": "Cliquez pour garder tout l’historique",
+  "6385c2e422a55d4d": "Rôle : aucun. Choisissez un rôle dans .agents/roles pour ce fil.",
+  "d584599a2f915b2f": "Rôle : @{role}",
+  "7a614de3775b0581": "Rôle",
   "89426e9b039148d7": "Échec de la saisie vocale",
   "2220a0fbb5b6fa47": "Téléchargement du modèle {percent} %",
   "5c05b24be2880672": "Enregistrement",
@@ -11641,6 +11652,9 @@
   ],
   "39f64d971ba424b5": "Aucune source de suivi de l’utilisation configurée.",
   "dbd877abdc2c7c81": "Source de quotas HTTP",
+  "0acef98d1f246dca": "À propos de l'utilisation prioritaire du compte réinitialisé le plus tôt",
+  "16bb8efde2937d3f": "Définit les priorités des comptes du hub pour que le compte dont le quota hebdomadaire se réinitialise le plus tôt reçoive chaque nouvelle conversation jusqu'à épuisement.",
+  "b6451b5e92dd24eb": "Utiliser d'abord le compte réinitialisé le plus tôt",
   "4cf6a373a7535324": "{name} · Désactivé",
   "c792e744936dbe1b": "Ajouter une source HTTP",
   "4032a03ee5301037": "La connexion enregistrée et ses identifiants sont supprimés de cet environnement.",
@@ -13280,5 +13294,21 @@
   "38785e57e9d383b9": "Ajouter le projet et déplacer",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests recherchées} other {Recherche de pull requests effectuée {count} fois}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentative de recherche de pull requests} other {{count} tentatives de recherche de pull requests}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
+  "024323cfdab88acc": "Mettez à jour le hub pour réauthentifier les comptes ici.",
+  "fc0bf9d84cf12e29": "URL de retour",
+  "52c2449d46a630b4": "Connexion requise",
+  "c5ed6149cabb5b38": "Collez l’URL de retour finale, même si la page ne se charge pas.",
+  "b7b4a206ac8f757f": "Connectez-vous avec le même compte.",
+  "07a48012e50124c6": "Connexion au compte",
+  "36cd63919d85bb60": "Vérifier la connexion",
+  "6a33b3b66c6e7b3a": "Recommencer",
+  "5ef6a0a3f2f7a150": "Connexion en cours…",
+  "6da95dec3e7a4e8c": "Poids",
+  "db89367b182189de": "Priorité",
+  "6a8d0d99377dfca8": "Réglage manuel",
+  "5f35cdb6701a255d": "Automatique",
+  "26e5768a893eab4d": "Un poids nul exclut un compte. Les priorités les plus élevées sont sélectionnées en premier ; les poids répartissent le trafic à priorité égale. Les réglages manuels restent actifs jusqu’au choix Automatique.",
+  "b6ec913ffe8f7e3c": "Aucune réinitialisation d’utilisation disponible.",
+  "df7dcaa19d7c0834": "Contrôles des comptes du hub"
 }

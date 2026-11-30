@@ -1879,7 +1879,11 @@
   "a1fcc064a5cece14": "Copiar thread",
   "2eb493c9e7a5fe9a": "Vincular pull request à thread",
   "abbbacfec60327d7": "Mostrar itens vinculados",
+  "bb60ae295c8b6b30": "Mostrar mídia e links",
   "67f5b13c3c7bcd40": "Compartilhar com convidado",
+  "b85dde0a51358b48": "Sem papel",
+  "ffcac72a41e8b196": "Alterar papel da thread...",
+  "3a8ffc4722287317": "Papéis",
   "82da5b8b340217ac": "Reiniciar a sessão do agente",
   "963d099509eabcd6": "A sessão do agente será reiniciada",
   "71ed7c0da0b93c77": "Sua próxima mensagem reinicia o agente. Esta conversa é mantida.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull request",
   "ad3929f0103925d7": "Itens vinculados",
+  "11e2e47843898e17": "Mídia e links",
   "ac0de2a59d9c8860": "Dispositivo",
   "1354df9fb7278843": "Acompanhe um iOS Simulator ou Android Emulator.",
   "fdcd9643e2e63b15": "Faça uma pergunta paralela enquanto esta thread continua trabalhando.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "Falha ao despertar a thread",
   "e26ae432b56a2577": "Falha ao fixar a thread",
   "b08fe4c9d5c1ef5f": "Falha ao desafixar a thread",
-  "ce12d88ccfbf1221": "Falha ao reordenar as threads ativas",
   "bfbb62b05e014f62": "Falha ao reordenar as threads fixadas",
   "195a5029df504a1e": "Falha ao adiar a thread",
   "8af746628aa06e30": "Concluir ({count})",
@@ -2982,7 +2986,6 @@
   "1343cf9e3a6caa44": "O servidor deste ambiente ainda não permite desativar a conclusão automática por thread. Atualize o servidor para usar este recurso.",
   "e0b0a010ccc46ebb": "O servidor deste ambiente ainda não permite fixar threads. Atualize o servidor para usar Fixar.",
   "896ef1088c142813": "O servidor deste ambiente ainda não permite reordenar threads fixadas. Atualize o servidor para reordená-las.",
-  "5ffdda97a244ad41": "Atualize o servidor deste ambiente para reordenar as threads ativas.",
   "3de7871831b4938e": "Desafixar a thread \"esta thread\"?",
   "08f5b642746eebbe": "Desafixar a thread \"{title}\"?",
   "bc574b901d06687c": "A thread sairá da seção de fixadas.",
@@ -3240,7 +3243,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "no computador que abriu esta página"]
+      "c": [
+        " ",
+        "no computador que abriu esta página"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3258,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quem executar recebe este acesso"]
+      "c": [
+        " ",
+        "· quem executar recebe este acesso"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Aprove apenas um login que você acabou de iniciar.",
@@ -3593,12 +3602,14 @@
   "35e0b8f7418b4a86": "Clique para enfileirar, {modifier}-clique para direcionar",
   "eed080cf5eb25bfd": "Resumir {tokens} tokens do histórico e enviar",
   "e4116d7f64a6f593": "Compactar {tokens} tokens do histórico antes de enviar",
-  "d6143c122719b099": "Manter",
   "7335dc479a68818e": "Compactar",
   "b2411ad43ce3b143": "O próximo envio mantém todos os {tokens} tokens.",
   "ab6720311ff3140d": "O próximo envio compacta {tokens} tokens antes.",
   "1486a422ba77a084": "Clique para compactar antes",
   "b971f881c5dc4fca": "Clique para manter o histórico completo",
+  "6385c2e422a55d4d": "Papel: nenhum. Escolha um papel em .agents/roles para esta thread.",
+  "d584599a2f915b2f": "Papel: @{role}",
+  "7a614de3775b0581": "Papel",
   "89426e9b039148d7": "Falha na entrada de voz",
   "2220a0fbb5b6fa47": "Baixando o modelo {percent}%",
   "5c05b24be2880672": "Gravando",
@@ -11641,6 +11652,9 @@
   ],
   "39f64d971ba424b5": "Nenhuma fonte de uso configurada.",
   "dbd877abdc2c7c81": "Fonte de cotas HTTP",
+  "0acef98d1f246dca": "Sobre gastar primeiro a conta que reinicia antes",
+  "16bb8efde2937d3f": "Define as prioridades das contas do hub para que a conta cuja cota semanal reinicia antes receba toda nova conversa até se esgotar.",
+  "b6451b5e92dd24eb": "Gastar primeiro a conta que reinicia antes",
   "4cf6a373a7535324": "{name} · Desativado",
   "c792e744936dbe1b": "Adicionar fonte HTTP",
   "4032a03ee5301037": "A conexão salva e suas credenciais são removidas deste ambiente.",
@@ -13280,5 +13294,21 @@
   "38785e57e9d383b9": "Adicionar projeto e mover",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests buscados} other {Pull requests buscados {count} vezes}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentou buscar pull requests} other {Tentou buscar pull requests {count} vezes}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}",
+  "07a48012e50124c6": "Login da conta",
+  "5ef6a0a3f2f7a150": "Entrando…",
+  "6a33b3b66c6e7b3a": "Recomeçar",
+  "52c2449d46a630b4": "Login necessário",
+  "c5ed6149cabb5b38": "Cole a URL final de retorno, mesmo que a página não carregue.",
+  "b7b4a206ac8f757f": "Entre com a mesma conta.",
+  "fc0bf9d84cf12e29": "URL de retorno",
+  "024323cfdab88acc": "Atualize o hub para reautenticar contas aqui.",
+  "36cd63919d85bb60": "Verificar login",
+  "df7dcaa19d7c0834": "Controles de contas do hub",
+  "5f35cdb6701a255d": "Automático",
+  "db89367b182189de": "Prioridade",
+  "6a8d0d99377dfca8": "Ajuste manual",
+  "6da95dec3e7a4e8c": "Peso",
+  "b6ec913ffe8f7e3c": "Nenhuma redefinição de uso disponível.",
+  "26e5768a893eab4d": "Um peso zero exclui uma conta. As prioridades mais altas são selecionadas primeiro; os pesos distribuem o tráfego dentro da mesma prioridade. Os ajustes manuais permanecem até você escolher Automático."
 }

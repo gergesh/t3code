@@ -22,6 +22,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 
 - **Icons**: In **Settings → Projects**, set an icon, emoji, monogram, or image (applies across checkouts). Without one, T3 Code generates a two-character monogram (or single CJK character) from the project name.
 - **Multiple repositories**: See [Projects with several repositories](./multi-repo-projects.md).
+- **Grouping checkouts**: Checkouts of the same repository share one project in the sidebar, with one name and icon; **Settings → General → Project grouping** turns this off for every project. A Git worktree or jj workspace added as its own project, such as one folder per long-lived branch, stays its own project. To change that for one checkout, pick its **Grouping rule** under **Checkouts** in the project's settings.
 
 ## Worktree settings
 
@@ -34,6 +35,15 @@ Configure worktrees in **Settings → Worktrees** (environment default or projec
 - **Sparse checkout**: Set `"worktreeSparsePatternsPath"` in `t3.json` to a repo-relative file of Git sparse-checkout patterns (non-cone syntax; requires Git 2.35+; enables `extensions.worktreeConfig`). Set Submodules to **Skip** if you don't want submodules initialized under excluded paths.
 - **Worktree location** (per machine): Set an absolute path (e.g. `D:\worktrees` or `~/worktrees`) to store new worktrees elsewhere. Existing worktrees stay where they are; cleanup covers both folders.
 - **Fast worktree checkout (macOS beta)**: Enable **Settings → Labs → Fast worktree checkout** (Git 2.42+) to clone new worktrees via APFS copy-on-write from a local cache. Falls back to normal checkout for cross-drive paths, sparse checkouts, or Git LFS/filter repos.
+
+### Custom worktree commands
+
+In **Settings → Worktrees** (mobile: **Settings → Source control → Worktrees**), **Worktree create command** and **Worktree remove command** replace the built-in `git worktree add` or `jj workspace add` and its removal, for tools such as copy-on-write clones or your own worktree manager. Leave a command empty to keep the built-in step. Set them per environment or override them per project.
+
+- **Environment**: Commands run in your shell at the project root with `T3CODE_PROJECT_ROOT`, `T3CODE_WORKTREE_PATH`, `T3CODE_BRANCH`, `T3CODE_START_REF`, `T3CODE_CREATE_BRANCH` (`1` when the command must create the branch), for Jujutsu `T3CODE_JJ_WORKSPACE_NAME` (pass it to `--name` so T3 Code can find the workspace again; under Jujutsu `T3CODE_START_REF` is a revset for `-r` and the command must not create the bookmark, since T3 Code creates it on the first commit or push; `--colocate` keeps Git tooling and submodules working, as the built-in step does) and, for remove, `T3CODE_FORCE` (`1` when uncommitted work may be discarded).
+- **Contract**: The create command must leave a git worktree or Jujutsu workspace with that branch checked out at `T3CODE_WORKTREE_PATH`, or print the checkout's absolute path as its last output line. The remove command must delete the directory. T3 Code checks both, reports the command's output on failure, and still refuses to remove a Git worktree with uncommitted changes unless forced.
+- **Merge**: **Worktree merge command** has no built-in step. When you set it, worktree threads get a **Merge** action next to **Settle** in the sidebar (click it twice to confirm), in the thread menu, and in the mobile thread menu. The command must merge `T3CODE_BRANCH` into the default branch and delete `T3CODE_WORKTREE_PATH`. T3 Code refuses to run it while the worktree has uncommitted changes, checks that the worktree is gone afterwards, and then settles the thread. The thread keeps working: it moves to the project checkout, and a notice in the chat says what happened. Nothing is sent to the agent until your next message, which carries that notice along. If you merge or delete a worktree outside T3 Code, the thread's next message fails with "Workspace folder is missing"; **Continue in project checkout** on that error moves the thread the same way.
+- **`t3.json`**: A repository can suggest commands under `"worktreeCommands": { "create": "…", "remove": "…" }`. T3 Code never runs them from the file; with the project selected, choose **Use t3.json setup** to copy them into the project's settings, along with the file's first `runOnWorktreeCreate` action.
 
 ### Storage cleanup
 

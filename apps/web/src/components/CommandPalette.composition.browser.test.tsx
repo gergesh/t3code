@@ -16,6 +16,7 @@ import { openCommandPalette } from "../commandPaletteBus";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { moveDraftToProject } from "../lib/moveDraftToProject";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { filesystemEnvironment } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
 import { sourceControlEnvironment } from "../state/sourceControl";
 import { AsyncResult } from "effect/reactivity";
@@ -107,11 +108,18 @@ vi.mock("../state/use-atom-command", () => ({
         : async () => ({ _tag: "Success", value: { projectId: "project-cloned" } }),
 }));
 vi.mock("../state/use-atom-query-runner", () => ({
-  // Doubles as the add-project folder scan, which finds nothing to track.
+  // No recent directories, so the folder step starts at its base directory; doubles as the
+  // add-project folder scan, which finds nothing to track.
   useAtomQueryRunner: (family: unknown) =>
     family === sourceControlEnvironment.repository
       ? scopes.lookupRepository
-      : async () => ({ _tag: "Success", value: { folders: [] } }),
+      : async () => ({
+          _tag: "Success",
+          value:
+            family === filesystemEnvironment.listFrecentDirectories
+              ? { source: null, directories: [] }
+              : { folders: [] },
+        }),
 }));
 vi.mock("../state/environments", async (original) => ({
   ...(await original<typeof import("../state/environments")>()),

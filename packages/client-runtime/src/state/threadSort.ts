@@ -148,6 +148,29 @@ function activeThreadAnchorTimestampMs(thread: {
   );
 }
 
+type ActiveThreadSortInput = {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly unsettledAt?: string | null | undefined;
+  readonly latestUserMessageAt?: string | null | undefined;
+  readonly latestUserAuthoredMessageAt?: string | null | undefined;
+  readonly environmentId?: string | undefined;
+};
+
+function activeThreadTimestampMs(thread: Omit<ActiveThreadSortInput, "id">): number {
+  // Wakes and agent messages also carry the user role, so only messages the
+  // user wrote lift a thread. Servers that predate the field omit it.
+  const latestMessageAt =
+    thread.latestUserAuthoredMessageAt === undefined
+      ? thread.latestUserMessageAt
+      : thread.latestUserAuthoredMessageAt;
+  return Math.max(
+    toSortableTimestamp(thread.createdAt) ?? 0,
+    toSortableTimestamp(thread.unsettledAt ?? undefined) ?? 0,
+    toSortableTimestamp(latestMessageAt ?? undefined) ?? 0,
+  );
+}
+
 export function sortThreads<T extends { readonly id: string } & ThreadSortInput>(
   threads: readonly T[],
   sortOrder: SidebarThreadSortOrder,
@@ -281,24 +304,15 @@ export function activeThreadSortKey(thread: {
   return `${LEADING_ORDER_TIER}${digits}n`;
 }
 
-export function sortActiveThreadsByOrderKey<
-  T extends {
-    readonly id: string;
-    readonly createdAt: string;
-    readonly unsettledAt?: string | null | undefined;
-    readonly activeOrderKey?: string | null | undefined;
-    readonly environmentId?: string | undefined;
-  },
->(threads: readonly T[]): T[] {
+export function sortActiveThreadsByLatestMessage<T extends ActiveThreadSortInput>(
+  threads: readonly T[],
+): T[] {
   if (threads.length < 2) return [...threads];
-  const keys = new Map(threads.map((thread) => [thread, activeThreadSortKey(thread)]));
-  return [...threads].sort((left, right) => {
-    const leftKey = keys.get(left)!;
-    const rightKey = keys.get(right)!;
-    return (
-      (leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0) ||
+  const timestamps = new Map(threads.map((thread) => [thread, activeThreadTimestampMs(thread)]));
+  return [...threads].sort(
+    (left, right) =>
+      timestamps.get(right)! - timestamps.get(left)! ||
       left.id.localeCompare(right.id) ||
-      (left.environmentId ?? "").localeCompare(right.environmentId ?? "")
-    );
-  });
+      (left.environmentId ?? "").localeCompare(right.environmentId ?? ""),
+  );
 }

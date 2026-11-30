@@ -1879,7 +1879,11 @@
   "a1fcc064a5cece14": "Copy thread",
   "2eb493c9e7a5fe9a": "Link pull request to thread",
   "abbbacfec60327d7": "Show linked items",
+  "bb60ae295c8b6b30": "Show media & links",
   "67f5b13c3c7bcd40": "Share with guest",
+  "b85dde0a51358b48": "No role",
+  "ffcac72a41e8b196": "Change thread role...",
+  "3a8ffc4722287317": "Roles",
   "82da5b8b340217ac": "Restart agent session",
   "963d099509eabcd6": "Agent session will restart",
   "71ed7c0da0b93c77": "Your next message restarts the agent. This conversation is kept.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull request",
   "ad3929f0103925d7": "Linked items",
+  "11e2e47843898e17": "Media & links",
   "ac0de2a59d9c8860": "Device",
   "1354df9fb7278843": "Watch an iOS Simulator or Android Emulator.",
   "fdcd9643e2e63b15": "Ask a side question while this thread keeps working.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "Failed to wake thread",
   "e26ae432b56a2577": "Failed to pin thread",
   "b08fe4c9d5c1ef5f": "Failed to unpin thread",
-  "ce12d88ccfbf1221": "Failed to reorder active threads",
   "bfbb62b05e014f62": "Failed to reorder pinned threads",
   "195a5029df504a1e": "Failed to snooze thread",
   "8af746628aa06e30": "Settle ({count})",
@@ -2982,7 +2986,6 @@
   "1343cf9e3a6caa44": "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
   "e0b0a010ccc46ebb": "This environment's server does not support pinning yet. Update the server to use Pin.",
   "896ef1088c142813": "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.",
-  "5ffdda97a244ad41": "Update this environment's server to reorder active threads.",
   "3de7871831b4938e": "Unpin thread \"this thread\"?",
   "08f5b642746eebbe": "Unpin thread \"{title}\"?",
   "bc574b901d06687c": "This will move the thread out of your pinned section.",
@@ -3240,7 +3243,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3252,7 +3258,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -3593,12 +3602,14 @@
   "35e0b8f7418b4a86": "Click to queue, {modifier}-click to steer",
   "eed080cf5eb25bfd": "Summarize {tokens} tokens of history, then send",
   "e4116d7f64a6f593": "Compact {tokens} tokens of history before sending",
-  "d6143c122719b099": "Keep",
   "7335dc479a68818e": "Compact",
   "b2411ad43ce3b143": "Next send keeps all {tokens} tokens.",
   "ab6720311ff3140d": "Next send compacts {tokens} tokens first.",
   "1486a422ba77a084": "Click to compact first",
   "b971f881c5dc4fca": "Click to keep full history",
+  "6385c2e422a55d4d": "Role: none. Pick a role from .agents/roles for this thread.",
+  "d584599a2f915b2f": "Role: @{role}",
+  "7a614de3775b0581": "Role",
   "89426e9b039148d7": "Voice input failed",
   "2220a0fbb5b6fa47": "Downloading model {percent}%",
   "5c05b24be2880672": "Recording",
@@ -11650,6 +11661,9 @@
   ],
   "39f64d971ba424b5": "No usage sources configured.",
   "dbd877abdc2c7c81": "HTTP quota source",
+  "0acef98d1f246dca": "About spending the soonest reset first",
+  "16bb8efde2937d3f": "Sets the hub's account priorities so the account whose weekly quota resets soonest takes every new conversation until it runs out.",
+  "b6451b5e92dd24eb": "Spend soonest reset first",
   "4cf6a373a7535324": "{name} · Disabled",
   "c792e744936dbe1b": "Add HTTP source",
   "4032a03ee5301037": "The saved connection and its credentials are removed from this environment.",
@@ -13288,5 +13302,21 @@
   "38785e57e9d383b9": "Add project and move",
   "47d674b1232b75b5": "{count, plural, =1 {Searched pull requests} other {Searched pull requests {count} times}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tried to search pull requests} other {Tried to search pull requests {count} times}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
+  "52c2449d46a630b4": "Needs sign-in",
+  "024323cfdab88acc": "Update the hub to reauthenticate accounts here.",
+  "36cd63919d85bb60": "Check sign-in",
+  "07a48012e50124c6": "Account sign-in",
+  "6a33b3b66c6e7b3a": "Start again",
+  "5ef6a0a3f2f7a150": "Signing in…",
+  "fc0bf9d84cf12e29": "Callback URL",
+  "b7b4a206ac8f757f": "Sign in with the same account.",
+  "c5ed6149cabb5b38": "Paste the final callback URL, even if the page does not load.",
+  "6da95dec3e7a4e8c": "Weight",
+  "df7dcaa19d7c0834": "Hub account controls",
+  "5f35cdb6701a255d": "Automatic",
+  "b6ec913ffe8f7e3c": "No usage resets available.",
+  "db89367b182189de": "Priority",
+  "6a8d0d99377dfca8": "Manual override",
+  "26e5768a893eab4d": "Zero weight excludes an account. Higher priorities are selected first; weights share traffic within the same priority. Manual overrides stay until you choose Automatic."
 }

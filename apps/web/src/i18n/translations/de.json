@@ -1878,7 +1878,11 @@
   "a1fcc064a5cece14": "Thread kopieren",
   "2eb493c9e7a5fe9a": "Pull Request mit Thread verknüpfen",
   "abbbacfec60327d7": "Verknüpfte Elemente anzeigen",
+  "bb60ae295c8b6b30": "Medien & Links anzeigen",
   "67f5b13c3c7bcd40": "Mit Gast teilen",
+  "b85dde0a51358b48": "Keine Rolle",
+  "ffcac72a41e8b196": "Thread-Rolle ändern...",
+  "3a8ffc4722287317": "Rollen",
   "82da5b8b340217ac": "Agentensitzung neu starten",
   "963d099509eabcd6": "Die Agentensitzung wird neu gestartet",
   "71ed7c0da0b93c77": "Deine nächste Nachricht startet den Agenten neu. Diese Unterhaltung bleibt erhalten.",
@@ -2463,6 +2467,7 @@
   "83ac3423d6dfc4a7": "Diff",
   "da16af47eff38ae9": "Pull Request",
   "ad3929f0103925d7": "Verknüpfte Elemente",
+  "11e2e47843898e17": "Medien & Links",
   "ac0de2a59d9c8860": "Gerät",
   "1354df9fb7278843": "Einen iOS-Simulator oder Android-Emulator ansehen.",
   "fdcd9643e2e63b15": "Stelle eine Nebenfrage, während dieser Thread weiterarbeitet.",
@@ -2557,7 +2562,6 @@
   "6f09f810d979df20": "Thread konnte nicht geweckt werden",
   "e26ae432b56a2577": "Thread konnte nicht angeheftet werden",
   "b08fe4c9d5c1ef5f": "Thread konnte nicht losgelöst werden",
-  "ce12d88ccfbf1221": "Aktive Threads konnten nicht neu sortiert werden",
   "bfbb62b05e014f62": "Angeheftete Threads konnten nicht neu sortiert werden",
   "195a5029df504a1e": "Thread konnte nicht zurückgestellt werden",
   "8af746628aa06e30": "Erledigen ({count})",
@@ -2983,7 +2987,6 @@
   "1343cf9e3a6caa44": "Der Server dieser Umgebung unterstützt das Abschalten des automatischen Erledigens pro Thread noch nicht. Aktualisiere den Server, um es zu nutzen.",
   "e0b0a010ccc46ebb": "Der Server dieser Umgebung unterstützt das Anheften noch nicht. Aktualisiere den Server, um „Anheften“ zu nutzen.",
   "896ef1088c142813": "Der Server dieser Umgebung unterstützt das Umsortieren angehefteter Threads noch nicht. Aktualisiere den Server, um sie umzusortieren.",
-  "5ffdda97a244ad41": "Aktualisiere den Server dieser Umgebung, um aktive Threads umzusortieren.",
   "3de7871831b4938e": "Thread „dieser Thread“ loslösen?",
   "08f5b642746eebbe": "Thread „{title}“ loslösen?",
   "bc574b901d06687c": "Dadurch wird der Thread aus deinem Bereich „Angeheftet“ entfernt.",
@@ -3241,7 +3244,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"]
+      "c": [
+        " ",
+        "auf dem Computer, der diese Seite geöffnet hat"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3253,7 +3259,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"]
+      "c": [
+        " ",
+        "· wer es ausführt, erhält diesen Zugriff"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
@@ -3594,12 +3603,14 @@
   "35e0b8f7418b4a86": "Klicken zum Einreihen, {modifier}-Klick zum Umlenken",
   "eed080cf5eb25bfd": "{tokens} Tokens Verlauf zusammenfassen, dann senden",
   "e4116d7f64a6f593": "{tokens} Tokens Verlauf vor dem Senden komprimieren",
-  "d6143c122719b099": "Behalten",
   "7335dc479a68818e": "Komprimieren",
   "b2411ad43ce3b143": "Beim nächsten Senden bleiben alle {tokens} Tokens erhalten.",
   "ab6720311ff3140d": "Beim nächsten Senden werden zuerst {tokens} Tokens komprimiert.",
   "1486a422ba77a084": "Klicken, um zuerst zu komprimieren",
   "b971f881c5dc4fca": "Klicken, um den vollständigen Verlauf zu behalten",
+  "6385c2e422a55d4d": "Rolle: keine. Wähle eine Rolle aus .agents/roles für diesen Thread.",
+  "d584599a2f915b2f": "Rolle: @{role}",
+  "7a614de3775b0581": "Rolle",
   "89426e9b039148d7": "Spracheingabe fehlgeschlagen",
   "2220a0fbb5b6fa47": "Modell wird heruntergeladen {percent} %",
   "5c05b24be2880672": "Aufnahme",
@@ -11642,6 +11653,9 @@
   ],
   "39f64d971ba424b5": "Keine Nutzungsquellen konfiguriert.",
   "dbd877abdc2c7c81": "HTTP-Kontingentquelle",
+  "0acef98d1f246dca": "Über „Zuerst das Konto mit dem nächsten Reset nutzen“",
+  "16bb8efde2937d3f": "Setzt die Kontoprioritäten des Hubs so, dass das Konto, dessen Wochenkontingent am frühesten zurückgesetzt wird, jede neue Unterhaltung übernimmt, bis es aufgebraucht ist.",
+  "b6451b5e92dd24eb": "Zuerst das Konto mit dem nächsten Reset nutzen",
   "4cf6a373a7535324": "{name} · Deaktiviert",
   "c792e744936dbe1b": "HTTP-Quelle hinzufügen",
   "4032a03ee5301037": "Die gespeicherte Verbindung und ihre Zugangsdaten werden aus dieser Umgebung entfernt.",
@@ -13280,5 +13294,21 @@
   "38785e57e9d383b9": "Projekt hinzufügen und verschieben",
   "47d674b1232b75b5": "{count, plural, =1 {Pull Requests gesucht} other {{count}-mal nach Pull Requests gesucht}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Versucht, nach Pull Requests zu suchen} other {{count}-mal versucht, nach Pull Requests zu suchen}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
+  "c5ed6149cabb5b38": "Füge die abschließende Callback-URL ein, auch wenn die Seite nicht lädt.",
+  "fc0bf9d84cf12e29": "Callback-URL",
+  "5ef6a0a3f2f7a150": "Anmeldung läuft…",
+  "024323cfdab88acc": "Aktualisiere den Hub, um Konten hier erneut anzumelden.",
+  "36cd63919d85bb60": "Anmeldung prüfen",
+  "b7b4a206ac8f757f": "Melde dich mit demselben Konto an.",
+  "07a48012e50124c6": "Kontoanmeldung",
+  "52c2449d46a630b4": "Anmeldung erforderlich",
+  "6a33b3b66c6e7b3a": "Neu starten",
+  "6da95dec3e7a4e8c": "Gewichtung",
+  "26e5768a893eab4d": "Eine Gewichtung von null schließt ein Konto aus. Höhere Prioritäten werden zuerst ausgewählt; Gewichtungen verteilen den Datenverkehr innerhalb derselben Priorität. Manuelle Vorgaben bleiben bestehen, bis Sie Automatisch wählen.",
+  "b6ec913ffe8f7e3c": "Keine Nutzungszurücksetzungen verfügbar.",
+  "5f35cdb6701a255d": "Automatisch",
+  "db89367b182189de": "Priorität",
+  "6a8d0d99377dfca8": "Manuelle Vorgabe",
+  "df7dcaa19d7c0834": "Hub-Kontosteuerung"
 }
