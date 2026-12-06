@@ -70,6 +70,7 @@ import {
   buildHomeListFilterMenuItems,
   homeListFilterEnvironments,
 } from "../home/home-list-filter-menu";
+import { renderProjectFilterMenuIcon } from "../home/ProjectFilterMenuIcon";
 import {
   buildHomeProjectScopes,
   homeProjectIconFallbacksByKey,
@@ -258,6 +259,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   ).map((scope) => ({
     key: scope.key,
     label: scope.title,
+    representative: scope.representative,
   }));
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
@@ -781,6 +783,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             ...(visibleThreads.length > 0 && !selectionMode
               ? { onSelectThreads: () => startSelection() }
               : {}),
+            renderProjectIcon: renderProjectFilterMenuIcon,
           },
           messages,
         ),

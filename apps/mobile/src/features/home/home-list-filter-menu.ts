@@ -1,7 +1,9 @@
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
+import type { ReactNode } from "react";
 
 import { mSource, msg } from "gt-react-native";
 
@@ -42,6 +44,7 @@ export function homeListFilterEnvironments(
 export interface HomeListFilterMenuProject {
   readonly key: string;
   readonly label: string;
+  readonly representative: EnvironmentProject;
 }
 
 export function buildHomeListFilterMenuItems(
@@ -53,6 +56,8 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** `null` is "All projects". */
+    readonly renderProjectIcon: (project: EnvironmentProject | null, size: number) => ReactNode;
   },
   resolve: MessageResolver = mSource,
 ): AppBarMenuItem[] {
@@ -97,12 +102,14 @@ export function buildHomeListFilterMenuItems(
           id: "project:all",
           title: resolve(msg("All projects")),
           selected: props.selectedProjectKey === null,
+          renderIcon: (size) => props.renderProjectIcon(null, size),
           onPress: () => props.onProjectChange(null),
         },
         ...props.projects.map((project) => ({
           id: `project:${project.key}`,
           title: project.label,
           selected: props.selectedProjectKey === project.key,
+          renderIcon: (size: number) => props.renderProjectIcon(project.representative, size),
           onPress: () => props.onProjectChange(project.key),
         })),
       ],
