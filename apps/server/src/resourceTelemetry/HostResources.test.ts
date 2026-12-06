@@ -120,7 +120,18 @@ const unlimitedCgroup = {
 };
 
 // Each path serves its values in order and repeats the last one.
-const linuxHost = (files: Record<string, ReadonlyArray<string>>) => {
+const notFound = (method: string, path: string) =>
+  PlatformError.systemError({
+    _tag: "NotFound",
+    module: "FileSystem",
+    method,
+    pathOrDescriptor: path,
+  });
+
+const linuxHost = (
+  files: Record<string, ReadonlyArray<string>>,
+  links: Record<string, string> = {},
+) => {
   const reads = new Map<string, number>();
   return HostResources.layer.pipe(
     Layer.provide(
@@ -128,19 +139,16 @@ const linuxHost = (files: Record<string, ReadonlyArray<string>>) => {
         FileSystem.layerNoop({
           readFileString: (path) => {
             const values = files[path];
-            if (!values) {
-              return Effect.fail(
-                PlatformError.systemError({
-                  _tag: "NotFound",
-                  module: "FileSystem",
-                  method: "readFileString",
-                  pathOrDescriptor: path,
-                }),
-              );
-            }
+            if (!values) return Effect.fail(notFound("readFileString", path));
             const index = reads.get(path) ?? 0;
             reads.set(path, index + 1);
             return Effect.succeed(values[Math.min(index, values.length - 1)]!);
+          },
+          realPath: (path) => {
+            const target = links[path];
+            return target === undefined
+              ? Effect.fail(notFound("realPath", path))
+              : Effect.succeed(target);
           },
         }),
         Layer.succeed(HostProcess.Platform, "linux"),
@@ -501,6 +509,7 @@ const quiet: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: 0,
   ioFull: 0,
+  ioBusy: null,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: 500 * GiB,
@@ -514,6 +523,7 @@ const unread: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: null,
   ioFull: null,
+  ioBusy: null,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: null,
@@ -564,10 +574,40 @@ describe("pressure levels", () => {
       expected: {},
     },
     {
-      name: "storage stalling every task",
+      name: "storage stalling every task, with no device stats to check",
       previous: {},
       sample: { ...quiet, ioFull: 12 },
       expected: { io: "elevated" },
+    },
+    {
+      name: "storage stalling every task on a busy disk",
+      previous: {},
+      sample: { ...quiet, ioFull: 90, ioBusy: 0.9 },
+      expected: { io: "severe" },
+    },
+    {
+      name: "tasks parked in io_uring waits on an idle disk",
+      previous: {},
+      sample: { ...quiet, ioFull: 90, ioBusy: 0.01 },
+      expected: {},
+    },
+    {
+      name: "a long io_uring wait that has already raised the level, once the disk is seen idle",
+      previous: { io: "severe" },
+      sample: { ...quiet, ioFull: 90, ioBusy: 0.01 },
+      expected: {},
+    },
+    {
+      name: "a disk that cooled a little but is still busy",
+      previous: { io: "severe" },
+      sample: { ...quiet, ioFull: 90, ioBusy: 0.3 },
+      expected: { io: "severe" },
+    },
+    {
+      name: "unreadable device stats, which leave PSI alone to decide",
+      previous: {},
+      sample: { ...quiet, ioFull: 90, ioBusy: null },
+      expected: { io: "severe" },
     },
     {
       name: "a disk under 5 GiB free",
@@ -599,18 +639,44 @@ describe("pressure levels", () => {
   });
 });
 
+describe("mountBacking", () => {
+  const mountinfo = [
+    "26 1 259:2 /@home / rw,relatime - btrfs /dev/nvme0n1p2 rw,subvol=/@home",
+    "27 26 0:35 / /home/me/My\\040Disk rw - btrfs /dev/sda1 rw",
+    "28 26 259:1 / /boot rw - vfat /dev/nvme0n1p1 rw",
+  ].join("\n");
+
+  it("picks the longest mount point containing the path and decodes its escapes", () => {
+    expect(HostResources.mountBacking(mountinfo, "/home/me/.t3")).toEqual({
+      majorMinor: "259:2",
+      source: "/dev/nvme0n1p2",
+    });
+    expect(HostResources.mountBacking(mountinfo, "/home/me/My Disk/worktrees")).toEqual({
+      majorMinor: "0:35",
+      source: "/dev/sda1",
+    });
+    expect(HostResources.mountBacking(mountinfo, "/boot-extra")?.source).toBe("/dev/nvme0n1p2");
+  });
+});
+
 describe("HostResources pressure on Linux", () => {
   const scope = "/agents/owned/t3code-claude-0123abcd.scope";
-  const pressured = (overrides: Record<string, ReadonlyArray<string>>) =>
-    linuxHost({
-      "/proc/pressure/memory": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
-      "/proc/pressure/cpu": ["some avg10=90.00 avg60=75.00\nfull avg10=0.00 avg60=0.00\n"],
-      "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
-      "/sys/fs/cgroup/agents/memory.pressure": ["some avg10=0.00\nfull avg10=0.00\n"],
-      [`/sys/fs/cgroup${scope}/memory.current`]: [`${900 * MiB}\n`],
-      [`/sys/fs/cgroup${scope}/cpu.stat`]: ["usage_usec 0\n", "usage_usec 15000000\n"],
-      ...overrides,
-    }).pipe(
+  const pressured = (
+    overrides: Record<string, ReadonlyArray<string>>,
+    links: Record<string, string> = {},
+  ) =>
+    linuxHost(
+      {
+        "/proc/pressure/memory": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
+        "/proc/pressure/cpu": ["some avg10=90.00 avg60=75.00\nfull avg10=0.00 avg60=0.00\n"],
+        "/proc/pressure/io": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
+        "/sys/fs/cgroup/agents/memory.pressure": ["some avg10=0.00\nfull avg10=0.00\n"],
+        [`/sys/fs/cgroup${scope}/memory.current`]: [`${900 * MiB}\n`],
+        [`/sys/fs/cgroup${scope}/cpu.stat`]: ["usage_usec 0\n", "usage_usec 15000000\n"],
+        ...overrides,
+      },
+      links,
+    ).pipe(
       Layer.provide(
         Layer.succeed(AgentScope.AgentScope, {
           ...AgentScope.AgentScope.defaultValue(),
@@ -692,6 +758,54 @@ describe("HostResources pressure on Linux", () => {
         }),
       ),
     ),
+  );
+
+  // The disk behind T3's folders as on a btrfs host: an anonymous device number, so the mount
+  // source names it. A VM's io_uring wait holds host PSI at 57% whatever the disk does.
+  const partitionPath = "/sys/devices/pci0000:00/nvme/nvme0/nvme0n1/nvme0n1p2";
+  const diskstats = (nvmeTicks: number, otherTicks: number) =>
+    [
+      `259 0 nvme0n1 1 0 8 1 2 0 16 1 0 ${nvmeTicks} 3 0 0 0 0 0 0`,
+      `259 2 nvme0n1p2 1 0 8 1 2 0 16 1 0 0 3 0 0 0 0 0 0`,
+      `8 0 sda 1 0 8 1 2 0 16 1 0 ${otherTicks} 3 0 0 0 0 0 0`,
+    ].join("\n");
+  const stalledIo = (readings: ReadonlyArray<string>) =>
+    pressured(
+      {
+        "/proc/pressure/cpu": ["some avg10=0.00 avg60=0.00\nfull avg10=0.00 avg60=0.00\n"],
+        "/proc/pressure/io": ["some avg10=51.00 avg60=58.00\nfull avg10=50.90 avg60=56.70\n"],
+        "/proc/self/mountinfo": ["26 1 0:35 /@home / rw - btrfs /dev/nvme0n1p2 rw\n"],
+        [`${partitionPath}/partition`]: ["2\n"],
+        ...(readings.length === 0 ? {} : { "/proc/diskstats": readings }),
+      },
+      {
+        "/dev/nvme0n1p2": "/dev/nvme0n1p2",
+        "/sys/class/block/nvme0n1p2": partitionPath,
+      },
+    );
+
+  it.effect("does not call storage overloaded while the disk behind T3's folders is idle", () =>
+    Effect.gen(function* () {
+      setup();
+      expect((yield* readPressure).io).toBe("none");
+    }).pipe(
+      // 10 ms busy in 200 ms on the NVMe; the SATA disk is busy, but T3 is not on it.
+      Effect.provide(stalledIo([diskstats(5000, 0), diskstats(5010, 190)])),
+    ),
+  );
+
+  it.effect("calls storage overloaded when the disk behind T3's folders is saturated", () =>
+    Effect.gen(function* () {
+      setup();
+      expect((yield* readPressure).io).toBe("severe");
+    }).pipe(Effect.provide(stalledIo([diskstats(5000, 0), diskstats(5190, 0)]))),
+  );
+
+  it.effect("grades storage by host PSI alone when device stats cannot be read", () =>
+    Effect.gen(function* () {
+      setup();
+      expect((yield* readPressure).io).toBe("severe");
+    }).pipe(Effect.provide(stalledIo([]))),
   );
 
   it.effect("reports a nearly full disk with its free space", () =>
