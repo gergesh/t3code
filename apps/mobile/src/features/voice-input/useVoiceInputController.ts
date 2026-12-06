@@ -116,6 +116,17 @@ export function useVoiceInputController(input: {
       },
     });
   }, [input.ownerKey, route.key, route.name, route.params, session]);
+  // Leaving the screen or switching drafts unfocuses the owner, so a start it no longer wants is dropped.
+  const startAfter = useCallback(
+    (ready: Promise<unknown>) => {
+      const ownerKey = latestInput.current.ownerKey;
+      if (!ownerKey) return;
+      void ready.then(() => {
+        if (session.getSnapshot().focusedOwners.has(ownerKey)) start();
+      });
+    },
+    [session, start],
+  );
   const owns = global.ownerKey === input.ownerKey;
   const globalNote = !global.ownerFocused && global.state.errorCode === "no-speech";
   const state = owns && !globalNote ? global.state : IDLE_STATE;
@@ -145,6 +156,7 @@ export function useVoiceInputController(input: {
     freezesEditor: isBusy,
     blocksSubmission: isBusy,
     start,
+    startAfter,
     stop: global.stop,
     cancel: global.cancel,
     discard: useCallback(() => session.cancel(input.ownerKey), [session, input.ownerKey]),

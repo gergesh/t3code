@@ -41,6 +41,7 @@ import {
   type RefObject,
 } from "react";
 import { Keyboard, Platform, View } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -502,9 +503,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     onChangeDraftMessage: (text) => setComposerDraftText(composerDraftKey, text),
     onChangeSelection: composerMenu.onSelectionChange,
   });
+  // Hiding the focused editor doesn't reliably close the Android IME. Let it finish closing first:
+  // the dictation bar's entering animation can drop while KeyboardStickyView tracks the IME.
+  const startDictation = () => voiceInput.startAfter(KeyboardController.dismiss());
   const startVoiceInput = () => {
     if (showingAudioHint.current) return;
-    if (!acceptsAudio || rawAudioEnabled !== undefined) return voiceInput.start();
+    if (!acceptsAudio || rawAudioEnabled !== undefined) return startDictation();
     showingAudioHint.current = true;
     const dismiss = () => {
       showingAudioHint.current = false;
@@ -528,7 +532,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           text: gt`Start dictation`,
           onPress: () => {
             dismiss();
-            voiceInput.start();
+            startDictation();
           },
         },
       ],
