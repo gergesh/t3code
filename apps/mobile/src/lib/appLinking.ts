@@ -12,6 +12,7 @@ export function shouldHandleAppLink(url: string, cloudConfigured: boolean): bool
   return (
     !route.includes("://expo-development-client") &&
     !route.includes("://expo-sharing") &&
+    !SSO_CALLBACK_LINK_PATH.test(route) &&
     !/^t3code(-dev|-preview)?:\/*$/.test(url) &&
     (cloudConfigured || !CLOUD_ONLY_LINK_PATH.test(route))
   );
@@ -44,6 +45,13 @@ export async function consumeInitialAppURL(input: {
   }
   return url;
 }
+
+/**
+ * The browser Google sign-in fallback returns to <scheme>://sso-callback. Clerk's
+ * SSO helper consumes that redirect, so navigation must not open it as an
+ * unknown route.
+ */
+const SSO_CALLBACK_LINK_PATH = /^[a-z][\w+.-]*:\/*(?:[^/]*\/--\/)?sso-callback\/*$/i;
 
 /**
  * Screens that only exist with T3 Connect configured. A build without it has
