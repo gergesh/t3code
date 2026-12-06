@@ -149,6 +149,73 @@ function psiAverage(text: string, kind: "some" | "full", window: "avg10" | "avg6
   return value === undefined ? null : Number(value);
 }
 
+export interface DiskReading {
+  readonly at: number;
+  /** Milliseconds each block device has had I/O in flight since boot. */
+  readonly ticks: ReadonlyMap<string, number>;
+}
+
+/** `/proc/diskstats` columns are major, minor, name, then 11 counters; io_ticks is the 10th. */
+export function parseDiskTicks(diskstats: string): ReadonlyMap<string, number> {
+  const ticks = new Map<string, number>();
+  for (const line of diskstats.split("\n")) {
+    const columns = line.trim().split(/\s+/);
+    const name = columns[2];
+    const value = Number(columns[12]);
+    if (name !== undefined && columns[12] !== undefined && Number.isFinite(value)) {
+      ticks.set(name, value);
+    }
+  }
+  return ticks;
+}
+
+/** The longest mount point containing `path`, as `/proc/self/mountinfo` lists it. */
+export function mountBacking(
+  mountinfo: string,
+  path: string,
+): { readonly majorMinor: string; readonly source: string } | null {
+  let found: { mountPoint: string; majorMinor: string; source: string } | null = null;
+  for (const line of mountinfo.split("\n")) {
+    const [before, after] = line.split(" - ");
+    const head = before?.split(" ");
+    const source = after?.split(" ")[1];
+    const majorMinor = head?.[2];
+    const mountPoint = head?.[4]?.replace(/\\([0-7]{3})/g, (_, octal: string) =>
+      String.fromCharCode(Number.parseInt(octal, 8)),
+    );
+    if (
+      majorMinor === undefined ||
+      mountPoint === undefined ||
+      source === undefined ||
+      !(path === mountPoint || path.startsWith(mountPoint === "/" ? "/" : `${mountPoint}/`)) ||
+      (found !== null && mountPoint.length < found.mountPoint.length)
+    ) {
+      continue;
+    }
+    found = { mountPoint, majorMinor, source };
+  }
+  return found === null ? null : { majorMinor: found.majorMinor, source: found.source };
+}
+
+/** The busiest device's share of the interval with I/O in flight; null unless every device is read. */
+export function busiestDeviceShare(
+  before: DiskReading | null,
+  after: DiskReading | null,
+  disks: ReadonlySet<string>,
+): number | null {
+  if (before === null || after === null || disks.size === 0) return null;
+  const elapsed = after.at - before.at;
+  if (elapsed <= 0 || elapsed > CPU_SAMPLE_MAX_AGE_MS) return null;
+  let busiest = 0;
+  for (const disk of disks) {
+    const earlier = before.ticks.get(disk);
+    const later = after.ticks.get(disk);
+    if (earlier === undefined || later === undefined || later < earlier) return null;
+    busiest = Math.max(busiest, Math.min(1, (later - earlier) / elapsed));
+  }
+  return busiest;
+}
+
 export interface PressureSample {
   /** Linux PSI avg10 percentages for memory: the host's, or the server cgroup's without the slice. */
   readonly memorySome: number | null;
@@ -161,6 +228,11 @@ export interface PressureSample {
   /** Linux PSI avg60 percentages; a minute, so a build's burst is not an overload. */
   readonly cpuSome: number | null;
   readonly ioFull: number | null;
+  /**
+   * Share of the last interval the busiest block device under T3's folders had I/O in flight.
+   * Null when it was not read, which leaves `ioFull` as the only signal.
+   */
+  readonly ioBusy: number | null;
   /** One-minute load average per CPU, where PSI is missing. */
   readonly loadPerCpu: number | null;
   /** Share of CPU time idle since the previous sample. */
@@ -182,6 +254,8 @@ const RANK = { none: 0, elevated: 1, severe: 2 } as const;
 // A level is left only well below where it was entered, so it does not flicker.
 const EXIT_RATIO = 0.4;
 const SATURATED_CPU_IDLE = 0.1;
+// io_ticks counts time with I/O in flight, so a device far from its limit can read busy; idle cannot.
+const SATURATED_DEVICE_BUSY = 0.5;
 const SHORT_MEMORY_SHARE = 0.1;
 const GiB = 1024 ** 3;
 
@@ -204,6 +278,8 @@ function grade(
 const cpuPsiLevel = (previous: HostPressureLevel, cpuSome: number) =>
   grade(previous, cpuSome, 25, 60);
 
+const ioPsiLevel = (previous: HostPressureLevel, ioFull: number) => grade(previous, ioFull, 10, 30);
+
 /**
  * Waiting work counts as CPU overload only while the CPUs are nearly all busy, with the same
  * hysteresis. Load also counts disk waits, and host PSI also counts a cgroup outside T3 held at
@@ -214,10 +290,37 @@ function whileCpusBusy(
   level: HostPressureLevel,
   idle: number,
 ): HostPressureLevel {
-  const busy = (at: HostPressureLevel) =>
-    idle < (RANK[previous] >= RANK[at] ? SATURATED_CPU_IDLE / EXIT_RATIO : SATURATED_CPU_IDLE);
-  if (level === "severe" && busy("severe")) return "severe";
-  return level !== "none" && busy("elevated") ? "elevated" : "none";
+  return onlyWhile(
+    level,
+    (at) =>
+      idle < (RANK[previous] >= RANK[at] ? SATURATED_CPU_IDLE / EXIT_RATIO : SATURATED_CPU_IDLE),
+  );
+}
+
+/**
+ * Stalled tasks count as storage overload only while a device is busy. Host PSI also counts tasks
+ * parked in an io_uring completion wait, which the kernel books as iowait: a VM can hold `full`
+ * near 60% on an idle disk.
+ */
+function whileDevicesBusy(
+  previous: HostPressureLevel,
+  level: HostPressureLevel,
+  busy: number,
+): HostPressureLevel {
+  return onlyWhile(
+    level,
+    (at) =>
+      busy >=
+      (RANK[previous] >= RANK[at] ? SATURATED_DEVICE_BUSY * EXIT_RATIO : SATURATED_DEVICE_BUSY),
+  );
+}
+
+function onlyWhile(
+  level: HostPressureLevel,
+  saturated: (at: HostPressureLevel) => boolean,
+): HostPressureLevel {
+  if (level === "severe" && saturated("severe")) return "severe";
+  return level !== "none" && saturated("elevated") ? "elevated" : "none";
 }
 
 function diskLevel(previous: HostPressureLevel, free: number, total: number): HostPressureLevel {
@@ -230,7 +333,8 @@ function diskLevel(previous: HostPressureLevel, free: number, total: number): Ho
 /**
  * `full` means every task waited. The agents slice is throttled first, so it gets looser
  * thresholds. Host PSI also rises for a cgroup outside T3 stalled at its own limit, so beside
- * the slice it counts only while memory is short. An unreadable kind keeps its level.
+ * the slice it counts only while memory is short. Storage counts only while a device under T3's
+ * folders is busy, when that is known. An unreadable kind keeps its level.
  */
 export function nextPressureLevels(
   previous: PressureLevels,
@@ -274,7 +378,12 @@ export function nextPressureLevels(
             sample.cpuIdle,
           )
         : previous.cpu;
-  const io = sample.ioFull === null ? previous.io : grade(previous.io, sample.ioFull, 10, 30);
+  const io =
+    sample.ioFull === null
+      ? previous.io
+      : sample.ioBusy === null
+        ? ioPsiLevel(previous.io, sample.ioFull)
+        : whileDevicesBusy(previous.io, ioPsiLevel(previous.io, sample.ioFull), sample.ioBusy);
   const disk =
     sample.diskFreeBytes === null || sample.diskTotalBytes === null
       ? previous.disk
@@ -623,6 +732,8 @@ const make = Effect.fn("makeHostResources")(function* () {
   const lastSampledAt = yield* Ref.make<number | null>(null);
   const unreadSamples = yield* Ref.make({ memory: 0, cpu: 0, io: 0, disk: 0 });
   const lastHostCpu = yield* Ref.make<CpuReading | null>(null);
+  const backingDisks = yield* Ref.make<ReadonlySet<string> | null>(null);
+  const lastDiskReading = yield* Ref.make<DiskReading | null>(null);
   const lastAgentCpu = yield* Ref.make<{
     readonly at: number;
     readonly usage: ReadonlyMap<string, number>;
@@ -932,6 +1043,67 @@ const make = Effect.fn("makeHostResources")(function* () {
     return { disk, disks };
   });
 
+  const leaf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+  // The whole disk behind a folder, as named in /proc/diskstats. Filesystems such as btrfs report an
+  // anonymous device number, so the mount source names the device then.
+  const backingDisk = Effect.fnUntraced(function* (directory: string) {
+    const real = yield* fs.realPath(directory).pipe(Effect.orElseSucceed(() => directory));
+    const mount = mountBacking(yield* readFile("/proc/self/mountinfo"), real);
+    if (mount === null) return null;
+    const node = yield* fs.realPath(`/sys/dev/block/${mount.majorMinor}`).pipe(
+      Effect.catch(() =>
+        mount.source.startsWith("/dev/")
+          ? fs
+              .realPath(mount.source)
+              .pipe(Effect.flatMap((device) => fs.realPath(`/sys/class/block/${leaf(device)}`)))
+          : Effect.fail(null),
+      ),
+      Effect.orElseSucceed(() => null),
+    );
+    if (node === null) return null;
+    const partition = (yield* readFile(`${node}/partition`)).trim() !== "";
+    return leaf(partition ? node.slice(0, node.lastIndexOf("/")) : node);
+  });
+
+  // One folder on a device that cannot be named (tmpfs, ZFS, NFS) leaves storage judged by PSI alone.
+  const ioDisks = Effect.gen(function* () {
+    const known = yield* Ref.get(backingDisks);
+    if (known !== null) return known;
+    const disks = yield* Effect.forEach(
+      [...new Set([config.baseDir, config.worktreesDir])],
+      backingDisk,
+    );
+    const named = disks.flatMap((disk) => (disk === null ? [] : [disk]));
+    if (named.length < disks.length) return null;
+    const resolved = new Set(named);
+    yield* Ref.set(backingDisks, resolved);
+    return resolved;
+  });
+
+  const readDisks = Effect.gen(function* () {
+    const ticks = parseDiskTicks(yield* readFile("/proc/diskstats"));
+    return ticks.size === 0
+      ? null
+      : ({ at: yield* Clock.currentTimeMillis, ticks } satisfies DiskReading);
+  });
+
+  // Read only while PSI would raise storage pressure; at first, two readings 200 ms apart.
+  const deviceBusy = Effect.gen(function* () {
+    const disks = yield* ioDisks;
+    if (disks === null) return null;
+    const first = yield* readDisks;
+    let latest = first;
+    let busy = busiestDeviceShare(yield* Ref.get(lastDiskReading), first, disks);
+    if (busy === null && first !== null) {
+      yield* Effect.sleep("200 millis");
+      latest = yield* readDisks;
+      busy = busiestDeviceShare(first, latest, disks);
+    }
+    yield* Ref.set(lastDiskReading, latest);
+    return busy;
+  });
+
   // Untraced: it runs every few seconds while a client listens.
   const samplePressure = Effect.fnUntraced(function* () {
     const linux = platform === "linux";
@@ -967,6 +1139,10 @@ const make = Effect.fn("makeHostResources")(function* () {
         ? NodeOS.loadavg()[0]! / Math.max(1, NodeOS.availableParallelism())
         : null;
     const previous = yield* Ref.get(levels);
+    const ioFull = psiAverage(ioPsi, "full", "avg60");
+    // Host PSI also counts tasks waiting on io_uring completions, so an idle disk can read as stalled.
+    const ioBusy =
+      ioFull !== null && ioPsiLevel(previous.io, ioFull) !== "none" ? yield* deviceBusy : null;
     // Host PSI also counts tasks a cgroup outside T3 holds back at its own cpu.max, so a level it
     // would raise is checked against the CPUs and the quotas the server itself has.
     const cgroup =
@@ -1007,7 +1183,8 @@ const make = Effect.fn("makeHostResources")(function* () {
           : Number(memoryAvailable) / Number(memoryTotal),
       darwinMemoryLevel,
       cpuSome,
-      ioFull: psiAverage(ioPsi, "full", "avg60"),
+      ioFull,
+      ioBusy,
       loadPerCpu,
       cpuIdle,
       diskFreeBytes: disk?.free ?? null,
