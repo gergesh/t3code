@@ -4580,6 +4580,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getWorkflowScript: "orchestration.getWorkflowScript",
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
+  moveCommandToBackground: "orchestration.moveCommandToBackground",
   forceStopThread: "orchestration.forceStopThread",
   getTurnItem: "orchestration.getTurnItem",
   launchThread: "orchestration.launchThread",
@@ -5126,6 +5127,36 @@ export class OrchestrationV2StopWorkflowError extends Schema.TaggedError<Orchest
   }
 }
 
+export const OrchestrationV2MoveCommandToBackgroundInput = Schema.Struct({
+  threadId: ThreadId,
+  itemId: TurnItemId,
+});
+export type OrchestrationV2MoveCommandToBackgroundInput =
+  typeof OrchestrationV2MoveCommandToBackgroundInput.Type;
+
+export class OrchestrationV2MoveCommandToBackgroundError extends Schema.TaggedError<OrchestrationV2MoveCommandToBackgroundError>()(
+  "OrchestrationV2MoveCommandToBackgroundError",
+  {
+    threadId: ThreadId,
+    itemId: TurnItemId,
+    reason: Schema.Literals(["not-running", "unsupported", "unavailable", "failed"]),
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    switch (this.reason) {
+      case "not-running":
+        return "This command is no longer running in the foreground.";
+      case "unsupported":
+        return "This provider cannot move a running command to the background.";
+      case "unavailable":
+        return "This command has no live provider session.";
+      case "failed":
+        return "Failed to move the command to the background.";
+    }
+  }
+}
+
 export const OrchestrationV2ForceStopThreadInput = Schema.Struct({
   threadId: ThreadId,
   /** The run the user saw ignore Stop; Force stop refuses once a newer run has started. */
@@ -5417,6 +5448,10 @@ export const OrchestrationV2RpcSchemas = {
   },
   stopWorkflow: {
     input: OrchestrationV2StopWorkflowInput,
+    output: Schema.Void,
+  },
+  moveCommandToBackground: {
+    input: OrchestrationV2MoveCommandToBackgroundInput,
     output: Schema.Void,
   },
   forceStopThread: {

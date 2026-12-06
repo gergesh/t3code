@@ -934,6 +934,14 @@ export interface ProviderAdapterV2SessionRuntime {
     readonly taskId: string;
   }) => Effect.Effect<void, ProviderAdapterV2Error>;
   /**
+   * Lets a foreground command the agent is waiting on keep running in the background, so the turn
+   * continues. Resolves false when that command is not in the foreground any more.
+   */
+  readonly moveCommandToBackground?: (input: {
+    readonly providerThread: OrchestrationV2ProviderThread;
+    readonly toolUseId: string;
+  }) => Effect.Effect<boolean, ProviderAdapterV2Error>;
+  /**
    * Marks or unmarks background tasks the agent will resume from, using the ids the agent saw.
    * Ids not running on this provider thread come back unmatched and change nothing. Each mark
    * replaces the last, so `needsUserAction` is set only while `awaited` is, and a plain mark clears it.

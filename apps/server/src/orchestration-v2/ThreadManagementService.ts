@@ -16,6 +16,8 @@ import {
   isListedThreadLineage,
   isOrchestrationV2WorkActive,
   MessageId,
+  OrchestrationV2MoveCommandToBackgroundError,
+  type OrchestrationV2MoveCommandToBackgroundInput,
   OrchestrationV2StopWorkflowError,
   type OrchestrationV2StopWorkflowInput,
   OrchestrationV2ForceStopThreadError,
@@ -553,6 +555,9 @@ export interface ThreadManagementServiceShape {
   readonly stopWorkflow: (
     input: OrchestrationV2StopWorkflowInput,
   ) => Effect.Effect<void, OrchestrationV2StopWorkflowError>;
+  readonly moveCommandToBackground: (
+    input: OrchestrationV2MoveCommandToBackgroundInput,
+  ) => Effect.Effect<void, OrchestrationV2MoveCommandToBackgroundError>;
   /**
    * Kills the thread's agent for a provider that no longer responds, then ends
    * its turn as interrupted. Never kills a process other working threads share.
@@ -1905,6 +1910,68 @@ const make = Effect.gen(function* () {
     (effect, input) => effect.pipe((effect) => threadDispatch.withLock(input.threadId, effect)),
   );
 
+  const moveCommandToBackground: ThreadManagementServiceShape["moveCommandToBackground"] =
+    Effect.fn("ThreadManagementService.moveCommandToBackground")(
+      function* (input) {
+        const fail = (
+          reason: OrchestrationV2MoveCommandToBackgroundError["reason"],
+          cause?: unknown,
+        ) =>
+          new OrchestrationV2MoveCommandToBackgroundError({
+            ...input,
+            reason,
+            ...(cause === undefined ? {} : { cause }),
+          });
+        const records = yield* orchestrator
+          .getThreadRecords(input.threadId, ["turnItems", "providerThreads"])
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        if (records.thread.deletedAt !== null) return yield* fail("unavailable");
+        const limit = yield* DispatchModeLimit;
+        const exceeded =
+          limit === undefined ? undefined : exceededDispatchModeLimit(limit, records.thread);
+        if (limit !== undefined && exceeded !== undefined) {
+          if (limit.refused !== undefined) {
+            yield* Ref.set(limit.refused, {
+              threadId: input.threadId,
+              runtimeMode: records.thread.runtimeMode,
+              interactionMode: records.thread.interactionMode,
+              mode: exceeded,
+            });
+          }
+          return yield* fail("unavailable");
+        }
+        const item = records.turnItems.find((candidate) => candidate.id === input.itemId);
+        if (item === undefined || item.type !== "command_execution" || item.status !== "running") {
+          return yield* fail("not-running");
+        }
+        const providerThread = records.providerThreads.find(
+          (candidate) =>
+            candidate.id === item.providerThreadId && candidate.appThreadId === input.threadId,
+        );
+        const toolUseId = item.nativeItemRef?.nativeId;
+        if (
+          providerThread?.providerSessionId == null ||
+          toolUseId == null ||
+          toolUseId.length === 0
+        ) {
+          return yield* fail("unavailable");
+        }
+        const runtime = yield* sessions
+          .get(providerThread.providerSessionId)
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        if (Option.isNone(runtime)) return yield* fail("unavailable");
+        if (runtime.value.moveCommandToBackground === undefined) return yield* fail("unsupported");
+        const moved = yield* runtime.value
+          .moveCommandToBackground({ providerThread, toolUseId })
+          .pipe(
+            Effect.timeout("15 seconds"),
+            Effect.mapError((cause) => fail("failed", cause)),
+          );
+        if (!moved) return yield* fail("not-running");
+      },
+      (effect, input) => effect.pipe((effect) => threadDispatch.withLock(input.threadId, effect)),
+    );
+
   const awaitBackgroundTasks: ThreadManagementServiceShape["awaitBackgroundTasks"] = Effect.fn(
     "ThreadManagementService.awaitBackgroundTasks",
   )(function* (input) {
@@ -2230,6 +2297,7 @@ const make = Effect.gen(function* () {
     interruptThread,
     stopDelegatedTasks,
     stopWorkflow,
+    moveCommandToBackground,
     forceStopThread,
     awaitBackgroundTasks,
     getThreadEventSequence: orchestrator.getThreadEventSequence,
