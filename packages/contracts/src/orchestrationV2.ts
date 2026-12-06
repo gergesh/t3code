@@ -52,6 +52,7 @@ import { AuthMcpClientAccess } from "./auth.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
+import { AgentRoleName } from "./agentRoles.ts";
 import { ThreadTitleRegenerationOutcome } from "./threadTitle.ts";
 import { ThreadToolOverrides } from "./agentTools.ts";
 import {
@@ -639,6 +640,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
+  /** The `.agents/roles` role this thread acts as; absent or null for none. */
+  role: Schema.optional(Schema.NullOr(Schema.String)),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -905,6 +908,8 @@ export type OrchestrationV2ThreadLaunchWorkspaceStrategy =
   typeof OrchestrationV2ThreadLaunchWorkspaceStrategy.Type;
 
 export const ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE = "workspace_preparation_failed";
+/** A turn could not start because the thread's worktree folder is gone. */
+export const ORCHESTRATION_V2_WORKSPACE_MISSING_FAILURE_CODE = WORKSPACE_MISSING_ERROR_CODE;
 
 /** What a run returned as data: a value the server accepted against the run's `outputSchema`. */
 export const OrchestrationV2RunOutput = Schema.Struct({
@@ -979,6 +984,8 @@ export const OrchestrationV2RunAttempt = Schema.Struct({
   id: RunAttemptId,
   // Provider-thread rows can be reused after recovery; retain the native input destination.
   nativeThreadId: Schema.optional(Schema.String),
+  /** The role brief sent with this attempt's prompt (`<role>:<digest>`), or "off" when it ended. */
+  roleNote: Schema.optional(Schema.String),
   runId: RunId,
   attemptOrdinal: PositiveInt,
   rootNodeId: NodeId,
@@ -2260,6 +2267,8 @@ export const OrchestrationV2TurnItem = Schema.Union([
     message: Schema.String,
     level: Schema.optional(OrchestrationV2SystemNoticeLevel),
     mcpSignIn: Schema.optional(OrchestrationV2McpSignIn),
+    /** Also told to the agent, ahead of the next message it receives. */
+    forAgent: Schema.optional(Schema.Literal(true)),
   }),
   Schema.Struct({
     ...OrchestrationV2TurnItemBaseFields,
@@ -2710,6 +2719,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
+  /** The `.agents/roles` role this thread acts as; absent or null for none. */
+  role: Schema.optional(Schema.NullOr(Schema.String)),
   lastVisitedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   opens: Schema.optional(LenientThreadOpens),
   titleRegeneration: Schema.optional(
@@ -2798,6 +2809,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   tags: OrchestrationV2ThreadShell.fields.tags,
   group: OrchestrationV2ThreadShell.fields.group,
   toolOverrides: OrchestrationV2ThreadShell.fields.toolOverrides,
+  role: OrchestrationV2ThreadShell.fields.role,
   lastVisitedAt: OrchestrationV2ThreadShell.fields.lastVisitedAt,
   opens: OrchestrationV2ThreadShell.fields.opens,
   titleRegeneration: OrchestrationV2ThreadShell.fields.titleRegeneration,
@@ -3316,6 +3328,8 @@ export const OrchestrationV2TurnItemJson = Schema.Union([
     message: Schema.String,
     level: Schema.optional(OrchestrationV2SystemNoticeLevel),
     mcpSignIn: Schema.optional(OrchestrationV2McpSignIn),
+    /** Also told to the agent, ahead of the next message it receives. */
+    forAgent: Schema.optional(Schema.Literal(true)),
   }),
   Schema.Struct({
     ...OrchestrationV2TurnItemJsonBaseFields,
@@ -3718,6 +3732,8 @@ export const OrchestrationV2Command = Schema.Union([
     delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
     /** Only the server sets this, for a thread that is a workflow run's agent step. */
     workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
+    role: Schema.optional(AgentRoleName),
+    tags: Schema.optional(Schema.Array(ThreadTag)),
     importedNativeThread: Schema.optional(
       Schema.Struct({
         ref: Schema.Struct({
@@ -3889,9 +3905,13 @@ export const OrchestrationV2Command = Schema.Union([
     continuation: Schema.optional(Schema.Struct({ messageId: MessageId, text: Schema.String })),
     /** Reject unless no message or run has landed on this thread. */
     expectedEmpty: Schema.optional(Schema.Boolean),
+    /** Recorded in the thread and told to the agent with its next message, without starting a turn. */
+    notice: Schema.optional(TrimmedNonEmptyString),
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),
     /** Link (object) or unlink (null) a pull request; absent leaves it unchanged. */
     linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+    /** Give the thread a role (name) or take it away (null); absent leaves it unchanged. */
+    role: Schema.optional(Schema.NullOr(AgentRoleName)),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.link"),
@@ -4201,6 +4221,7 @@ export const OrchestrationV2Command = Schema.Union([
     parentNodeId: NodeId,
     task: TrimmedNonEmptyString,
     title: Schema.optional(TrimmedNonEmptyString),
+    role: Schema.optional(AgentRoleName),
     modelSelection: ModelSelection,
     runtimeMode: RuntimeMode,
     interactionMode: ProviderInteractionMode,
@@ -4580,6 +4601,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getWorkflowScript: "orchestration.getWorkflowScript",
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
+  moveCommandToBackground: "orchestration.moveCommandToBackground",
   forceStopThread: "orchestration.forceStopThread",
   getTurnItem: "orchestration.getTurnItem",
   launchThread: "orchestration.launchThread",
@@ -4661,6 +4683,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
+  role: Schema.optional(AgentRoleName),
   workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy,
   /** The group a new thread starts in. Ignored for an existing thread or while Thread groups is off. */
   group: Schema.optional(ThreadGroup),
@@ -5126,6 +5149,36 @@ export class OrchestrationV2StopWorkflowError extends Schema.TaggedError<Orchest
   }
 }
 
+export const OrchestrationV2MoveCommandToBackgroundInput = Schema.Struct({
+  threadId: ThreadId,
+  itemId: TurnItemId,
+});
+export type OrchestrationV2MoveCommandToBackgroundInput =
+  typeof OrchestrationV2MoveCommandToBackgroundInput.Type;
+
+export class OrchestrationV2MoveCommandToBackgroundError extends Schema.TaggedError<OrchestrationV2MoveCommandToBackgroundError>()(
+  "OrchestrationV2MoveCommandToBackgroundError",
+  {
+    threadId: ThreadId,
+    itemId: TurnItemId,
+    reason: Schema.Literals(["not-running", "unsupported", "unavailable", "failed"]),
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    switch (this.reason) {
+      case "not-running":
+        return "This command is no longer running in the foreground.";
+      case "unsupported":
+        return "This provider cannot move a running command to the background.";
+      case "unavailable":
+        return "This command has no live provider session.";
+      case "failed":
+        return "Failed to move the command to the background.";
+    }
+  }
+}
+
 export const OrchestrationV2ForceStopThreadInput = Schema.Struct({
   threadId: ThreadId,
   /** The run the user saw ignore Stop; Force stop refuses once a newer run has started. */
@@ -5417,6 +5470,10 @@ export const OrchestrationV2RpcSchemas = {
   },
   stopWorkflow: {
     input: OrchestrationV2StopWorkflowInput,
+    output: Schema.Void,
+  },
+  moveCommandToBackground: {
+    input: OrchestrationV2MoveCommandToBackgroundInput,
     output: Schema.Void,
   },
   forceStopThread: {

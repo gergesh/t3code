@@ -7,6 +7,11 @@ import {
   requiresDefaultBranchConfirmation,
 } from "@t3tools/client-runtime/state/vcs";
 import type { ThreadRepositorySection } from "@t3tools/client-runtime/state/thread-repositories";
+import {
+  resolveVcsTerminology,
+  resolveVcsUnsupportedReason,
+  supportsVcsActions,
+} from "@t3tools/shared/vcs";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../../lib/changeRequestTerm";
@@ -54,6 +59,7 @@ import {
   useLinkedPullRequestLines,
 } from "../LinkedPullRequestList";
 import { useLinkedPullRequestActions } from "../useLinkedPullRequestActions";
+import { VcsFallbackNotice } from "../VcsFallbackNotice";
 
 type GitOverviewSheetProps = StaticScreenProps<
   {
@@ -142,6 +148,9 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   const listsRepositories = repository === undefined && selectedThreadProject !== null;
   const reachesTracked =
     projectRepositoryCount > 0 && (selectedThreadWorktreePath === null || taskFolder !== null);
+  const vcsTerminology = resolveVcsTerminology(gitStatus.data);
+  const vcsActionsSupported = supportsVcsActions(gitStatus.data);
+  const vcsUnsupportedReason = resolveVcsUnsupportedReason(gitStatus.data);
   const currentBranchLabel =
     repository !== undefined
       ? repository.name
@@ -150,12 +159,12 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
           ((taskFolder === null ? null : selectedThread?.branch) ??
           selectedThreadProject?.title ??
           gt`Repositories`)
-        : (gitStatus.data?.refName ?? selectedThread?.branch ?? gt`Detached HEAD`);
+        : (gitStatus.data?.refName ?? selectedThread?.branch ?? vcsTerminology.noRefLabel);
   const currentStatusSummary =
     repository !== undefined
       ? gitStatus.data?.isRepo
-        ? `${gitStatus.data.refName ?? gt`Detached HEAD`} · ${statusSummary(gitStatus.data, m)}`
-        : statusSummary(gitStatus.data, m)
+        ? `${gitStatus.data.refName ?? vcsTerminology.noRefLabel} · ${statusSummary(gitStatus.data, m, vcsTerminology)}`
+        : statusSummary(gitStatus.data, m, vcsTerminology)
       : taskFolder !== null && trackedRepositoryCount > 0
         ? gt`${plural(
             { count: taskFolder.repositories.length },
@@ -172,7 +181,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
                 other: part`${{ count: trackedRepositoryCount }} repositories`,
               },
             )}`
-          : statusSummary(gitStatus.data, m);
+          : statusSummary(gitStatus.data, m, vcsTerminology);
   const currentWorktreePath = repository === undefined ? selectedThreadWorktreePath : null;
   const gitOperationLabel = gitState.gitOperationLabel;
   const busy = gitOperationLabel !== null;
@@ -184,10 +193,14 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   const sheetMenuItems = menuItems.map((item) => ({
     item: {
       ...item,
-      disabled: item.disabled || (!canWriteSourceControl && item.kind !== "open_pr"),
+      disabled:
+        !vcsActionsSupported ||
+        item.disabled ||
+        (!canWriteSourceControl && item.kind !== "open_pr"),
     },
     disabledReason:
-      !canWriteSourceControl && item.kind !== "open_pr"
+      vcsUnsupportedReason ??
+      (!canWriteSourceControl && item.kind !== "open_pr"
         ? gt`This connection cannot change source control.`
         : getGitActionDisabledReason(
             {
@@ -197,7 +210,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
               hasOriginRemote: hasPrimaryRemote,
             },
             m,
-          ),
+          )),
   }));
 
   const term = changeRequestTermKind(
@@ -205,6 +218,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   );
 
   const openExistingPr = async () => {
+    if (!vcsActionsSupported) return;
     const prUrl = gitStatus.data?.pr?.state === "open" ? gitStatus.data.pr.url : null;
     if (!prUrl) {
       Dialog.alert(
@@ -219,9 +233,9 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
         gt`${select(
           { term },
           {
-            mr: "This branch does not have an open merge request.",
-            cr: "This branch does not have an open change request.",
-            other: "This branch does not have an open pull request.",
+            mr: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open merge request.`,
+            cr: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open change request.`,
+            other: part`This ${{ refNoun: vcsTerminology.refNoun }} does not have an open pull request.`,
           },
         )}`,
       );
@@ -250,7 +264,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   };
 
   const runActionWithPrompt = async (input: GitActionRequestInput) => {
-    if (!canWriteSourceControl) return;
+    if (!vcsActionsSupported || !canWriteSourceControl) return;
     const confirmableAction =
       input.action === "push" ||
       input.action === "create_pr" ||
@@ -283,7 +297,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   };
 
   const onPressMenuItem = async (item: (typeof menuItems)[number]) => {
-    if (item.disabled) return;
+    if (!vcsActionsSupported || item.disabled) return;
     if (item.kind === "open_pr") {
       await openExistingPr();
       return;
@@ -411,7 +425,20 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
         <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />
       }
     >
-      {repository === undefined && linkedPrLines.length > 0 ? (
+      {gitStatus.data?.vcs?.kind === "git" && selectedThreadProject?.workspaceRoot ? (
+        <VcsFallbackNotice
+          environmentId={environmentId}
+          repository={selectedThreadProject.workspaceRoot}
+          notice={gitStatus.data.vcs.notice}
+          reason={vcsUnsupportedReason}
+        />
+      ) : null}
+      {vcsUnsupportedReason ? (
+        <Text accessibilityRole="alert" className="text-warning-foreground">
+          {vcsUnsupportedReason}
+        </Text>
+      ) : null}
+      {repository === undefined && vcsActionsSupported && linkedPrLines.length > 0 ? (
         <ListSection
           title={gt`${select(
             { term: changeRequestTermKind(linkedPrActions.terminology) },
@@ -462,8 +489,11 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
                     )}`
                   : gt`This connection cannot change source control.`
               }
-              disabled={!canWriteSourceControl || busy || !isRepo}
-              onPress={() => void gitActions.onPullSelectedThreadBranch()}
+              disabled={!vcsActionsSupported || !canWriteSourceControl || busy || !isRepo}
+              onPress={() => {
+                if (!vcsActionsSupported) return;
+                void gitActions.onPullSelectedThreadBranch();
+              }}
             />
           ) : null}
         </ListSection>
@@ -492,10 +522,13 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
                 description={
                   trackedRepositoryCount > 0
                     ? gt`Inspect turn diffs`
-                    : gt`Inspect changes, uncommitted edits, and turn diffs`
+                    : vcsTerminology.preserveReviewSectionTitles
+                      ? gt`Inspect ${{ workspaceNoun: vcsTerminology.workspaceNoun }} changes and turn diffs`
+                      : gt`Inspect changes, uncommitted edits, and turn diffs`
                 }
-                disabled={busy || !(isRepo || trackedRepositoryCount > 0)}
+                disabled={!vcsActionsSupported || busy || !(isRepo || trackedRepositoryCount > 0)}
                 onPress={() => {
+                  if (!vcsActionsSupported) return;
                   const params = { environmentId, threadId };
                   if (presentation === "sheet") {
                     navigation.dispatch(StackActions.replace("ThreadReview", params));
@@ -508,21 +541,22 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
               />
               <ListRow
                 icon="point.topleft.down.curvedto.point.bottomright.up"
-                label={gt`Branches & worktrees`}
+                label={gt`${{ refNounPluralTitle: vcsTerminology.refNounPluralTitle }} & ${{ workspaceNounPlural: vcsTerminology.workspaceNounPlural }}`}
                 description={
                   canChangeThreadBranch
-                    ? gt`Switch branch, create branch, or move to a worktree`
-                    : gt`View branches and worktrees`
+                    ? gt`Switch ${{ refNoun: vcsTerminology.refNoun }}, create ${{ refNoun: vcsTerminology.refNoun }}, or move to a ${{ workspaceNoun: vcsTerminology.workspaceNoun }}`
+                    : gt`View ${{ refNounPlural: vcsTerminology.refNounPlural }} and ${{ workspaceNounPlural: vcsTerminology.workspaceNounPlural }}`
                 }
-                disabled={busy || !isRepo}
-                onPress={() =>
+                disabled={!vcsActionsSupported || busy || !isRepo}
+                onPress={() => {
+                  if (!vcsActionsSupported) return;
                   presentRoute(() =>
                     navigation.navigate("GitBranches", {
                       environmentId: String(environmentId),
                       threadId: String(threadId),
                     }),
-                  )
-                }
+                  );
+                }}
               />
               {linkedPrActions.canLink ? (
                 <ListRow
@@ -543,6 +577,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
                       other: "Attach a pull request by URL or number",
                     },
                   )}`}
+                  disabled={!vcsActionsSupported}
                   onPress={linkedPrActions.promptLink}
                 />
               ) : null}
@@ -563,7 +598,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
       ) : null}
 
       {currentWorktreePath ? (
-        <ListSection title={gt`Worktree`}>
+        <ListSection title={vcsTerminology.workspaceNounTitle}>
           <Text selectable textRole="footnote" className="p-4 text-foreground-muted">
             {currentWorktreePath}
           </Text>

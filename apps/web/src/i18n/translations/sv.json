@@ -3142,24 +3142,6 @@
   "e7b903477a595cf7": "Pusha",
   "f6a09d428343a9b9": ["Visa ", ["shortLabel"]],
   "2143520ca11ac13e": ["Skapa ", ["shortLabel"]],
-  "cdaf8495788f5c45": "Git-åtgärd pågår.",
-  "0b2a63f4f56a2294": "Git-status är inte tillgänglig.",
-  "09afcdf63ff36582": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Skapa och checka ut en gren innan du pushar eller öppnar en ändringsbegäran.",
-        "mr": "Skapa och checka ut en gren innan du pushar eller öppnar en MR.",
-        "other": [
-          "Skapa och checka ut en gren innan du pushar eller öppnar ",
-          ["changeRequest"],
-          "."
-        ],
-        "pr": "Skapa och checka ut en gren innan du pushar eller öppnar en PR."
-      }
-    ]
-  ],
   "c8d546b7a4352f76": "Committa och pusha",
   "8606cf0257c46069": ["Committa, pusha och ", ["shortLabel"]],
   "f6aa056be674d440": [
@@ -3178,150 +3160,16 @@
       }
     ]
   ],
-  "874f580f14f98712": "Inga lokala commits att pusha.",
   "b13035c4c3e6ccae": ["Pusha och skapa ", ["shortLabel"]],
-  "1c62465168172651": "Synka gren",
-  "a4cec41b7334e4c0": "Grenen har divergerat från upstream. Rebasa/merga först.",
   "ffc50cdf55ade72c": "Pulla",
-  "773c05ddfc6e1fd3": "Grenen är uppdaterad. Ingen åtgärd behövs.",
-  "4ff099da295322ea": "Worktree är ren. Gör ändringar innan du committar.",
   "3185100fcff5e9b5": "Commit är inte tillgängligt just nu.",
-  "208b09bf47d09af2": "Frånkopplat HEAD: checka ut en gren innan du pushar.",
-  "4c0ada2e443d6ec8": "Committa eller stasha lokala ändringar innan du pushar.",
-  "967be4590b4e8cee": "Grenen ligger efter upstream. Pulla/rebasa innan du pushar.",
   "2f6451d740159f3f": "Lägg till en ”origin”-remote innan du pushar.",
   "ab6c5c4ec7614435": "Push är inte tillgängligt just nu.",
   "e0080dcb2944e8cd": ["Visa ", ["shortLabel"], " är inte tillgängligt just nu."],
-  "c078adba3169f37a": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Frånkopplat HEAD: checka ut en gren innan du skapar en ändringsbegäran.",
-        "mr": "Frånkopplat HEAD: checka ut en gren innan du skapar en MR.",
-        "other": ["Frånkopplat HEAD: checka ut en gren innan du skapar ", ["changeRequest"], "."],
-        "pr": "Frånkopplat HEAD: checka ut en gren innan du skapar en PR."
-      }
-    ]
-  ],
-  "4fd533f92a56594a": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Lägg till en fjärr som heter ”origin” innan du skapar en ändringsbegäran.",
-        "mr": "Lägg till en fjärr som heter ”origin” innan du skapar en MR.",
-        "other": ["Lägg till en fjärr som heter ”origin” innan du skapar ", ["changeRequest"], "."],
-        "pr": "Lägg till en fjärr som heter ”origin” innan du skapar en PR."
-      }
-    ]
-  ],
-  "9e63c7a3ca9ae59d": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Inga lokala commits att ta med i en ändringsbegäran.",
-        "mr": "Inga lokala commits att ta med i en MR.",
-        "other": ["Inga lokala commits att ta med i ", ["changeRequest"], "."],
-        "pr": "Inga lokala commits att ta med i en PR."
-      }
-    ]
-  ],
-  "4fcad24f8b86e331": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "Grenen ligger efter upstream. Gör pull/rebase innan du skapar en ändringsbegäran.",
-        "mr": "Grenen ligger efter upstream. Gör pull/rebase innan du skapar en MR.",
-        "other": [
-          "Grenen ligger efter upstream. Gör pull/rebase innan du skapar ",
-          ["changeRequest"],
-          "."
-        ],
-        "pr": "Grenen ligger efter upstream. Gör pull/rebase innan du skapar en PR."
-      }
-    ]
-  ],
   "c81b5fc1ee2bc0e6": ["Skapa ", ["shortLabel"], " är inte tillgängligt just nu."],
-  "bc98e8d56c68de29": "Committa och pusha till standardgrenen?",
-  "7421576012c25066": [
-    "Den här åtgärden committar och pushar ändringar på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-  ],
   "cf48122cc0de72b7": ["Committa och pusha till ", ["branch"]],
-  "c6a62a801b7b9054": "Pusha till standardgrenen?",
-  "01717a8c21b9b8f8": [
-    "Den här åtgärden pushar lokala commits på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-  ],
   "3e12875cfcd4c782": ["Pusha till ", ["branch"]],
-  "f4f6ceda3c10578f": ["Committa, pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
-  "4680723b6d1db669": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": [
-          "Den här åtgärden committar, pushar och skapar en ändringsbegäran på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "mr": [
-          "Den här åtgärden committar, pushar och skapar en MR på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "other": [
-          "Den här åtgärden committar, pushar och skapar ",
-          ["changeRequest"],
-          " på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "pr": [
-          "Den här åtgärden committar, pushar och skapar en PR på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ]
-      }
-    ]
-  ],
   "736e4e2ee18a6b47": ["Committa, pusha och skapa ", ["shortLabel"]],
-  "5fa8f1eec56e4cc5": ["Pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
-  "6d3dd673a2fcb218": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": [
-          "Den här åtgärden pushar lokala commits och skapar en ändringsbegäran på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "mr": [
-          "Den här åtgärden pushar lokala commits och skapar en MR på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "other": [
-          "Den här åtgärden pushar lokala commits och skapar ",
-          ["changeRequest"],
-          " på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ],
-        "pr": [
-          "Den här åtgärden pushar lokala commits och skapar en PR på ”",
-          ["branch"],
-          "”. Du kan fortsätta på den här grenen eller skapa en funktionsgren och köra samma åtgärd där."
-        ]
-      }
-    ]
-  ],
   "12ebc88b678d7a97": "Det går inte att bläddra bland ärenden för den här värden än.",
   "bee6095ec0820dd2": "Inte ansluten. Lägg till din personliga API-nyckel för att lista dess ärenden.",
   "6c9e9697e0097edd": "Inte ansluten. Lägg till din API-token för att lista dess ärenden.",
@@ -3474,7 +3322,6 @@
   "0c09a0edd1762e4d": "Inte rapporterat",
   "c9e7bc311a041f09": "Projekt",
   "d842d00ea0b81447": "Gren",
-  "b92ed6e2a1ff7185": "Worktree",
   "4e224d52b9ff3685": "Arbetsyta",
   "63288c286cbe98fd": [
     [
@@ -6353,26 +6200,13 @@
   "9cf217639b7829ef": "Växla huvudsidofält",
   "5a5871ff4f304d82": ["Växla huvudsidofält (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Trådar",
-  "9ca05b5fe661652d": "Sök refs...",
-  "ed84bc1fcb047d58": "Starta worktree från fjärrgrenen",
   "abe09be0859888d6": "aktuell",
-  "35305496295eb206": "worktree",
   "741ff4e0a092e805": "fjärr",
   "1dc0cb0161f8c271": "standard",
-  "4a293e5eccd4847d": "Inga refs hittades.",
   "24f207ab3dee1a15": "Starta från fjärrgrenen",
-  "4cc01e8063a057e9": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
-  "688481c7d3782a33": "Ny worktree",
-  "83a00a8b00f571db": "Aktuell utcheckning",
   "a54a9f0d562e75b2": "Rekursivt",
   "6da640c1bb806b85": "Bara översta nivån",
   "c9b52596d9e065c0": "Hoppa över",
-  "3156e97be5954f86": "Aktuell worktree",
-  "cd3933c4d1740135": "Worktree",
-  "beb2286a4d9c291d": "Lokal utcheckning",
-  "b1c1e5a7e24221a9": ["Föregående worktree (", ["branch"], ")"],
-  "f21a2cf51b1d4f5b": "Föregående worktree",
-  "08313078e159e90b": "Välj ref",
   "f652df7b3176c9d3": ["Från ", ["branch"], " (fjärr)"],
   "26219f91e1ed3059": ["Från ", ["branch"]],
   "3751256d2cd6d469": "Kopiera fullständig sökväg",
@@ -6381,7 +6215,6 @@
   "f438670e424867a6": "Det gick inte att kopiera sökvägen",
   "715bb3406a22f84d": "Varje repo utgår från sin egen standardgren",
   "5b971ee9c0fee782": ["Repon utgår från ", ["branch"], " där den finns"],
-  "094778b30d68d027": "Varje modell startar i sin egen worktree.",
   "a1ebe663f55465b5": "Kör på",
   "3ee53199085cd423": ["Körkontext: ", ["context"]],
   "e7fa4b36cd271dda": "Balansera automatiskt",
@@ -6402,12 +6235,7 @@
       }
     ]
   ],
-  "476a92fc75aeca50": "Det gick inte att kopiera grennamnet",
-  "620720c79310b6cc": "Kopiera grennamn",
   "9cfd588a0efbbefe": "Åtgärden är inte tillgänglig",
-  "1a50da7907b4246c": "Den här anslutningen kan inte ändra trådens gren.",
-  "b3b403f3da9bdafa": "Det gick inte att byta ref.",
-  "ea8f9e590847b239": "Det gick inte att skapa och byta ref.",
   "a4a93c4de965adfb": [
     "Checka ut ",
     [
@@ -6421,14 +6249,6 @@
     ]
   ],
   "cfda2965d282afc2": ["Gren: ", ["branch"]],
-  "56e37d3423dd9ed7": [
-    "Skapa ny ref ”",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "”"
-  ],
   "d4b2f7ee5a355f8b": "Arbetsyta",
   "52fe31800606ec22": "Lägg till på en annan dator",
   "73aa44f35aa128cb": "Insikt",
@@ -6544,7 +6364,6 @@
   "2bf8fbd744403f7e": "Sidochattar är inte redo än. Försök igen om en stund.",
   "d8eefaa63f4e7c6d": "Uppdatera den här miljöns T3 Code-server för att använda sidochattar.",
   "04c97ae61f290b83": "Sidochattar startar efter det första meddelandet.",
-  "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
   "f8abce94738017ae": "Det gick inte att komprimera kontexten.",
   "b5c3bd0f05b3cde3": "Chatten kan inte ta emot inmatning just nu.",
   "a4207f6bc2774754": [
@@ -6563,7 +6382,6 @@
   "0d6d366bbbfd7ebe": "Spolar tillbaka konversationen",
   "5fe8a6634a3529f6": "Skickar feedback",
   "67a503b54c93e830": "Meddelanden läses in",
-  "1d71de619ed453a1": "Förbereder worktree",
   "14e47f82040ceff1": "Urklipps-API:t är inte tillgängligt vid kopiering av kommandot.",
   "fe23c9028563a843": "Kunde inte kopiera kommandot till urklipp.",
   "53aa3165c34a2082": "Kopiera kommando",
@@ -6829,7 +6647,6 @@
   "44ef16f15cee8fc2": "Projektmapp",
   "e1672565cc9545a3": "Läser in diff för verktygsanropet...",
   "fe4b289ff5686116": "Läser in diff för kontrollpunkten...",
-  "8fa199f02cb1cd36": "Läser in ej committade ändringar...",
   "77db329b7ed9ed27": "Läser in commit...",
   "3f0383fb3807f7e0": "Läser in ändringar...",
   "6a04fa75dce373d6": "Diffens filinnehåll är inte tillgängligt för den här markeringen.",
@@ -6907,7 +6724,6 @@
   "5b7b7366f302e12a": "Ändra storlek på ändrade filer",
   "9223c987b1aa4fd1": [["section"], "-filer"],
   "3e9ddb26c2c59bcc": "Ändringar",
-  "d293587abc871e7c": "Ej committat",
   "8f3906e1adcda127": "Senaste omgången",
   "c35ff689e28afdcf": "Omgång",
   "82a4da72cb6480e3": [
@@ -6922,13 +6738,10 @@
   "847e680908469878": "Inga commits på den här grenen.",
   "fb8a1e48976d91c6": "Alla repon",
   "b05ec52a0eda3bc3": "mot",
-  "9c21691ac8882b97": "Gren",
   "b829a31946e29c7d": "Remote",
-  "9cc4c84be333328c": "Inga matchande refs.",
   "98ff214e63fcf542": "Automatisk",
   "e5463739226a8465": "Bara fjärrgren",
   "91d60479372e2ffe": "Välj en tråd för att granska omgångarnas diffar.",
-  "5ddb7a524b64a923": "Omgångsdiffar är inte tillgängliga eftersom projektet inte är ett git-repo.",
   "bc426d9d8f686f71": "Inga slutförda omgångar än.",
   "2c7dd1701c1e4878": "Leverantören sparade filinnehåll utan diff.",
   "7af7238975f15a8f": "Läser in kod...",
@@ -6943,214 +6756,7 @@
   "e72aa4c8d6e56a06": "Arbetsstation",
   "02f954df6654aca8": "Pullar de senaste ändringarna...",
   "d200c02e56cb9211": "Startar versionshanteringsåtgärd...",
-  "ee305820609daa52": [
-    "Skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
-  "fc9af00a3347422a": "Frånkopplat HEAD: checka ut en gren innan du pushar.",
-  "0e4a55bdfb0b9fb0": [
-    "Frånkopplat HEAD: checka ut en gren innan du skapar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "3c4da94a008519d5": [
-    "Lägg till en fjärr som heter ”origin” innan du skapar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "65cef200492b607e": [
-    "Inga lokala commits att ta med i en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "189b1a906df3d964": [
-    "Grenen ligger efter upstream. Gör pull/rebase innan du skapar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "0dd8d1a75035a47b": [
-    "Att skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    " är inte tillgängligt just nu."
-  ],
-  "b87a3af9ef659e2f": [
-    "Skapa och checka ut en ref innan du pushar eller öppnar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "3df90f5b06721f36": [
-    "Committa, pusha och ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publicera repo",
-  "7f15d170cbbd82d3": [
-    "Pusha och skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
-  "6078e9c80c32167c": "Synka ref",
-  "351b04db6c0f7bf3": "Pulla",
-  "8d21a36c50817d28": "Committa och pusha till standard-ref?",
-  "af57c02fba4796eb": [
-    "Den här åtgärden committar och pushar ändringar på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här ref:en eller skapa en funktions-ref och köra samma åtgärd där."
-  ],
-  "5f4980dd0a7a9aaf": "Pusha till standard-ref?",
-  "732da04597899d56": [
-    "Den här åtgärden pushar lokala commits på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här ref:en eller skapa en funktions-ref och köra samma åtgärd där."
-  ],
-  "50530ad975161ce8": [
-    "Committa, pusha och skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " från standardref?"
-  ],
-  "a4f25ab910bc2f7d": [
-    "Den här åtgärden committar, pushar och skapar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    " på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här refen eller skapa en funktionsref och köra samma åtgärd där."
-  ],
-  "18592efd7024bc8e": [
-    "Committa, pusha och skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
-  "65af7e4aff7b9ddf": [
-    "Pusha och skapa ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " från standardref?"
-  ],
-  "69977e7278a417ed": [
-    "Den här åtgärden pushar lokala commits och skapar en ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    " på ”",
-    ["branch"],
-    "”. Du kan fortsätta på den här refen eller skapa en funktionsref och köra samma åtgärd där."
-  ],
-  "4baef1042216985d": [
-    "Det finns inga ändringar att committa, så det går inte att namnge en funktionsgren. Skapa en gren själv eller fortsätt på ",
-    ["branch"],
-    "."
-  ],
-  "84dcdb4105742ccf": [
-    "Den här åtgärden committar inte dina ändringar, så det går inte att namnge en funktionsgren. Skapa en gren själv eller fortsätt på ",
-    ["branch"],
-    "."
-  ],
   "78506b3d25672be9": "Leverantörsstatus är inte tillgänglig. Öppna Inställningar -> Versionshantering och ärenden och sök igen.",
   "3dba95e1ca31e303": [
     ["provider"],
@@ -7199,29 +6805,12 @@
   "a2387337845d97a8": "Det går inte att öppna redigeraren.",
   "f82a455291991916": "Det gick inte att öppna filen",
   "6a79152ed8331ff2": "Git-initieringen misslyckades",
-  "e6283a02e2eee449": [
-    "Frånkopplat HEAD: skapa och checka ut en gren för att aktivera push och åtgärder för ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "merge request",
-        "other": "pull request"
-      }
-    ],
-    "."
-  ],
-  "dd0d376a9100cb49": ["Git-åtgärder för ", ["name"]],
   "2baafdd458681dbe": "Git-åtgärder",
-  "ef55448144914e38": "Alternativ för Git-åtgärder",
-  "8f4547d7366e4b98": "(frånkopplat HEAD)",
   "3e3cc42a6d8bb601": "Ta med alla filer",
   "0e45d94d1401d20c": ["(", ["selected"], " av ", ["total"], ")"],
   "303ee22b55e168c0": ["Ta med ", ["path"]],
   "89a3fea6475d9385": ["Öppna ", ["path"], " i redigeraren"],
   "b8d3d9ed62bb71cf": "Lämna tomt för att generera automatiskt",
-  "63a7449d504a9ef5": "Köra åtgärden på standardgrenen?",
   "2c9f15303f6643dd": "Leverantör",
   "662ee5f0f9e31760": "Synlighet",
   "18c4c0ec6803e392": "Avancerat",
@@ -7252,19 +6841,15 @@
   "895e269833827873": "Ligger efter upstream. Pulla/rebasa först.",
   "f1f3d81d2a97f0ed": "Initierar...",
   "463a465f7da99e88": "Initiera Git",
-  "f138b297bd462725": "Alternativ för Git-åtgärder",
   "52a49c91029053f0": "Mapp",
-  "49ab62abc64e7594": "Standardgren",
   "105f99a4e5b6c362": "Filer",
   "72c74536ea4cbbb4": "Klar",
   "b0d6a54da63aa886": "Redigera",
   "f780864e3218484a": "inga",
   "df6dad594cd78417": "Exkluderade",
   "983426d3b3735ae3": "Commit-meddelande (valfritt)",
-  "bc8c52fd255ea8d0": "Committa på ny gren",
   "0bafdf01b3799538": "Committa",
   "2d786f6466f42ba1": "Avbryt",
-  "809d74fd98dd8b0f": "Checka ut funktionsgren och fortsätt",
   "cfb1a85746fe42a4": "Stjärnmärker…",
   "567b7f461cf778d0": "Tack för stjärnan!",
   "db949852ac5b4c41": "Det hjälper verkligen T3 Code att växa.",
@@ -7353,7 +6938,6 @@
   "b811b5f23bd8c714": ["Behörigheterna har ändrats för ", ["label"]],
   "84e3d9146dd3e79f": "Den här anslutningen använder fortfarande de gamla behörigheterna, så vissa åtgärder kanske inte längre är tillgängliga. Parkoppla igen med en ny länk med de behörigheter du behöver.",
   "0456cc6a5159b7f9": "Öppna Delning och åtkomst",
-  "5f1f54e42cd5b57a": "Föregående worktree",
   "68b22e747355ffc4": ["Klonar ", ["name"]],
   "744985ab3a0d1e4e": "Avbryt",
   "60bbf444f2350154": "Det gick inte att avbryta kloningen",
@@ -7599,8 +7183,6 @@
   ],
   "599453e38fabc528": "Förbereder lokalt...",
   "409d4e3b30b7277b": "Lokalt",
-  "114edde9e2c5b90c": "Förbereder worktree...",
-  "c9f1f42e42062d68": "Worktree",
   "342fce3f0f370020": [
     "#",
     {
@@ -8532,9 +8114,7 @@
   "ac049cf1be6726fc": "Kommando",
   "7de9d2f24736adbc": "Förhandsvisnings-URL (valfritt)",
   "70b6c86afbdf0aad": "Öppna den här URL:en i appens förhandsvisning när åtgärden körs.",
-  "77653142b03d1f67": "Kör automatiskt när en worktree skapas",
   "14b0d0551eb4b4dc": "Vänta tills den är klar innan agenten startar",
-  "7f8696ec0b38b0db": "Kör i trådens worktree när tråden blir klar",
   "0396d0a4da08cc4f": "Stoppa den här åtgärden när tråden blir klar",
   "186de0880630db0b": "Öppna förhandsvisningen automatiskt när åtgärden körs",
   "f02cb349294e714e": "Ta bort",
@@ -8846,7 +8426,6 @@
   "c773f8ffc9995bd7": "Den här miljöns server stöder inte att stänga av automatisk markering som klar per tråd än. Uppdatera servern för att använda det.",
   "9ade536105186bfc": "Den här miljöns server stöder inte fästning än. Uppdatera servern för att använda Fäst.",
   "9f6d295cdaf7958b": "Den här miljöns server stöder inte att ändra ordning på fästa trådar än. Uppdatera servern för att ändra ordningen.",
-  "3b890173a6021412": "Uppdatera den här miljöns server för att ändra ordning på aktiva trådar.",
   "54604e3f4e62f601": ["Lossa gruppen ”", ["name"], "”?"],
   "a7c968e6e1d16e87": "Det här flyttar gruppens trådar från dina fästa trådar.",
   "d1b05dce314d9c1e": "Lossa tråden ”den här tråden”?",
@@ -8854,11 +8433,6 @@
   "6695b76e97426e7a": "Det här flyttar tråden från dina fästa trådar.",
   "705d2c620bd5c963": "Tråden togs bort, men navigeringen misslyckades",
   "e7948a6f2bea1555": "Det gick inte att ångra arkiveringen",
-  "99a1e8b0fadf39c2": "Den här tråden är den enda som är länkad till den här worktree:n:",
-  "82c8341b89d7abbf": "Ta bort worktree:n också?",
-  "0ee960d023f87dd9": "Den här anslutningen kan inte längre ta bort worktrees.",
-  "e0cbb5c79ac6b295": "Det gick inte att ta bort worktree:n",
-  "3599d3336a5a308f": "Worktree:n togs bort, men Git-statusen kunde inte uppdateras",
   "172d26ad9ab3c6e3": ["Kunde inte ta bort ", ["path"], ". ", ["message"]],
   "397b79de870fa784": "Fäste 1 tråd",
   "f61766fb193b1c87": "Det gick inte att ångra lossningen",
@@ -9457,8 +9031,6 @@
     },
     "?"
   ],
-  "2ce5b965862599cc": "Du har ändringar som inte är committade. De följer med till den andra grenen eller blockerar bytet om de är i konflikt.",
-  "c4280e2f9ff0e319": "Byt gren",
   "2369e92930d2d529": "Redigera härifrån?",
   "987f9aa263ef7cfd": "Spola tillbaka chatten till före det här meddelandet. Din prompt och dina bilagor kommer tillbaka till inmatningsfältet. ”Återställ även repon” ångrar också dina egna ändringar i trådens repo-worktrees. Filer i själva projektmappen lämnas som de är.",
   "2028c02df18f2ccd": "Spola tillbaka chatten till före det här meddelandet. Din prompt och dina bilagor kommer tillbaka till inmatningsfältet. ”Återställ även filer” ångrar också dina egna ändringar.",
@@ -9624,7 +9196,6 @@
   "9019ea486c8c2827": ["Nästa sändning komprimerar ", ["tokens"], " token först."],
   "cd47d1c21cf0e7be": "Klicka för att komprimera först",
   "71469d9788f25f92": "Klicka för att behålla hela historiken",
-  "5ee0a4ddf93a60c6": "Behåll",
   "5f99025eb98f010d": "Komprimera",
   "10365074973908d6": "Röstinmatningen misslyckades",
   "0c9a4cf1a81a384e": ["Laddar ned modell ", ["percent"], " %"],
@@ -10355,7 +9926,6 @@
   "2a2fa55f8a6965af": "Målbeskrivning",
   "80de5b45f1bfe113": "Det gick inte att återuppta målet.",
   "7fd704ecd22e0262": "Det gick inte att rensa målet.",
-  "ec4a8e73f4673cde": "Stäng meddelandet om grenbyte",
   "c186a804cc67f057": "Öppna godkännande",
   "f7a70ef48552c98f": "Öppna fråga",
   "9ac6bebc42b426de": "Återuppta",
@@ -10395,19 +9965,7 @@
     },
     "."
   ],
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Grenen ändrades från"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "67571d84e5950239": "Återställer...",
-  "8dc01c69f37e07bb": "Återställ gren",
   "b2ca78e944d7f42b": "Kunde inte uppdatera automatiseringen",
   "31e1de387cb2bfdf": "Kunde inte köra automatiseringen",
   "78807d2cfb173b59": "Automatiseringar",
@@ -11004,7 +10562,6 @@
     ["scriptName"],
     ". Visa förloppet."
   ],
-  "ff6edf13509031be": "Konfigurerar worktree…",
   "eb06160a98c4dd18": [
     "Har arbetat i ",
     {
@@ -11173,14 +10730,7 @@
   "fc1ade45e18cea7e": ["Fasen ", ["title"]],
   "44ac2acedecb3119": "Visa hela skriptet",
   "24eea689f67a94a3": "Arbetsflödet startades",
-  "9ec40be10697b223": "Konfigurerar worktree…",
-  "46f608cd8fa95054": "Worktree:n är redo, konfigurationsskriptet misslyckades",
-  "969bb2ebedd0a18d": "Worktree:n är redo",
-  "82be4cf064746ea6": "Konfigurationen av worktree misslyckades",
-  "c9be494877701d18": "Konfigurationen av worktree avbröts",
   "0064c9cb5e658322": "överhoppad",
-  "b45e82f739d3d83f": "Konfiguration av worktree",
-  "8747248ce40d33be": "Gren",
   "6769d95831ddd2d2": "Bas",
   "8a26eab2f53bfc4e": "Sökväg",
   "dc60a55261658ce6": "Konfiguration",
@@ -11422,8 +10972,6 @@
   "ea46833a09cc8dd7": "Ta bort bilagorna och kontexten och skicka sedan igen.",
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
   "1bd98f59414358a4": "Uppdatera den här servern innan du startar flera modeller.",
-  "98ff6ffef110f33d": "Välj modeller och en basgren",
-  "7c4076aaba473d60": "Flera modeller kräver en ny tråd i ett Git-projekt. Var och en får sin egen worktree.",
   "84c79b5ed7054100": "Det köade meddelandet uppdaterades inte",
   "e18c29458a24c692": "Ett köat meddelande kan inte flyttas till en sidochatt. Ta bort /side eller /btw för att spara det.",
   "592397da9be96acd": "Starta en Codex-tråd först",
@@ -13925,7 +13473,6 @@
       }
     }
   ],
-  "443742ebc45e90e4": "I en separat worktree",
   "6035b70e92f126e3": "En egen mapp och tråd. Inget du har öppet flyttas.",
   "0611af5c77d01f62": "I det här repot",
   "aae4e44328ff5289": "Byter grenen du arbetar i.",
@@ -15860,7 +15407,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -15872,17 +15428,10 @@
   "f9808ed6776e5b04": "Statiskt prefix",
   "902116e86a4329e5": "Semantiskt prefix",
   "696d4f99ef8a6902": "Anpassade instruktioner",
-  "79c878a421ba4f25": "Välj hur nya worktree-grenar namnges utifrån ditt första meddelande.",
   "72d96966cdca1181": "Modellen väljer ett prefix som beskriver arbetet, till exempel feat/add-search, fix/login-timeout eller refactor/auth.",
-  "5247ed94e26abd56": "Återställ namngivning av grenar till standard",
   "9a835a956650e76e": "Namngivning av worktree-grenar",
-  "74676ac4a7cd9524": "Grenprefix",
   "19d337d9daa26d6c": "Till exempel ger t3 eller t3/ resultatet t3/add-search. Lämna tomt för inget prefix.",
-  "d6f4fc131b68cf58": "Återställ grenprefix till standard",
   "b61b6fd318d4cd4c": "Inget prefix",
-  "ea59a37d51ad7dd7": "Instruktioner för grennamngivning",
-  "a8df2967c0a42400": "Läggs till i namngivningsprompten. Modellen returnerar hela grennamnet; inget prefix eller suffix läggs till.",
-  "70f2226cebb3a0b0": "Återställ instruktioner för namngivning av grenar till standard",
   "fbda18083a6279a9": "Blandat. Ange instruktioner som ska gälla för alla valda mål.",
   "dbbca9164c6ebe4b": "Använd julius/ följt av ärende-ID:t och en kort beskrivning.",
   "39960648c227d717": "inga cookies",
@@ -17600,7 +17149,7 @@
     " för att läsa ett värde från miljöns variabler i stället för att spara det här."
   ],
   "8bc4b2121710b2ea": "Klientregistrering",
-  "5f35cdb6701a255d": "Automatisk",
+  "5f35cdb6701a255d": "Automatiskt",
   "503855211a14e0ae": "Manuell",
   "f119b08bc6441449": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter T3 Code registrera en.",
   "86e96d05466345ab": "T3 Code registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
@@ -19984,8 +19533,6 @@
   "4d6851557ad60082": "Ej committade ändringar",
   "768b9a26068535b1": "Redigerade spårade filer",
   "80efb3b748eec039": [["counts"], " på alla datorer"],
-  "a075d846d0c9faef": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda T3-hemmappen.",
-  "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
   "06488e13efb35ebc": "Plats för worktrees",
   "95e2dbc011342486": ["Minska ", ["label"]],
   "d3f2820b22c3cd5c": [["label"], " i dagar"],
@@ -20051,11 +19598,8 @@
   "658e08b27c9e0eeb": "Senaste körning",
   "4b2f52e1b5de48cb": "Uppdatera de valda miljöerna för att använda lagringsrensning, eller välj en dator som stöder det.",
   "322ac4ef68a717f0": "Blandat bland valda datorer",
-  "5fbcb53641bf6fa4": "Uppdatera de valda datorerna för att konfigurera rensning av projektets worktrees.",
   "ad35914203cbbcf8": "Automatisk rensning av worktrees",
-  "a086e2c3cf2cb8b4": "Behåll projektets worktrees tills du tar bort dem manuellt.",
   "aefb897336d83a00": "Använd de här reglerna för projektet.",
-  "4b79ca149209a529": "Använd varje dators inställningar för rensning av worktrees.",
   "7d8ffe2859155d11": "Anpassat",
   "152b32038c047f5d": "Ta bort worktrees med borttagna trådar",
   "b56e53355a6f79d5": "Ta bort oanvända worktrees när aktiva eller arkiverade trådar tas bort. Worktrees med lokala ändringar behålls.",
@@ -21072,7 +20616,6 @@
   "bc2c491bd598d957": "Submoduler",
   "8eebb69fcd317398": "git undermodul init rekursiv toppnivå ingen worktree t3.json submodule",
   "1e665270ce85b8a5": "Starta från fjärrgrenen",
-  "67470327cb21eb7f": "nya worktrees startar fjärr origin senaste hämtade gren lokal",
   "00c6864b8b2efc98": "Lägg till projekt startar i",
   "c7b97f0636ba5228": "baskatalog mapp bläddra sökväg hem",
   "3328b44c964ef58d": "ghq klona mål värd ägare repo rot layout",
@@ -21135,8 +20678,6 @@
   "8741aa00df2aae1a": "linear jira ärenden ärendehanterare team api-nyckel anslut koppla projekt issues",
   "c3b53d05717c10dd": "Versionshantering",
   "21eb8942d936fa12": "Intervall för Git-fetch",
-  "ae890328c0aa7f00": "automatisk fjärrgren uppdatera bakgrund autentiseringsuppgifter säkerhetsnycklar sekunder av fetch",
-  "da27e07cec27dd20": "statisk semantisk prefix anpassad prompt instruktioner feat fix refactor chore",
   "52956114bc9bcded": "repo konventioner conventional commits anpassade instruktioner commit-meddelanden ändring pr pull request merge request titlar beskrivningar brödtext stil prompt skriv egen",
   "d94420806147a40b": "repo pr pull request merge request ändringsbegäran beskrivning struktur mall",
   "415cc4ee0699084f": "åsidosätt genererade commit ändringsbegäran pr titlar beskrivningar gren bokmärke",
@@ -21144,7 +20685,6 @@
   "6dcb9d27a381bc78": "pull request pr guidad granskning guide rundtur beta experimentell",
   "e8e2f9a0ecbe0493": "pull request pr guidad granskning guide sammanfattning underhållare",
   "2188f8c4a49df39f": "pull request pr guidad granskning guide inställningar smak prompt anpassad",
-  "461a015c5a76d153": "kommandon skript konfiguration kör dev-server utcheckning worktree t3.json importera",
   "fa837fdbe5649031": "spårade mappar multi repo arbetsyta code-workspace skanna om lägg till mapp",
   "56530cce23d87a06": "Miljöns ikon",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",
@@ -23225,5 +22765,475 @@
       }
     ],
     ")"
-  ]
+  ],
+  "1f25a1bdecd4eaa8": [["systemName"], " action in progress."],
+  "f68a008c5a1b4356": [["systemName"], " status is unavailable."],
+  "7479e5b7938c9022": [["refNounTitle"], " is up to date. No action needed."],
+  "91590f951631d86b": ["No local ", ["changeNoun"], "s to push."],
+  "426d2212dceafa83": ["Sync ", ["refNoun"]],
+  "80d44d9fec665f5e": [["refNounTitle"], " has diverged from upstream. Rebase/merge first."],
+  "ad914e0997024921": [["workspaceNounTitle"], " is clean. Make changes before committing."],
+  "5c61bc4fb53d7843": [["refNounTitle"], " is behind upstream. Pull/rebase before pushing."],
+  "e147f70c4cc3e62c": [
+    "Add an \"origin\" remote before creating ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "d6a2b44b627acf58": [
+    "No local ",
+    ["changeNoun"],
+    "s to include in ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "beeebfdf23ae1fd0": [
+    ["refNounTitle"],
+    " is behind upstream. Pull/rebase before creating ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "c8c5ffbccb31d80a": ["Commit & push to default ", ["refNoun"], "?"],
+  "a0cb81195f754f06": [
+    "This action will commit and push changes on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "beb9c5fad0fa90a3": ["Push to default ", ["refNoun"], "?"],
+  "276de57e6bcdd03d": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "2c259708ead5989b": [
+    "Commit, push & create ",
+    ["shortLabel"],
+    " from default ",
+    ["refNoun"],
+    "?"
+  ],
+  "3e9b32c87e84c0d1": [
+    "This action will commit, push, and create ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "7e256e4990ecfbe4": ["Push & create ", ["shortLabel"], " from default ", ["refNoun"], "?"],
+  "43620dea72691765": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s and create ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "3f1acae5f2e9ba31": [
+    "There are no changes to commit, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "7bfee76dcb14f742": [
+    "This action doesn't commit your changes, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "5a0118e0aebbd331": ["Search ", ["genericRefNounPlural"], "..."],
+  "eca6507c99467a40": ["Start ", ["workspaceNoun"], " from remote"],
+  "fa9b08d14f0f829c": [
+    "Uses the latest commit of the base ",
+    ["refNoun"],
+    "’s tracked remote ",
+    ["refNoun"],
+    ", even if its name differs. Otherwise uses the same-named ",
+    ["refNoun"],
+    " on origin. Uses your local ",
+    ["refNoun"],
+    " if that remote ",
+    ["refNoun"],
+    " is missing."
+  ],
+  "b3b493d848619186": [
+    "No ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " found."
+  ],
+  "a9132f7484f4adf8": ["New ", ["workspaceNoun"]],
+  "f796619587fa5345": ["Current ", ["currentRefFallback"]],
+  "a8345a6cc4f610fb": ["Current ", ["workspaceNoun"]],
+  "ad985153bc477002": ["Local ", ["currentRefFallback"]],
+  "4a008835f0ccc5cd": ["Previous ", ["workspaceNoun"], " (", ["branch"], ")"],
+  "00340d9e660b9961": ["Previous ", ["workspaceNoun"]],
+  "31815203740ecc7e": ["Select ", ["genericRefNoun"]],
+  "c54ae9b4936bddfa": ["Each model starts in its own ", ["workspaceNoun"], "."],
+  "f4765ede581eed78": ["Clipboard API is unavailable while copying ", ["refNoun"], " name."],
+  "b838514337463882": ["Failed to copy ", ["refNoun"], " name to the clipboard."],
+  "a9868d4f1b508fbd": ["Loading ", ["genericRefNounPlural"], "..."],
+  "d30502aa96a39b50": ["Loading more ", ["genericRefNounPlural"], "..."],
+  "6d54632fb574a955": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Showing ", ["shown"], " of ", ["total"], " ", ["genericRefNounPlural"]],
+        "other": ["Showing ", ["shown"], " of ", ["total"], " ", ["genericRefNounPlural"]]
+      }
+    ]
+  ],
+  "b2a137aa37f4786b": ["Failed to copy ", ["refNoun"], " name"],
+  "b82a3aab241c2cc5": ["Copy ", ["refNoun"], " name"],
+  "0607c58fb27a714b": ["This connection cannot change the thread's ", ["refNoun"], "."],
+  "2fe0f0c5aa584b62": ["Failed to switch ", ["genericRefNoun"], "."],
+  "6bc2ad5317c6706b": ["Failed to create and switch ", ["genericRefNoun"], "."],
+  "e5d6f71fb8c01805": [
+    "Create new ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\""
+  ],
+  "732cd8447b7a77c0": ["Available once the thread's ", ["workspaceNoun"], " is set up."],
+  "aacba3ade05d1966": ["Preparing ", ["workspaceNoun"]],
+  "060b3dd7466f2bcd": "Show media & links",
+  "0f75524838468670": "No role",
+  "b7ab863331f74bd4": "Change thread role...",
+  "5fe9c8f3a4175a57": "Roles",
+  "6ccf600790423caf": ["Loading ", ["workingTreeDiffLabel"], " changes..."],
+  "8e873bc4ee13ecd5": [
+    "No matching ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "c8fb6274e4e678dc": [
+    "Turn diffs are unavailable because this project is not a",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " repository."
+  ],
+  "9d90ebe018ce7354": [["systemName"], " actions for ", ["name"]],
+  "5af77780412cd98d": [["systemName"], " actions"],
+  "cf8318ef34dab715": [["systemName"], " action options"],
+  "c279ed3f52a47117": ["Run action on default ", ["refNoun"], "?"],
+  "7785665292197c56": [
+    "Previous ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "46559a670cc9f2cb": ["Preparing ", ["workspaceNoun"], "..."],
+  "28baeb5c97e3d93a": "Media & links",
+  "147aae5024f95d8d": "Every image, file, and link in this thread.",
+  "d623cd3c753d6af1": [
+    "Run automatically on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " creation"
+  ],
+  "18fbcd9513cc9980": [
+    "Run in the thread's ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " when the thread settles"
+  ],
+  "c3f232dde5df8094": "Show all projects",
+  "67e4f470a455ad23": ["Filter by ", ["project"]],
+  "6b013dddce18cbfd": ["Failed to copy ", ["refNoun"]],
+  "5c03e0ed9d1b9fc3": ["This thread is the only one linked to this ", ["workspaceNoun"], ":"],
+  "28f4603287c43a2a": ["Delete the ", ["workspaceNoun"], " too?"],
+  "de873dedcb063853": ["This connection can no longer remove ", ["workspaceNounPlural"], "."],
+  "c9aa740a2ff5f0d6": ["Failed to delete ", ["workspaceNoun"]],
+  "00912a18cea2fdc0": [
+    ["workspaceNounTitle"],
+    " deleted, but ",
+    ["systemName"],
+    " status refresh failed"
+  ],
+  "ad62135d202e2f19": [
+    "Switch ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "f76a2781eea7bc8d": "Role: none. Pick a role from .agents/roles for this thread.",
+  "d69cfca5ea8bc482": ["Role: @", ["role"]],
+  "ba8341d11497781a": "Role",
+  "36489afa722e05a9": "Det gick inte att flytta kommandot till bakgrunden",
+  "f9cc358de0f1e2bd": "Flytta till bakgrunden",
+  "fefd2bb080dfe067": ["Dismiss ", ["refNoun"], " change notice"],
+  "81eefee7a9102d66": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        " changed from"
+      ]
+    },
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "42502b5f80c6cc4d": [
+    "Restore ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ec9ded9ed0d02c7b": [
+    "Setting up ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "…"
+  ],
+  "c753c0d1dbd40155": ["Setting up ", ["workspaceNoun"], "…"],
+  "40ba5f4581d0005c": [["workspaceNounTitle"], " ready, setup script failed"],
+  "c6e896021f02fbc5": [["workspaceNounTitle"], " ready"],
+  "895829224df2bf99": [["workspaceNounTitle"], " setup failed"],
+  "a79192a4d39890a2": [["workspaceNounTitle"], " setup cancelled"],
+  "fa912b901148ee27": ["Fetch base ", ["refNoun"]],
+  "fc2cd44a4310940a": [["workspaceNounTitle"], " setup"],
+  "9fc11cee546cc586": ["Choose models and a base ", ["refNoun"]],
+  "7d1aa7b1eca5ac4b": [
+    "Multiple models need a new thread in a ",
+    ["systemName"],
+    " project. Each gets its own ",
+    ["workspaceNoun"],
+    "."
+  ],
+  "3a79db8d9c474942": [
+    "In a separate ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "cb826e12d90b45a7": [
+    "This repository is on the ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    "'s ",
+    ["refNoun"],
+    ", with a thread open on it."
+  ],
+  "53371dc3b589a6c6": [
+    "The ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    " is in its own ",
+    ["workspaceNoun"],
+    ", with a thread open on it."
+  ],
+  "1366eabe4904ca99": [["workspaceNounTitle"], " ", ["refNoun"], " naming"],
+  "8fadbb3e34aeada6": [
+    "Choose how new ",
+    ["workspaceNoun"],
+    " ",
+    ["refNounPlural"],
+    " are named from your first message."
+  ],
+  "45fc5f2c4488c2be": ["Reset ", ["refNoun"], " naming to default"],
+  "7c432a2f906c939d": [["refNounTitle"], " prefix"],
+  "da1820fc1b5acb96": ["Reset ", ["refNoun"], " prefix to default"],
+  "2d854a08985f4dbc": [["refNounTitle"], " naming instructions"],
+  "3a5f489f48f0c6c3": [
+    "Appended to the naming prompt. The model returns the complete ",
+    ["refNoun"],
+    " name; no prefix or suffix is added."
+  ],
+  "a5766b2854487deb": ["Reset ", ["refNoun"], " naming instructions to default"],
+  "b60943ff9956c62b": [
+    "Folder where new ",
+    ["workspaceNounPlural"],
+    " are created, on any drive, such as D:\\",
+    ["workspaceNounPlural"],
+    " or ~/",
+    ["workspaceNounPlural"],
+    ". Existing ",
+    ["workspaceNounPlural"],
+    " stay where they are. Leave empty to use the T3 home folder."
+  ],
+  "03df09d81931d485": ["Reset ", ["workspaceNoun"], " location to default"],
+  "39a6879fd518e5dd": [["workspaceNounTitle"], "s"],
+  "8b9e013c592099a5": [
+    "Update the selected machines to configure project ",
+    ["workspaceNoun"],
+    " cleanup."
+  ],
+  "79a19a48dc98af19": ["Automatic ", ["workspaceNoun"], " cleanup"],
+  "980ed0c0d9937958": [
+    "Keep this project's ",
+    ["workspaceNounPlural"],
+    " until you delete them manually."
+  ],
+  "6f67c2c4f63c0e4d": ["Use each machine's ", ["workspaceNoun"], " cleanup settings."],
+  "ddab84b0ea47dba7": ["Delete ", ["workspaceNounPlural"], " with deleted threads"],
+  "59f6dd9b8f11a596": "Remove unused workspaces when threads are deleted. Working-copy changes, conflicts, and commits not on a bookmark or remote bookmark are kept. Local files follow the keep rule below.",
+  "3acae40b9aeb4a55": ["Delete merged ", ["workspaceNounPlural"]],
+  "55d8deeeff8202d8": "Remove workspaces whose pull request is merged and whose changes are included in the default bookmark.",
+  "d093a8e331b3f246": ["Delete inactive ", ["workspaceNounPlural"]],
+  "1d0432ed22d1c90e": "Remove workspaces after their threads have been inactive for this many days. Changes and thread history are kept.",
+  "4960a2c561b86bc0": ["Delete settled ", ["workspaceNounPlural"]],
+  "73ef358bef4493d3": "Remove workspaces this many days after their thread settles. Set 0 days to remove them at the next cleanup. Changes and thread history are kept.",
+  "2d87b14b5e7049ac": ["Delete unchanged ", ["workspaceNounPlural"]],
+  "ead0fe3de79404af": "Remove workspaces with no changes beyond the default bookmark.",
+  "d021aa6caf3bc28d": "Any local files includes ignored files except node_modules. Untracked files, conflicts, and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "bb01977218c775ac": "Deletes untracked and ignored files, including .env. Tracked edits, conflicts, and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "35abbd279481fc4c": "Keeps edits and untracked files. Deletes ignored files, including .env. Conflicts and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "75bc27aefdf6e27a": ["Keep ", ["workspaceNounPlural"], " with local changes"],
+  "351320177c2a2922": "About spending the soonest reset first",
+  "16bb8efde2937d3f": "Ställer in hubbens kontoprioriteter så att kontot vars veckokvot återställs först tar varje ny konversation tills den är slut.",
+  "b6451b5e92dd24eb": "Använd kontot som återställs först",
+  "4d5b353ee3b1f474": "Worktree create command",
+  "4630458e30e73544": "Reset worktree create command to default",
+  "a6f0574a794b003b": "Runs instead of the built-in worktree creation, at the project root. It must check out $T3CODE_BRANCH at $T3CODE_WORKTREE_PATH, or print the path it used as its last line.",
+  "b50e0bf663d5ccca": "Worktree remove command",
+  "202b6fab85ca50bb": "Reset worktree remove command to default",
+  "b91bf88b21e61bbe": "Runs instead of the built-in worktree removal, at the project root. It must delete $T3CODE_WORKTREE_PATH.",
+  "10ebd74233a3ea26": "Worktree merge command",
+  "4c98bcffc39d7f7c": "Reset worktree merge command to default",
+  "6af870c416aecd7e": "Runs from the Merge action on worktree threads, at the project root. It must merge $T3CODE_BRANCH into the default branch and delete $T3CODE_WORKTREE_PATH.",
+  "fc7392e535edc851": "None",
+  "37d4351584ee6ba8": "Built-in",
+  "c6aadbde30fe2fd5": "Use t3.json setup",
+  "d0f8e8191b662731": "new worktrees workspaces start remote origin latest fetched matching branch bookmark local",
+  "13bb77f0c4f08ed7": "automatic background remote ref branch bookmark refresh git jujutsu jj credentials security keys seconds off",
+  "b77d0437b53ce655": "static semantic prefix custom prompt instructions feat fix refactor chore bookmark workspace jujutsu jj",
+  "853278529dfe387f": "commands scripts setup run dev server checkout worktree jujutsu jj bookmark workspace change t3.json import",
+  "462996a55fcc31d1": "Hub account controls",
+  "6da95dec3e7a4e8c": "Vikt",
+  "db89367b182189de": "Prioritet",
+  "6a8d0d99377dfca8": "Manuell inställning",
+  "26e5768a893eab4d": "Vikten noll utesluter ett konto. Högre prioriteter väljs först; vikter fördelar trafiken inom samma prioritet. Manuella inställningar gäller tills du väljer Automatiskt.",
+  "b6ec913ffe8f7e3c": "Inga användningsåterställningar tillgängliga.",
+  "f7c0813edbe0529d": "Account sign-in",
+  "52c2449d46a630b4": "Inloggning krävs",
+  "024323cfdab88acc": "Uppdatera hubben för att autentisera konton igen här.",
+  "b7b4a206ac8f757f": "Logga in med samma konto.",
+  "c5ed6149cabb5b38": "Klistra in den slutliga återanropsadressen även om sidan inte laddas.",
+  "fc0bf9d84cf12e29": "Återanropsadress",
+  "36cd63919d85bb60": "Kontrollera inloggning",
+  "5ef6a0a3f2f7a150": "Loggar in…"
 }

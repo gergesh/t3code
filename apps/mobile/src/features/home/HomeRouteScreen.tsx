@@ -51,7 +51,8 @@ import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
-import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+import { buildHomeListFilterMenus, homeListFilterEnvironments } from "./home-list-filter-menu";
+import { renderProjectFilterMenuIcon } from "./ProjectFilterMenuIcon";
 
 export function HomeRouteScreen() {
   const gt = useGT();
@@ -167,6 +168,7 @@ export function HomeRouteScreen() {
       ).map((scope) => ({
         key: scope.key,
         label: scope.title,
+        representative: scope.representative,
       })),
     [projectScopes, threads],
   );
@@ -205,23 +207,21 @@ export function HomeRouteScreen() {
           placeholder: gt({ context: "search field placeholder" })`Search`,
           accessibilityLabel: gt`Search threads`,
         }}
-        filter={{
-          customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
-          items: buildHomeListFilterMenuItems(
-            {
-              environments,
-              projects: projectFilterOptions,
-              selectedEnvironmentId,
-              selectedProjectKey,
-              onEnvironmentChange: setSelectedEnvironmentId,
-              onProjectChange: setSelectedProjectKey,
-              ...(hasSelectableThreads && !effectiveSelection.active
-                ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
-                : {}),
-            },
-            m,
-          ),
-        }}
+        filters={buildHomeListFilterMenus(
+          {
+            environments,
+            projects: projectFilterOptions,
+            selectedEnvironmentId,
+            selectedProjectKey,
+            onEnvironmentChange: setSelectedEnvironmentId,
+            onProjectChange: setSelectedProjectKey,
+            renderProjectIcon: renderProjectFilterMenuIcon,
+            ...(hasSelectableThreads && !effectiveSelection.active
+              ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
+              : {}),
+          },
+          m,
+        )}
       />
 
       <HomeScreen

@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m } from "../i18n/messages";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
+import { vcsEnvironment } from "../state/vcs";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
@@ -14,8 +15,11 @@ import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
+import { resolveVcsTerminology } from "@t3tools/shared/vcs";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   DndContext,
   useSensor,
@@ -36,7 +40,6 @@ import {
 import {
   asLaunchingThread,
   createInboxReturnTracker,
-  inboxActiveOrder,
   isThreadWorking,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
@@ -48,7 +51,7 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
-import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
+import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { threadGroups } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
@@ -133,6 +136,7 @@ import {
 } from "../threadSelectionStore";
 import {
   canTurnThreadIntoProject,
+  readThreadWorktreeMergeAvailable,
   useAcknowledgeThreadWoke,
   useThreadActions,
 } from "../hooks/useThreadActions";
@@ -174,7 +178,6 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -615,10 +618,10 @@ function useSidebarThreads(input: {
         });
   const orderedThreads = [
     ...pinnedThreads,
+    ...visibleWorkingThreads,
     ...(projectFolders === null
       ? activeThreads
       : projectFolders.flatMap((folder) => folder.threads)),
-    ...visibleWorkingThreads,
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
   ];
@@ -677,20 +680,9 @@ function useSidebarThreads(input: {
     snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
     sectionByThreadKey,
     pinnedKeys: pinnedThreads.map(threadShellKey),
-    activeKeys: activeThreads.map(threadShellKey),
     pinnedKeysById: new Map(
       threads.map((thread) => [threadShellKey(thread), thread.pinOrderKey ?? null] as const),
     ),
-    activeKeysById: new Map([
-      ...threads.map((thread) => [threadShellKey(thread), thread.activeOrderKey ?? null] as const),
-      ...[
-        ...activeSortKeys(
-          activeThreads,
-          workingShelfEnabled ? inboxActiveOrder(partition.inboxReturnAt) : undefined,
-          partition.visibleThreads,
-        ),
-      ].map(([thread, key]) => [threadShellKey(thread), key] as const),
-    ]),
   };
 }
 
@@ -799,10 +791,9 @@ function isOptimisticDropReleased(input: {
   readonly optimisticDrop: SidebarOptimisticDrop;
   readonly threads: readonly EnvironmentThreadShell[];
   readonly pinnedKeys: readonly string[];
-  readonly activeKeys: readonly string[];
   readonly now: string;
 }): boolean {
-  const { optimisticDrop, threads, pinnedKeys, activeKeys, now } = input;
+  const { optimisticDrop, threads, pinnedKeys, now } = input;
   const canonicalByKey = new Map(
     threads.map((thread) => [
       scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
@@ -847,23 +838,22 @@ function isOptimisticDropReleased(input: {
   }
   if (canonicalSection !== optimisticDrop.section) return false;
   if (optimisticDrop.clearsSnooze && thread.snoozedUntil != null) return false;
-  const destinationKeys = optimisticDrop.section === "pinned" ? pinnedKeys : activeKeys;
-  const canonicalDestination = destinationKeys.flatMap((key) => {
+  // Only pinned drops hold an order; the other sections are time-ordered.
+  const canonicalDestination = pinnedKeys.flatMap((key) => {
     const canonical = canonicalByKey.get(key);
     return canonical === undefined ? [] : [canonical];
   });
   const keyByThread = new Map(
     canonicalDestination.map((thread) => [
       scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
-      (optimisticDrop.section === "pinned" ? thread.pinOrderKey : thread.activeOrderKey) ?? null,
+      thread.pinOrderKey ?? null,
     ]),
   );
   const heldOrder = optimisticDrop.order;
   const heldKeys = new Set(heldOrder);
   const membershipChanged =
-    destinationKeys.length !== heldOrder.length ||
-    destinationKeys.some((key) => !heldKeys.has(key));
-  const foreignKeyLanded = destinationKeys.some((threadKey) => {
+    pinnedKeys.length !== heldOrder.length || pinnedKeys.some((key) => !heldKeys.has(key));
+  const foreignKeyLanded = pinnedKeys.some((threadKey) => {
     const currentKey = keyByThread.get(threadKey) ?? null;
     if (currentKey === (optimisticDrop.keysAtDrop.get(threadKey) ?? null)) return false;
     return currentKey !== optimisticDrop.assignedKeys.get(threadKey);
@@ -888,6 +878,15 @@ function useSidebarLookups() {
   );
   const projectByKey = new Map(
     projects.map((project) => [`${project.environmentId}:${project.id}`, project] as const),
+  );
+  const worktreeMergeProjectKeys = new Set(
+    projects.flatMap((project) => {
+      const settings = serverConfigs.get(project.environmentId)?.settings;
+      return settings &&
+        resolveProjectSettings(settings, project.id).settings.worktreeCommands.merge !== ""
+        ? [`${project.environmentId}:${project.id}`]
+        : [];
+    }),
   );
   const projectDisplayNameByKey = new Map(
     projectGroups.flatMap((group) =>
@@ -921,6 +920,7 @@ function useSidebarLookups() {
     environmentLabelById,
     providerEntriesByEnvironment,
     projectByKey,
+    worktreeMergeProjectKeys,
     projectDisplayNameByKey,
     projectIconFallbacksByKey,
   };
@@ -980,6 +980,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     environmentLabelById,
     providerEntriesByEnvironment,
     projectByKey,
+    worktreeMergeProjectKeys,
     projectDisplayNameByKey,
     projectIconFallbacksByKey,
   } = useSidebarLookups();
@@ -995,6 +996,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const {
     settleThread,
     unsettleThread,
+    mergeThreadWorktree,
+    confirmAndMergeThreadWorktree,
     snoozeThread,
     unsnoozeThread,
     pinThread,
@@ -1003,7 +1006,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     requestThreadGroupUnpinConfirmation,
     turnThreadIntoProject,
     reorderPinnedThread,
-    reorderActiveThread,
     markThreadUnread,
     archiveThread,
     deleteThread,
@@ -1381,9 +1383,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedThreadKeys,
     sectionByThreadKey,
     pinnedKeys,
-    activeKeys,
     pinnedKeysById,
-    activeKeysById,
   } = useSidebarThreads({
     projectScopeKey,
     scopedProjectKeys,
@@ -2125,7 +2125,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       optimisticDrop,
       threads,
       pinnedKeys,
-      activeKeys,
       now: snoozeNow,
     })
   ) {
@@ -2319,14 +2318,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const items: SidebarListItem[] = [{ kind: "marker", marker: "pinned-header" }];
     const pinnedRows = rowsOf(pinnedThreads, "pinned");
     items.push(...pinnedRows);
-    items.push({ kind: "marker", marker: "pinned-divider" });
-    const activeRows = rowsOf(activeThreads, "active");
-    items.push({ kind: "marker", marker: "active-placeholder" });
-    items.push(...activeRows);
     if (workingThreads.length > 0) {
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
+    items.push({ kind: "marker", marker: "pinned-divider" });
+    const activeRows = rowsOf(activeThreads, "active");
+    items.push({ kind: "marker", marker: "active-placeholder" });
+    items.push(...activeRows);
     if (snoozedThreads.length > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
@@ -2437,16 +2436,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (target === null) return null;
     const outline = groupOutlines.get(activeKey);
     if (outline) {
-      const pinned = target.section === "pinned";
-      const order = pinned ? target.pinnedOrder : target.activeOrder;
-      const current = pinned ? pinnedKeys : activeKeys;
-      if (order.every((key, index) => key === current[index])) return null;
+      // Active is ordered by latest message, so only a Pinned group has a place to move to.
+      if (target.section !== "pinned") return null;
+      const order = target.pinnedOrder;
+      if (order.every((key, index) => key === pinnedKeys[index])) return null;
       // Unpinned members of a pinned group follow its pinned members and hold no place of their own.
-      const members = outline.members.filter((member) => !pinned || member.pinnedAt != null);
+      const members = outline.members.filter((member) => member.pinnedAt != null);
       const assignments = planSidebarGroupMove({
         members: members.map(threadShellKey),
         target,
-        keysById: pinned ? pinnedKeysById : activeKeysById,
+        keysById: pinnedKeysById,
         reorderableKeys,
       });
       const thread = members[0];
@@ -2456,16 +2455,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         thread,
         source: outline.section,
         group: undefined,
-        plan: pinned
-          ? ({ kind: "reorder-pinned", order, assignments } as const)
-          : ({
-              kind: "move-active",
-              order,
-              assignments,
-              unpin: false,
-              unsettle: false,
-              unsnooze: false,
-            } as const),
+        plan: { kind: "reorder-pinned", order, assignments } as const,
       };
     }
     const thread = threadByKey.get(activeKey);
@@ -2483,8 +2473,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       pinnedOrder: pinnedKeys,
       pinnedKeysById,
       reorderableKeys,
-      activeOrder: activeKeys,
-      activeKeysById,
     });
     // A pin with no key goes to the top of Pinned, and the thread's group would go with it.
     if (
@@ -2506,15 +2494,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : { from, to };
     if (plan.kind === "none") {
       // No plan also means the order could not be written. Only a drop that keeps the order and
-      // leaves the group's first place alone can change the group with no key write.
-      const order = target.section === "pinned" ? target.pinnedOrder : target.activeOrder;
-      const current = target.section === "pinned" ? pinnedKeys : activeKeys;
+      // leaves the group's first place alone can change the group with no key write. Active is
+      // ordered by latest message, so a drop there can always change the group.
+      if (group === undefined || target.section !== source) return null;
       if (
-        group === undefined ||
-        target.section !== source ||
-        target.heir !== undefined ||
-        order.length !== current.length ||
-        order.some((key, index) => key !== current[index])
+        target.section === "pinned" &&
+        (target.heir !== undefined ||
+          target.pinnedOrder.length !== pinnedKeys.length ||
+          target.pinnedOrder.some((key, index) => key !== pinnedKeys[index]))
       )
         return null;
     }
@@ -2543,7 +2530,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ...(plan.orderKey === undefined ? [] : [{ id: activeKey, orderKey: plan.orderKey }]),
             ...plan.extraAssignments,
           ]
-        : plan.kind === "reorder-pinned" || plan.kind === "move-active"
+        : plan.kind === "reorder-pinned"
           ? plan.assignments
           : [];
     if (
@@ -2565,18 +2552,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         plan.kind === "settle" ||
         (plan.kind === "move-active" && plan.unsnooze),
       order:
-        plan.kind === "settle"
-          ? null
-          : plan.kind !== "none"
-            ? plan.order
-            : target.section === "pinned"
-              ? target.pinnedOrder
-              : target.activeOrder,
-      // Stored keys, not sort keys: an unpinned row gaining its implied key is not a foreign write.
-      keysAtDrop:
-        target.section === "active"
-          ? new Map([...threadByKey].map(([key, thread]) => [key, thread.activeOrderKey ?? null]))
-          : pinnedKeysById,
+        plan.kind === "pin" || plan.kind === "reorder-pinned"
+          ? plan.order
+          : plan.kind === "none" && target.section === "pinned"
+            ? target.pinnedOrder
+            : null,
+      keysAtDrop: pinnedKeysById,
       assignedKeys: new Map(assignments.map(({ id, orderKey }) => [id, orderKey])),
       ...(group ? { group } : {}),
     };
@@ -2648,19 +2629,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           break;
       }
       const keyWrites =
-        plan.kind === "pin" ? plan.extraAssignments : plan.kind === "none" ? [] : plan.assignments;
+        plan.kind === "pin"
+          ? plan.extraAssignments
+          : plan.kind === "reorder-pinned"
+            ? plan.assignments
+            : [];
       for (const assignment of keyWrites) {
         const thread = threadByKey.get(assignment.id);
         if (thread === undefined) continue;
         const ref = scopeThreadRef(thread.environmentId, thread.id);
         if (
           !(await run(
-            plan.kind === "move-active"
-              ? reorderActiveThread(ref, assignment.orderKey)
-              : // An unpinned member of a pinned group has no key to reorder. The key pins it.
-                thread.pinnedAt == null
-                ? pinThread(ref, { orderKey: assignment.orderKey })
-                : reorderPinnedThread(ref, assignment.orderKey),
+            thread.pinnedAt == null
+              ? pinThread(ref, { orderKey: assignment.orderKey })
+              : reorderPinnedThread(ref, assignment.orderKey),
             plan.kind === "move-active"
               ? gt`Failed to reorder active threads`
               : gt`Failed to reorder pinned threads`,
@@ -3071,12 +3053,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const workspacePath =
           session.worktreePath ??
           projectByKey.get(`${session.environmentId}:${session.projectId}`)?.workspaceRoot;
+        const vcsStatus = workspacePath
+          ? Option.getOrNull(
+              AsyncResult.value(
+                appAtomRegistry.get(
+                  vcsEnvironment.status({
+                    environmentId: session.environmentId,
+                    input: { cwd: workspacePath, includeRemote: false },
+                  }),
+                ),
+              ),
+            )
+          : null;
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildDraftActionMenuItems({
               hasPath: Boolean(workspacePath),
               hasBranch: Boolean(session.branch),
               hasProject: projectGroup != null,
+              terminology: resolveVcsTerminology(vcsStatus),
             }),
             position,
             source,
@@ -3138,6 +3133,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.worktreePath ??
           projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot ??
           null;
+        // Read once at click time: the rows only subscribe to the cheap branch stream.
+        const terminology = resolveVcsTerminology(
+          threadWorkspacePath
+            ? Option.getOrNull(
+                AsyncResult.value(
+                  appAtomRegistry.get(
+                    vcsEnvironment.status({
+                      environmentId: thread.environmentId,
+                      input: { cwd: threadWorkspacePath, includeRemote: false },
+                    }),
+                  ),
+                ),
+              )
+            : null,
+        );
         const configLoaded = serverConfigs.has(thread.environmentId);
         const isRegeneratingTitle = thread.titleRegeneration != null;
         const isSettled = settledThreadKeysRef.current.has(threadKey);
@@ -3149,6 +3159,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.environmentId,
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
+        const threadProjectGroup =
+          projectGroupsRef.current.find((project) =>
+            project.memberProjectRefs.some(
+              (projectRef) =>
+                projectRef.environmentId === thread.environmentId &&
+                projectRef.projectId === thread.projectId,
+            ),
+          ) ?? null;
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
@@ -3162,8 +3180,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 ? { grouped: !!thread.group }
                 : {}),
               branch: thread.branch ?? null,
+              // An archived project is not a filter choice.
+              projectFilter:
+                threadProjectGroup && !threadProjectGroup.archived
+                  ? {
+                      label: threadProjectGroup.displayName,
+                      isActive: projectScopeKeys.includes(threadProjectGroup.projectKey),
+                    }
+                  : null,
+              terminology,
               isPinned,
               isSettled,
+              canMergeWorktree: readThreadWorktreeMergeAvailable(threadRef),
               isSnoozed,
               canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
               isRegeneratingTitle,
@@ -3231,6 +3259,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unsettle":
             attemptUnsettle(threadRef);
+            return;
+          case "filter-by-project":
+            if (threadProjectGroup) {
+              setProjectScopeKeys(
+                projectScopeKeys.includes(threadProjectGroup.projectKey)
+                  ? []
+                  : [threadProjectGroup.projectKey],
+              );
+            }
+            return;
+          case "merge-worktree":
+            void confirmAndMergeThreadWorktree(threadRef);
             return;
           case "unsnooze":
             attemptUnsnooze(threadRef);
@@ -3529,7 +3569,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   false,
                   scopeGroups.length,
                   projectGroups.length,
-                )
+                ) && scopedProjectGroups.length !== 1
               }
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
@@ -3778,6 +3818,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           snoozeSupported={serverConfigs.has(thread.environmentId)}
                           pinningSupported={serverConfigs.has(thread.environmentId)}
                           multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}
+                          worktreeMergeConfigured={worktreeMergeProjectKeys.has(
+                            `${thread.environmentId}:${thread.projectId}`,
+                          )}
                           isPinned={thread.pinnedAt != null}
                           dropVerb={
                             dragState?.activeKey === threadKey
@@ -3835,6 +3878,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           renamingTitle={renamingThreadKey === threadKey ? renamingTitle : ""}
                           onContextMenu={handleThreadContextMenu}
                           onSettle={attemptSettleStable}
+                          onMergeWorktree={mergeThreadWorktree}
                           onActionSweepStart={startActionSweep}
                           onUnsettle={attemptUnsettle}
                           onSnooze={attemptSnooze}
@@ -4027,6 +4071,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               marker="pinned-divider"
                               label={gt({ context: "sidebar section" })`Active`}
                               visible={from !== null}
+                              // Without it, Active rows would read as part of the Working shelf above.
+                              persistent={workingThreads.length > 0}
                               isDropTarget={dragTargetSection === "active"}
                             />,
                           );
@@ -4054,7 +4100,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="working-shelf-header"
                               marker="working-header"
-                              className="mt-auto"
                               label={gt({ context: "sidebar section" })`Working`}
                               count={workingThreads.length}
                               toggle={{
@@ -4069,7 +4114,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="snoozed-shelf-header"
                               marker="snoozed-header"
-                              className={cn(workingThreads.length === 0 && "mt-auto")}
+                              className="mt-auto"
                               label={gt({ context: "sidebar section" })`Snoozed`}
                               count={snoozedThreads.length}
                               toggle={{
@@ -4084,9 +4129,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="settled-shelf-header"
                               marker="settled-header"
-                              className={cn(
-                                workingThreads.length + snoozedThreads.length === 0 && "mt-auto",
-                              )}
+                              className={cn(snoozedThreads.length === 0 && "mt-auto")}
                               label={gt({ context: "sidebar section" })`Settled`}
                               count={settledCount}
                               dragging={from !== null}

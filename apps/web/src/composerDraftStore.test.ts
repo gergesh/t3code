@@ -932,6 +932,20 @@ describe("composerDraftStore project draft thread mapping", () => {
       expect(file && composerFileNeedsReattach(file)).toBe(true);
     },
   );
+
+  it("keeps a draft's role through workspace changes and drops it with the project", () => {
+    const store = useComposerDraftStore.getState();
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId });
+    store.setDraftThreadContext(draftId, { role: "engineer" });
+    store.setDraftThreadContext(draftId, { branch: "feature" });
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId });
+    expect(store.getDraftThread(draftId)?.role).toBe("engineer");
+    store.setDraftThreadContext(draftId, { role: null });
+    expect(store.getDraftThread(draftId)?.role).toBeUndefined();
+    store.setDraftThreadContext(draftId, { role: "engineer" });
+    store.setDraftThreadContext(draftId, { projectRef: remoteProjectRef });
+    expect(store.getDraftThread(draftId)?.role).toBeUndefined();
+  });
 });
 
 function modelReconciliationHarness(

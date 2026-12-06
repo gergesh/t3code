@@ -1,6 +1,15 @@
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
+import { VcsFallbackNotice } from "./VcsFallbackNotice";
+import { AppText as Text } from "../../components/ui/AppText";
+import {
+  selectNotice,
+  selectTerminology,
+  selectUnsupportedReason,
+  vcsEnvironment,
+  VcsTerminologyContext,
+} from "../../state/vcs";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import {
@@ -129,7 +138,11 @@ import Animated, {
   FadeInDown,
   FadeOut,
   ReduceMotion,
+  measure,
+  runOnJS,
+  runOnUI,
   useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
@@ -168,6 +181,7 @@ import {
 import { editPendingThreadMessage } from "../../state/edit-pending-thread-message";
 import { environmentCatalog } from "../../connection/catalog";
 import { useThreadDevicePreviewCount } from "../../state/device";
+import { useEnvironmentQuerySelector } from "../../state/query";
 import { ThreadBrowserFloat } from "../browser/ThreadBrowserFloat";
 import { previewEnvironment, useThreadServerBrowserTabCount } from "../../state/preview";
 import { useHtmlRenderTheme } from "./HtmlRenderWebView";
@@ -226,7 +240,8 @@ import {
   ESTIMATED_KEYBOARD_HEIGHT,
   USER_INPUT_TOGGLE_DURATION_MS,
 } from "./pendingUserInputLayout";
-import { useComposerBottomInset } from "../../components/ComposerSurface";
+import { COMPOSER_EASES_HEIGHT, useComposerBottomInset } from "../../components/ComposerSurface";
+import { FeedLift } from "../../components/FeedLift";
 import {
   COMPOSER_COLLAPSED_CHROME,
   ThreadComposer,
@@ -234,6 +249,7 @@ import {
 } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
 import { ThreadFeed, type ThreadFeedHistoryControls } from "./ThreadFeed";
+import { resolveFeedLift } from "./feedLift";
 import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
 import { useThreadTurnSubagents } from "./ThreadAgentsSheet";
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
@@ -520,6 +536,18 @@ function ThreadDetailBody(
       ...(tabId === undefined ? {} : { tabId }),
     });
   };
+  const vcsEnvironmentId = props.selectedThread.environmentId;
+  const selectedThreadCwd = props.threadCwd;
+  const vcsStatusAtom =
+    vcsEnvironmentId === null || selectedThreadCwd === null
+      ? null
+      : vcsEnvironment.status({
+          environmentId: vcsEnvironmentId,
+          input: { cwd: selectedThreadCwd },
+        });
+  const vcsTerminology = useEnvironmentQuerySelector(vcsStatusAtom, selectTerminology);
+  const vcsUnsupportedReason = useEnvironmentQuerySelector(vcsStatusAtom, selectUnsupportedReason);
+  const vcsNotice = useEnvironmentQuerySelector(vcsStatusAtom, selectNotice);
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
   const liveKeyboardHeight = useKeyboardState((state) => state.height);
   // Android can lose IME hide callbacks on backgrounding. Quarantine translation on resume unless focused input retained its keyboard.
@@ -1175,13 +1203,69 @@ function ThreadDetailBody(
       : !keyboardStateSuspect;
   const estimatedOverlayHeight = composerOverlapHeight;
   const contentInsetEndAdjustment = useSharedValue(estimatedOverlayHeight);
-  const onComposerLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      // The composer already animates its measured height on each layout.
-      contentInsetEndAdjustment.set(event.nativeEvent.layout.height);
+  // Android animates the editor's height, and the list's scroll trails any inset change by a few
+  // frames. So the inset ignores the growth and the feed is translated by it instead, on the UI
+  // thread in the composer's frame (`resolveFeedLift`). Scrolled away from the end the lift fades
+  // out, so nothing is cut off at the top of a long thread.
+  const composerOverlayRef = useAnimatedRef<Animated.View>();
+  const feedDistanceFromEnd = useSharedValue(0);
+  const feedContentSlack = useSharedValue(0);
+  const feedTopRoom = useSharedValue(Number.POSITIVE_INFINITY);
+  const composerGrowth = useSharedValue(0);
+  const composerResizing = useSharedValue(false);
+  const composerResizingOnJs = useRef(false);
+  const composerResizeSettle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const updateInsetBase = () => {
+    "worklet";
+    if (composerResizing.get()) return;
+    const measured = measure(composerOverlayRef);
+    if (measured === null) return;
+    const base = measured.height - composerGrowth.get();
+    if (Math.abs(base - contentInsetEndAdjustment.get()) > 0.5) contentInsetEndAdjustment.set(base);
+  };
+  const handleComposerResizingChange = (resizing: boolean) => {
+    if (composerResizeSettle.current !== null) clearTimeout(composerResizeSettle.current);
+    if (resizing) {
+      composerResizeSettle.current = null;
+      composerResizingOnJs.current = true;
+      return;
+    }
+    // Layout events from the animation's last frames can still be in flight.
+    composerResizeSettle.current = setTimeout(() => {
+      composerResizeSettle.current = null;
+      composerResizingOnJs.current = false;
+      runOnUI(updateInsetBase)();
+      const state = listRef.current?.getState();
+      if (state) setIsAtEnd(state.isAtEnd || state.isFollowingEnd);
+    }, COMPOSER_HEIGHT_SETTLE_MS);
+  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the settle timer, which lives outside React, when the screen unmounts
+  useEffect(
+    () => () => {
+      if (composerResizeSettle.current !== null) clearTimeout(composerResizeSettle.current);
     },
-    [contentInsetEndAdjustment],
+    [],
   );
+  useAnimatedReaction(
+    () => composerResizing.get(),
+    (resizing, previous) => {
+      if (resizing !== previous) runOnJS(handleComposerResizingChange)(resizing);
+    },
+    [],
+  );
+  const handleIsAtEndChange = (atEnd: boolean) => {
+    // The inset moving under the list is not the reader leaving the end.
+    if (!atEnd && composerResizingOnJs.current) return;
+    setIsAtEnd(atEnd);
+  };
+  const onComposerLayout = (event: LayoutChangeEvent) => {
+    if (COMPOSER_EASES_HEIGHT) {
+      // Layout events trail the animation; the inset base is measured fresh once it is still.
+      if (!composerResizingOnJs.current) runOnUI(updateInsetBase)();
+      return;
+    }
+    contentInsetEndAdjustment.set(event.nativeEvent.layout.height);
+  };
   // Android lays the screen out below its opaque header and reports a zero
   // header height, so the window height overstates the room by the header.
   const [screenHeight, setScreenHeight] = useState<number | null>(null);
@@ -1309,6 +1393,19 @@ function ThreadDetailBody(
     },
     [questionInFlow, userInputCoverageApplies],
   );
+  // A short thread leaves room above the composer; the editor's growth only lifts the feed beyond it.
+  const feedLiftStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: resolveFeedLift(
+          composerGrowth.value,
+          feedDistanceFromEnd.value,
+          feedContentSlack.value - combinedContentInsetEndAdjustment.value,
+          feedTopRoom.value,
+        ),
+      },
+    ],
+  }));
   const composerPopoverLift = useDerivedValue(() =>
     withTiming(
       !composerSlotHidden && composerPopoverHeight.value > 0 ? composerPopoverHeight.value + 8 : 0,
@@ -1649,582 +1746,618 @@ function ThreadDetailBody(
   };
 
   return (
-    <View className="flex-1" onLayout={handleScreenLayout}>
-      <ThreadViewEffects threadRef={props.selectedThreadDetailRef} />
-      {!usesNativeWorkspaceColumns ? <NativeLayoutObserver onChange={setScreenMetrics} /> : null}
-      {props.draftMode ? (
-        props.draftMode.content(
-          navigationHeaderHeight,
-          liveKeyboardHeight + estimatedOverlayHeight + 24,
-          draftViewportHeight,
-        )
-      ) : showContent ? (
-        <View
-          style={{ flex: 1 }}
-          onTouchStart={handleFeedTouchStart}
-          onTouchMove={handleFeedTouchMove}
-          onTouchEnd={handleFeedTouchEnd}
-          onTouchCancel={handleFeedTouchCancel}
-        >
-          <View
-            pointerEvents="none"
-            className={
-              Platform.OS === "android"
-                ? "absolute inset-0 bg-thread-canvas"
-                : "absolute inset-0 bg-screen"
-            }
+    <VcsTerminologyContext value={vcsTerminology}>
+      <View className="flex-1" onLayout={handleScreenLayout}>
+        <ThreadViewEffects threadRef={props.selectedThreadDetailRef} />
+        {!usesNativeWorkspaceColumns ? <NativeLayoutObserver onChange={setScreenMetrics} /> : null}
+        {vcsNotice && props.projectWorkspaceRoot ? (
+          <VcsFallbackNotice
+            environmentId={props.environmentId}
+            repository={props.projectWorkspaceRoot}
+            notice={vcsNotice}
+            reason={vcsUnsupportedReason}
           />
-          <RenderErrorBoundary
-            key={selectedThreadKey}
-            resetKeys={[props.threadCwd]}
-            renderFallback={(fallback) => (
-              <RenderFailureView
-                {...fallback}
-                title={gt`The conversation couldn't be displayed`}
-                bottomInset={estimatedOverlayHeight}
-              />
-            )}
+        ) : null}
+        {vcsUnsupportedReason ? (
+          <Text
+            accessibilityRole="alert"
+            className="border-b border-border bg-card px-4 py-3 text-sm text-danger-foreground"
           >
-            <WorkspaceMutationIdProvider threadRef={props.selectedThreadDetailRef}>
-              <ColumnWidth width={columnWidth}>
-                <McpServerIconsProvider environmentId={props.environmentId}>
-                  <ThreadFeed
-                    toolCallVisibility={toolCallVisibility}
-                    windowsHost={props.serverConfig?.environment.platform.os === "windows"}
-                    environmentId={props.environmentId}
-                    threadId={props.selectedThread.id}
-                    detailRef={props.selectedThreadDetailRef}
-                    workspaceRoot={props.threadCwd}
-                    feed={props.selectedThreadFeed}
-                    pendingHandoff={props.pendingHandoff}
-                    statusLines={statusLines}
-                    footer={
-                      props.missingWorkspace ? (
-                        <MissingWorkspaceCard
-                          thread={props.selectedThread}
-                          workspace={props.missingWorkspace}
-                        />
-                      ) : null
-                    }
-                    worktreeSetup={props.worktreeSetup}
-                    preparingWorktree={
-                      props.creationState?.kind === "preparing" &&
-                      props.creationState.preparingWorktree &&
-                      !props.worktreeSetup
-                    }
-                    queuedMessages={props.queuedMessages}
-                    dispatchingMessageId={props.dispatchingMessageId}
-                    // A native subagent has no composer to edit a pending message in;
-                    // Cancel on the edit banner would discard it.
-                    onEditPendingMessage={
-                      isProviderSubagent || pendingMessageEditBlocked
-                        ? null
-                        : handleEditPendingMessage
-                    }
-                    contentPresentation={props.contentPresentation}
-                    syncing={props.syncing}
-                    threadTitle={props.selectedThread.title}
-                    latestRun={props.activityRun}
-                    activeWorkStartedAt={props.activeWorkStartedAt}
-                    runlessWorkActive={props.runlessWorkActive ?? false}
-                    listRef={listRef}
-                    freeze={freeze}
-                    anchorMessageId={anchorMessageId}
-                    resumePosition={resumePosition}
-                    jumpToMessageId={jumpMessageLoaded ? jumpMessageId : null}
-                    onJumpedToMessage={() => finishThreadMessageJump(selectedThreadKey)}
-                    contentInsetEndAdjustment={combinedContentInsetEndAdjustment}
-                    keyboardOffset={composerKeyboardOffset}
-                    sendingWithKeyboard={sendingWithKeyboard}
-                    fitShortFeedToViewport={questionInFlow && !isKeyboardVisible}
-                    contentBottomInset={
-                      questionInFlow
-                        ? 0
-                        : estimatedOverlayHeight +
-                          (showFloatingStatus ? FLOATING_WORKING_CONTROL_COVERAGE : FEED_END_GAP)
-                    }
-                    contentMaxWidth={contentMaxWidth}
-                    historyControls={props.historyControls}
-                    contentSideInsets={deriveContentSideInsets(nativeMetrics)}
-                    layoutVariant={layoutVariant}
-                    usesAutomaticContentInsets={props.usesAutomaticContentInsets}
-                    onHeaderMaterialVisibilityChange={props.onHeaderMaterialVisibilityChange}
-                    onIsAtEndChange={setIsAtEnd}
-                    skills={selectedProviderSkills}
-                    onCiteAssistantText={canCiteAssistantText ? handleCiteAssistantText : undefined}
-                    onAttachPreviewFile={
-                      props.canOperateThread &&
-                      !isProviderSubagent &&
-                      !composerSlotHidden &&
-                      !props.isSavingQueuedEdit &&
-                      props.composerDraftKey !== null
-                        ? props.onAttachPreviewFile
-                        : undefined
-                    }
-                    onUseArtifactTemplate={handleUseArtifactTemplate}
-                  />
-                </McpServerIconsProvider>
-              </ColumnWidth>
-            </WorkspaceMutationIdProvider>
-          </RenderErrorBoundary>
-        </View>
-      ) : (
-        <View className="flex-1" />
-      )}
-
-      {showContent ? (
-        <ThreadBrowserFloat
-          key={selectedThreadKey}
-          environmentId={props.environmentId}
-          threadId={props.selectedThread.id}
-          enabled={serverBrowserEnabled}
-          top={navigationHeaderHeight + 8}
-          onOpen={openBrowserPreview}
-        />
-      ) : null}
-
-      {showContent ? (
-        <KeyboardStickyView
-          enabled={keyboardStickyEnabled}
-          pointerEvents="box-none"
-          style={
-            questionInFlow
-              ? {
-                  marginLeft: controlInsets.left,
-                  marginRight: controlInsets.right,
-                  marginBottom: controlInsets.bottom,
-                }
-              : { position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }
-          }
-          offset={{ closed: 0, opened: composerKeyboardOffset }}
-        >
-          <ComposerPopoverHost
-            hidden={composerSlotHidden}
-            popoverHeight={composerPopoverHeight}
-            inFlow={questionInFlow}
+            {vcsUnsupportedReason}
+          </Text>
+        ) : null}
+        {props.draftMode ? (
+          props.draftMode.content(
+            navigationHeaderHeight,
+            liveKeyboardHeight + estimatedOverlayHeight + 24,
+            draftViewportHeight,
+          )
+        ) : showContent ? (
+          <View
+            style={{ flex: 1 }}
+            onTouchStart={handleFeedTouchStart}
+            onTouchMove={handleFeedTouchMove}
+            onTouchEnd={handleFeedTouchEnd}
+            onTouchCancel={handleFeedTouchCancel}
           >
-            {/* The fixed sticky host gives this bottom-anchored child a stable
-              coordinate space. Its top and height can then animate together
-              instead of the auto-sized host jumping to Yoga's destination. */}
-            <Animated.View
-              pointerEvents="box-none"
-              style={
-                questionInFlow
-                  ? (columnComposerWidthStyle ?? (isSplitLayout ? composerWidthStyle : undefined))
-                  : columnComposerWidthStyle
-                    ? [
-                        {
-                          position: "absolute",
-                          bottom: controlInsets.bottom,
-                          left: controlInsets.left,
-                          paddingTop: FLOATING_WORKING_CONTROL_COVERAGE,
-                        },
-                        columnComposerWidthStyle,
-                      ]
-                    : [
-                        {
-                          position: "absolute",
-                          bottom: controlInsets.bottom,
-                          left: controlInsets.left,
-                          right: controlInsets.right,
-                          paddingTop: FLOATING_WORKING_CONTROL_COVERAGE,
-                        },
-                        composerWidthStyle,
-                      ]
+            <View
+              pointerEvents="none"
+              className={
+                Platform.OS === "android"
+                  ? "absolute inset-0 bg-thread-canvas"
+                  : "absolute inset-0 bg-screen"
               }
+            />
+            <RenderErrorBoundary
+              key={selectedThreadKey}
+              resetKeys={[props.threadCwd]}
+              renderFallback={(fallback) => (
+                <RenderFailureView
+                  {...fallback}
+                  title={gt`The conversation couldn't be displayed`}
+                  bottomInset={estimatedOverlayHeight}
+                />
+              )}
             >
-              {/* Android clips accessibility bounds to the parent, so the floating control's
-                space stays inside this host, or TalkBack cannot reach the pill. */}
-              {questionInFlow ? (
-                <Animated.View pointerEvents="none" style={questionStatusSpace} />
-              ) : null}
-              {/* No paddingTop here: the overlay's measured height becomes the
-                list's bottom inset, so any padding above the pill/composer
-                pushes the resting content floor up by the same amount. */}
-              <View onLayout={handleComposerOverlayLayout} className="w-full">
-                <View className="w-full self-center" style={{ maxWidth: contentMaxWidth }}>
-                  <FloatingWorkingControl
-                    colorScheme={isDarkMode ? "dark" : "light"}
-                    status={floatingStatus}
-                    extensionStatus={
-                      floatingStatus !== null && floatingStatus.kind === "goal"
-                        ? extensionStatus
-                        : null
-                    }
-                    lift={floatingControlLift}
-                    devicePreview={
-                      devicePreviewCount > 0
-                        ? { count: devicePreviewCount, onPress: openDevicePreview }
-                        : null
-                    }
-                    browserPreview={
-                      browserTabCount > 0
-                        ? { count: browserTabCount, onPress: () => openBrowserPreview() }
-                        : null
-                    }
-                    showScrollToEnd={showScrollToEndButton}
-                    onScrollToEnd={handleScrollToEnd}
-                    agents={agentsSegment}
-                    onOpenAgents={() => {
-                      Keyboard.dismiss();
-                      if (props.onOpenAgentsInspector) {
-                        props.onOpenAgentsInspector();
-                        return;
-                      }
-                      navigation.navigate("ThreadAgents", {
-                        environmentId: props.environmentId,
-                        threadId: props.selectedThread.id,
-                      });
-                    }}
-                    queuedCount={queuedCount}
-                    onOpenQueue={() => {
-                      Keyboard.dismiss();
-                      navigation.navigate("ThreadQueue", {
-                        environmentId: props.environmentId,
-                        threadId: props.selectedThread.id,
-                      });
-                    }}
-                  />
-                  <ComposerPanels
-                    className="w-full"
-                    style={Platform.OS === "android" ? composerPanelsHeightStyle : undefined}
-                    keyboardShouldPersistTaps="handled"
-                    nestedScrollEnabled
-                  >
-                    {props.queuedRunEdit !== null ? (
-                      <Animated.View
-                        className="shrink-0"
-                        entering={FadeInDown.duration(180)}
-                        exiting={FadeOut.duration(120)}
-                      >
-                        <ComposerQueuedEditBanner
-                          saving={props.isSavingQueuedEdit}
-                          onCancel={() => {
-                            voiceInputSession.cancel(props.composerDraftKey);
-                            props.onCancelQueuedRunEdit();
-                          }}
-                        />
-                      </Animated.View>
-                    ) : null}
-                    <View
-                      // With the composer closed, the card pads the home indicator itself.
-                      style={
-                        threadHandoffClosesComposer(props.selectedThread.handoff)
-                          ? { paddingBottom: composerBottomInset }
-                          : undefined
-                      }
-                    >
-                      <ThreadHandoffCard thread={props.selectedThread} />
-                    </View>
-                    <UsageLimitRecoveryCard
-                      key={props.selectedThread.latestRun?.runId}
-                      thread={props.selectedThread}
-                      environmentId={props.environmentId}
-                    />
-                    <ChildThreadApprovals
-                      threadRef={props.selectedThreadDetailRef}
-                      maxHeight={pendingUserInputMaxHeight}
-                    />
-                    <ThreadGuestShareBar
-                      threadRef={props.selectedThreadDetailRef}
-                      canOperateThread={props.canOperateThread}
-                    />
-                    {props.draftMode ? null : (
-                      <ThreadSideChatsRow
+              <WorkspaceMutationIdProvider threadRef={props.selectedThreadDetailRef}>
+                <FeedLift style={feedLiftStyle}>
+                  <ColumnWidth width={columnWidth}>
+                    <McpServerIconsProvider environmentId={props.environmentId}>
+                      <ThreadFeed
+                        toolCallVisibility={toolCallVisibility}
+                        windowsHost={props.serverConfig?.environment.platform.os === "windows"}
                         environmentId={props.environmentId}
                         threadId={props.selectedThread.id}
-                      />
-                    )}
-                    {props.feedbackSubmissions.map((submission) => (
-                      <ComposerFeedback
-                        key={submission.id}
-                        submission={submission}
-                        onDismiss={() => props.onDismissFeedback(submission.id)}
-                      />
-                    ))}
-                    {freshSessionAvailable ? (
-                      <FreshSessionNotice threadKey={selectedThreadKey} />
-                    ) : null}
-                    {props.canOperateThread ? (
-                      <ManagedRuntimeModeNotice
-                        threadKey={selectedThreadKey}
-                        threadRuntimeMode={props.selectedThread.runtimeMode}
-                        supportedRuntimeModes={
-                          props.serverConfig?.providers.find(
-                            (provider) =>
-                              provider.instanceId ===
-                              props.selectedThread.modelSelection.instanceId,
-                          )?.supportedRuntimeModes
+                        detailRef={props.selectedThreadDetailRef}
+                        workspaceRoot={props.threadCwd}
+                        feed={props.selectedThreadFeed}
+                        pendingHandoff={props.pendingHandoff}
+                        statusLines={statusLines}
+                        footer={
+                          props.missingWorkspace ? (
+                            <MissingWorkspaceCard
+                              thread={props.selectedThread}
+                              workspace={props.missingWorkspace}
+                            />
+                          ) : null
                         }
-                        policy={props.serverConfig?.managedPolicy}
+                        worktreeSetup={
+                          props.worktreeSetup
+                            ? { ...props.worktreeSetup, vcsTerminology }
+                            : props.worktreeSetup
+                        }
+                        preparingWorktree={
+                          props.creationState?.kind === "preparing" &&
+                          props.creationState.preparingWorktree &&
+                          !props.worktreeSetup
+                        }
+                        queuedMessages={props.queuedMessages}
+                        dispatchingMessageId={props.dispatchingMessageId}
+                        // A native subagent has no composer to edit a pending message in;
+                        // Cancel on the edit banner would discard it.
+                        onEditPendingMessage={
+                          isProviderSubagent || pendingMessageEditBlocked
+                            ? null
+                            : handleEditPendingMessage
+                        }
+                        contentPresentation={props.contentPresentation}
+                        syncing={props.syncing}
+                        threadTitle={props.selectedThread.title}
+                        latestRun={props.activityRun}
+                        activeWorkStartedAt={props.activeWorkStartedAt}
+                        runlessWorkActive={props.runlessWorkActive ?? false}
+                        listRef={listRef}
+                        freeze={freeze}
+                        anchorMessageId={anchorMessageId}
+                        resumePosition={resumePosition}
+                        jumpToMessageId={jumpMessageLoaded ? jumpMessageId : null}
+                        onJumpedToMessage={() => finishThreadMessageJump(selectedThreadKey)}
+                        contentInsetEndAdjustment={combinedContentInsetEndAdjustment}
+                        keyboardOffset={composerKeyboardOffset}
+                        sendingWithKeyboard={sendingWithKeyboard}
+                        fitShortFeedToViewport={questionInFlow && !isKeyboardVisible}
+                        contentBottomInset={
+                          questionInFlow
+                            ? 0
+                            : estimatedOverlayHeight +
+                              (showFloatingStatus
+                                ? FLOATING_WORKING_CONTROL_COVERAGE
+                                : FEED_END_GAP)
+                        }
+                        contentMaxWidth={contentMaxWidth}
+                        historyControls={props.historyControls}
+                        contentSideInsets={deriveContentSideInsets(nativeMetrics)}
+                        layoutVariant={layoutVariant}
+                        usesAutomaticContentInsets={props.usesAutomaticContentInsets}
+                        onHeaderMaterialVisibilityChange={props.onHeaderMaterialVisibilityChange}
+                        onIsAtEndChange={handleIsAtEndChange}
+                        onDistanceFromEndChange={(distance) => feedDistanceFromEnd.set(distance)}
+                        onContentSlackChange={(slack) => feedContentSlack.set(slack)}
+                        onTopRoomChange={(room) => feedTopRoom.set(room)}
+                        skills={selectedProviderSkills}
+                        onCiteAssistantText={
+                          canCiteAssistantText ? handleCiteAssistantText : undefined
+                        }
+                        onAttachPreviewFile={
+                          props.canOperateThread &&
+                          !isProviderSubagent &&
+                          !composerSlotHidden &&
+                          !props.isSavingQueuedEdit &&
+                          props.composerDraftKey !== null
+                            ? props.onAttachPreviewFile
+                            : undefined
+                        }
+                        onUseArtifactTemplate={handleUseArtifactTemplate}
                       />
-                    ) : null}
-                    {composerError !== null ? (
-                      <Animated.View
-                        className="shrink-0"
-                        entering={FadeInDown.duration(180)}
-                        exiting={FadeOut.duration(120)}
-                      >
-                        <ComposerErrorNotice
-                          message={composerError}
-                          onDismiss={() => clearThreadComposerError(selectedThreadKey)}
-                        />
-                      </Animated.View>
-                    ) : null}
-                    {usageLimitsReport && activeUserInputRequestId === null ? (
-                      <Animated.View
-                        className="shrink-0 px-4"
-                        style={{ paddingBottom: USAGE_LIMITS_PANEL_GAP }}
-                        onLayout={handleUsageLimitsLayout}
-                        entering={FadeInDown.duration(220)}
-                        exiting={FadeOut.duration(140)}
-                      >
-                        <ComposerUsageLimits
-                          report={usageLimitsReport}
-                          environmentId={props.environmentId}
-                          maxHeight={usageLimitsMaxHeight}
-                          onClose={dismissUsageLimits}
-                        />
-                      </Animated.View>
-                    ) : null}
-                    {props.creationState?.kind === "failed" ? (
-                      <Animated.View
-                        className="shrink-0 px-4"
-                        style={{ paddingBottom: composerBottomInset }}
-                        entering={FadeInDown.duration(220)}
-                        exiting={FadeOut.duration(140)}
-                      >
-                        <ThreadCreationFailedCard
-                          reason={props.creationState.reason}
-                          onEditTask={props.creationState.onEditTask}
-                        />
-                      </Animated.View>
-                    ) : null}
-                    <ReadAloudBar
-                      environmentId={props.environmentId}
-                      threadId={props.selectedThread.id}
+                    </McpServerIconsProvider>
+                  </ColumnWidth>
+                </FeedLift>
+              </WorkspaceMutationIdProvider>
+            </RenderErrorBoundary>
+          </View>
+        ) : (
+          <View className="flex-1" />
+        )}
+
+        {showContent ? (
+          <ThreadBrowserFloat
+            key={selectedThreadKey}
+            environmentId={props.environmentId}
+            threadId={props.selectedThread.id}
+            enabled={serverBrowserEnabled}
+            top={navigationHeaderHeight + 8}
+            onOpen={openBrowserPreview}
+          />
+        ) : null}
+
+        {showContent ? (
+          <KeyboardStickyView
+            enabled={keyboardStickyEnabled}
+            pointerEvents="box-none"
+            style={
+              questionInFlow
+                ? {
+                    marginLeft: controlInsets.left,
+                    marginRight: controlInsets.right,
+                    marginBottom: controlInsets.bottom,
+                  }
+                : { position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }
+            }
+            offset={{ closed: 0, opened: composerKeyboardOffset }}
+          >
+            <ComposerPopoverHost
+              hidden={composerSlotHidden}
+              popoverHeight={composerPopoverHeight}
+              inFlow={questionInFlow}
+            >
+              {/* The fixed sticky host gives this bottom-anchored child a stable
+                coordinate space. Its top and height can then animate together
+                instead of the auto-sized host jumping to Yoga's destination. */}
+              <Animated.View
+                pointerEvents="box-none"
+                style={
+                  questionInFlow
+                    ? (columnComposerWidthStyle ?? (isSplitLayout ? composerWidthStyle : undefined))
+                    : columnComposerWidthStyle
+                      ? [
+                          {
+                            position: "absolute",
+                            bottom: controlInsets.bottom,
+                            left: controlInsets.left,
+                            paddingTop: FLOATING_WORKING_CONTROL_COVERAGE,
+                          },
+                          columnComposerWidthStyle,
+                        ]
+                      : [
+                          {
+                            position: "absolute",
+                            bottom: controlInsets.bottom,
+                            left: controlInsets.left,
+                            right: controlInsets.right,
+                            paddingTop: FLOATING_WORKING_CONTROL_COVERAGE,
+                          },
+                          composerWidthStyle,
+                        ]
+                }
+              >
+                {/* Android clips accessibility bounds to the parent, so the floating control's
+                  space stays inside this host, or TalkBack cannot reach the pill. */}
+                {questionInFlow ? (
+                  <Animated.View pointerEvents="none" style={questionStatusSpace} />
+                ) : null}
+                {/* No paddingTop here: the overlay's measured height becomes the
+                  list's bottom inset, so any padding above the pill/composer
+                  pushes the resting content floor up by the same amount. */}
+                <Animated.View
+                  ref={COMPOSER_EASES_HEIGHT ? composerOverlayRef : undefined}
+                  collapsable={COMPOSER_EASES_HEIGHT ? false : undefined}
+                  onLayout={handleComposerOverlayLayout}
+                  className="w-full"
+                >
+                  <View className="w-full self-center" style={{ maxWidth: contentMaxWidth }}>
+                    <FloatingWorkingControl
+                      colorScheme={isDarkMode ? "dark" : "light"}
+                      status={floatingStatus}
+                      extensionStatus={
+                        floatingStatus !== null && floatingStatus.kind === "goal"
+                          ? extensionStatus
+                          : null
+                      }
+                      lift={floatingControlLift}
+                      devicePreview={
+                        devicePreviewCount > 0
+                          ? { count: devicePreviewCount, onPress: openDevicePreview }
+                          : null
+                      }
+                      browserPreview={
+                        browserTabCount > 0
+                          ? { count: browserTabCount, onPress: () => openBrowserPreview() }
+                          : null
+                      }
+                      showScrollToEnd={showScrollToEndButton}
+                      onScrollToEnd={handleScrollToEnd}
+                      agents={agentsSegment}
+                      onOpenAgents={() => {
+                        Keyboard.dismiss();
+                        if (props.onOpenAgentsInspector) return props.onOpenAgentsInspector();
+                        navigation.navigate("ThreadAgents", {
+                          environmentId: props.environmentId,
+                          threadId: props.selectedThread.id,
+                        });
+                      }}
+                      queuedCount={queuedCount}
+                      onOpenQueue={() => {
+                        Keyboard.dismiss();
+                        navigation.navigate("ThreadQueue", {
+                          environmentId: props.environmentId,
+                          threadId: props.selectedThread.id,
+                        });
+                      }}
                     />
-                    {props.activePendingApproval || props.activePendingUserInput ? (
-                      <Animated.View
-                        className="shrink-0 gap-3 px-4 pb-3"
+                    <ComposerPanels
+                      className="w-full"
+                      style={Platform.OS === "android" ? composerPanelsHeightStyle : undefined}
+                      keyboardShouldPersistTaps="handled"
+                      nestedScrollEnabled
+                    >
+                      {props.queuedRunEdit !== null ? (
+                        <Animated.View
+                          className="shrink-0"
+                          entering={FadeInDown.duration(180)}
+                          exiting={FadeOut.duration(120)}
+                        >
+                          <ComposerQueuedEditBanner
+                            saving={props.isSavingQueuedEdit}
+                            onCancel={() => {
+                              voiceInputSession.cancel(props.composerDraftKey);
+                              props.onCancelQueuedRunEdit();
+                            }}
+                          />
+                        </Animated.View>
+                      ) : null}
+                      <View
+                        // With the composer closed, the card pads the home indicator itself.
                         style={
-                          activeUserInputRequestId !== null
+                          threadHandoffClosesComposer(props.selectedThread.handoff)
                             ? { paddingBottom: composerBottomInset }
                             : undefined
                         }
-                        onLayout={
-                          Platform.OS === "ios"
-                            ? (event) => userInputPanelsTop.set(event.nativeEvent.layout.y)
-                            : undefined
-                        }
-                        entering={FadeInDown.duration(220)}
-                        exiting={FadeOut.duration(140)}
                       >
-                        {props.activePendingApproval ? (
-                          <Animated.ScrollView
-                            key={props.activePendingApproval.requestId}
-                            style={approvalHeightStyle}
-                            keyboardShouldPersistTaps="handled"
-                            nestedScrollEnabled
-                          >
-                            <PendingApprovalCard
-                              canOperateThread={props.canOperateThread}
-                              approval={props.activePendingApproval}
-                              respondingApprovalId={props.respondingApprovalId}
-                              onRespond={props.onRespondToApproval}
-                            />
-                          </Animated.ScrollView>
-                        ) : null}
-                        {props.activePendingUserInput ? (
-                          <PendingUserInputCard
-                            environmentId={props.environmentId}
-                            threadId={props.selectedThread.id}
-                            workspaceRoot={props.threadCwd}
-                            canOperateThread={props.canOperateThread}
-                            pendingUserInput={props.activePendingUserInput}
-                            maxHeight={pendingUserInputMaxHeight}
-                            collapsed={userInputCollapsed}
-                            onToggleCollapsed={handleToggleUserInputCollapsed}
-                            onStopThread={props.onStopThread}
-                            cardProgress={userInputCardProgress}
-                            cardCoverage={userInputCardCoverage}
-                            onLayout={
-                              Platform.OS === "ios"
-                                ? (event) => userInputCardTop.set(event.nativeEvent.layout.y)
-                                : undefined
-                            }
-                            onInputFocusChange={handleOwnedInputFocusChange}
-                            drafts={props.activePendingUserInputDrafts}
-                            answers={props.activePendingUserInputAnswers}
-                            respondingUserInputId={props.respondingUserInputId}
-                            onSelectOption={props.onSelectUserInputOption}
-                            onChangeCustomAnswer={props.onChangeUserInputCustomAnswer}
-                            onSubmit={props.onSubmitUserInput}
-                            onDismiss={props.onDismissUserInput}
-                          />
-                        ) : null}
-                      </Animated.View>
-                    ) : null}
-                  </ComposerPanels>
-                </View>
-
-                <View style={composerSlotHidden ? { display: "none" } : undefined}>
-                  {isProviderSubagent ? (
-                    <View
-                      className="self-center px-3 pt-1.5"
-                      style={{
-                        width: "100%",
-                        maxWidth: contentMaxWidth,
-                        paddingBottom: composerBottomInset + 6,
-                      }}
-                    >
-                      <ProviderSubagentBar
-                        provider={providerSubagentProvider ?? null}
-                        modelLabel={
-                          providerSubagentCatalogModel?.name ??
-                          formatModelSlugName(props.selectedThread.modelSelection.model)
-                        }
-                        effortLabel={formatModelSelectionEffort(
-                          props.selectedThread.modelSelection,
-                          providerSubagentProvider?.models,
-                          reportedModelSelection,
-                        )}
-                        status={props.providerSubagentStatus ?? null}
-                        inspect={
-                          providerSubagentProvider?.driver === "antigravity"
-                            ? {
-                                environmentId: props.environmentId,
-                                threadId: props.selectedThread.id,
-                              }
-                            : null
-                        }
-                        onOpenParent={
-                          props.selectedThread.lineage.parentThreadId === null
-                            ? null
-                            : () =>
-                                openLinkedThread({
-                                  environmentId: String(props.environmentId),
-                                  threadId: String(props.selectedThread.lineage.parentThreadId),
-                                })
-                        }
-                      />
-                    </View>
-                  ) : (
-                    <>
-                      <ThreadComposer
-                        isDraft={Boolean(props.draftMode)}
-                        canOperateThread={props.canOperateThread}
-                        reportedModelSelection={reportedModelSelection}
-                        editorRef={composerEditorRef}
-                        promptSuggestion={
-                          props.draftMode ||
-                          !props.canOperateThread ||
-                          props.activePendingApproval !== null ||
-                          props.activePendingUserInput !== null
-                            ? null
-                            : (props.promptSuggestion ?? null)
-                        }
-                        placeholder={
-                          props.activePendingApproval
-                            ? props.activePendingApproval.supportsFeedback
-                              ? gt`Send feedback to decline this request`
-                              : gt`Send a message to decline and redirect the agent`
-                            : gt`Ask anything`
-                        }
-                        contentMaxWidth={contentMaxWidth}
-                        draftControls={props.draftMode?.controls(draftViewportHeight)}
-                        connectionState={props.connectionStateLabel}
-                        environmentLabel={props.environmentLabel}
-                        selectedThread={props.selectedThread}
-                        compactBeforeSend={props.compactBeforeSend ?? null}
-                        hasCompactableConversation={
-                          hasCompactableConversation && !props.isCompacting
-                        }
-                        {...(freshSessionAvailable
-                          ? {
-                              onFreshSession: () => setFreshSessionPending(selectedThreadKey, true),
-                            }
-                          : {})}
-                        offersSideChat={
-                          props.offersSideChat &&
-                          !props.draftMode &&
-                          props.canOperateThread &&
-                          props.queuedRunEdit === null &&
-                          props.activePendingApproval === null &&
-                          props.activePendingUserInput === null
-                        }
-                        serverConfig={props.serverConfig}
-                        queueCount={props.selectedThreadQueueCount}
-                        activeThreadBusy={props.activeThreadBusy}
-                        redirectsApproval={
-                          props.activePendingApprovals.length > 0 &&
-                          props.activePendingUserInput === null
-                        }
-                        canStopThread={props.canStopThread}
+                        <ThreadHandoffCard thread={props.selectedThread} />
+                      </View>
+                      <UsageLimitRecoveryCard
+                        key={props.selectedThread.latestRun?.runId}
+                        thread={props.selectedThread}
                         environmentId={props.environmentId}
-                        projectCwd={props.threadCwd ?? props.projectWorkspaceRoot}
-                        // Keep follow-ups in the draft until server creation succeeds, or rejection strands them in the outbox.
-                        sendBlockedReason={
-                          props.draftMode
-                            ? props.draftMode.sendBlockedReason
-                            : props.missingWorkspace && props.queuedRunEdit === null
-                              ? gt`Workspace folder missing`
-                              : props.creationState?.kind === "preparing" &&
-                                  !props.creationState.serverOwned
-                                ? gt`Starting the task…`
-                                : null
-                        }
-                        interactionLocked={props.draftMode?.interactionLocked}
-                        draftKey={props.composerDraftKey ?? undefined}
-                        followUpBehavior={
-                          props.activePendingApprovals.length > 0 &&
-                          props.activePendingUserInput === null
-                            ? "steer"
-                            : props.followUpBehavior
-                        }
-                        canSteerActiveTurn={props.canSteerActiveTurn}
-                        hidden={composerSlotHidden}
-                        queuedEdit={
-                          props.queuedRunEdit === null
-                            ? null
-                            : {
-                                edit: props.queuedRunEdit,
-                                saving: props.isSavingQueuedEdit,
-                                onRemoveExistingAttachment: props.onRemoveQueuedEditAttachment,
-                              }
-                        }
-                        bottomInset={composerBottomInset}
-                        onChangeDraftMessage={props.onChangeDraftMessage}
-                        onPickDraftMedia={props.onPickDraftMedia}
-                        onPickDraftFiles={props.onPickDraftFiles}
-                        onNativePasteImages={props.onNativePasteImages}
-                        onNativePasteText={props.onNativePasteText}
-                        onRemoveDraftImage={props.onRemoveDraftImage}
-                        onStopThread={props.onStopThread}
-                        onResumeQueue={props.onResumeQueue}
-                        onSendMessage={handleSendMessage}
-                        onShowUsageLimits={showUsageLimits}
-                        canSwitchProvider={props.canSwitchThreadProvider}
-                        onHeightChange={handleComposerHeightChange}
-                        onEditorFocusChange={handleOwnedInputFocusChange}
                       />
-                    </>
-                  )}
-                </View>
-              </View>
-            </Animated.View>
-          </ComposerPopoverHost>
-        </KeyboardStickyView>
-      ) : null}
-      {goalSheetOpen ? (
-        <ThreadGoalSheet
-          presentation={goalPresentation}
-          actionsDisabled={goalActionsDisabled}
-          onClose={() => setGoalSheetThreadKey(null)}
-          {...(canResumeGoal ? { onResume: () => void runGoalCommand("/goal resume") } : {})}
-          {...(canClearGoal ? { onClear: () => void runGoalCommand("/goal clear") } : {})}
-        />
-      ) : null}
-    </View>
+                      <ChildThreadApprovals
+                        threadRef={props.selectedThreadDetailRef}
+                        maxHeight={pendingUserInputMaxHeight}
+                      />
+                      <ThreadGuestShareBar
+                        threadRef={props.selectedThreadDetailRef}
+                        canOperateThread={props.canOperateThread}
+                      />
+                      {props.draftMode ? null : (
+                        <ThreadSideChatsRow
+                          environmentId={props.environmentId}
+                          threadId={props.selectedThread.id}
+                        />
+                      )}
+                      {props.feedbackSubmissions.map((submission) => (
+                        <ComposerFeedback
+                          key={submission.id}
+                          submission={submission}
+                          onDismiss={() => props.onDismissFeedback(submission.id)}
+                        />
+                      ))}
+                      {freshSessionAvailable ? (
+                        <FreshSessionNotice threadKey={selectedThreadKey} />
+                      ) : null}
+                      {props.canOperateThread ? (
+                        <ManagedRuntimeModeNotice
+                          threadKey={selectedThreadKey}
+                          threadRuntimeMode={props.selectedThread.runtimeMode}
+                          supportedRuntimeModes={
+                            props.serverConfig?.providers.find(
+                              (provider) =>
+                                provider.instanceId ===
+                                props.selectedThread.modelSelection.instanceId,
+                            )?.supportedRuntimeModes
+                          }
+                          policy={props.serverConfig?.managedPolicy}
+                        />
+                      ) : null}
+                      {composerError !== null ? (
+                        <Animated.View
+                          className="shrink-0"
+                          entering={FadeInDown.duration(180)}
+                          exiting={FadeOut.duration(120)}
+                        >
+                          <ComposerErrorNotice
+                            message={composerError}
+                            onDismiss={() => clearThreadComposerError(selectedThreadKey)}
+                          />
+                        </Animated.View>
+                      ) : null}
+                      {usageLimitsReport && activeUserInputRequestId === null ? (
+                        <Animated.View
+                          className="shrink-0 px-4"
+                          style={{ paddingBottom: USAGE_LIMITS_PANEL_GAP }}
+                          onLayout={handleUsageLimitsLayout}
+                          entering={FadeInDown.duration(220)}
+                          exiting={FadeOut.duration(140)}
+                        >
+                          <ComposerUsageLimits
+                            report={usageLimitsReport}
+                            environmentId={props.environmentId}
+                            maxHeight={usageLimitsMaxHeight}
+                            onClose={dismissUsageLimits}
+                          />
+                        </Animated.View>
+                      ) : null}
+                      {props.creationState?.kind === "failed" ? (
+                        <Animated.View
+                          className="shrink-0 px-4"
+                          style={{ paddingBottom: composerBottomInset }}
+                          entering={FadeInDown.duration(220)}
+                          exiting={FadeOut.duration(140)}
+                        >
+                          <ThreadCreationFailedCard
+                            reason={props.creationState.reason}
+                            onEditTask={props.creationState.onEditTask}
+                          />
+                        </Animated.View>
+                      ) : null}
+                      <ReadAloudBar
+                        environmentId={props.environmentId}
+                        threadId={props.selectedThread.id}
+                      />
+                      {props.activePendingApproval || props.activePendingUserInput ? (
+                        <Animated.View
+                          className="shrink-0 gap-3 px-4 pb-3"
+                          style={
+                            activeUserInputRequestId !== null
+                              ? { paddingBottom: composerBottomInset }
+                              : undefined
+                          }
+                          onLayout={
+                            Platform.OS === "ios"
+                              ? (event) => userInputPanelsTop.set(event.nativeEvent.layout.y)
+                              : undefined
+                          }
+                          entering={FadeInDown.duration(220)}
+                          exiting={FadeOut.duration(140)}
+                        >
+                          {props.activePendingApproval ? (
+                            <Animated.ScrollView
+                              key={props.activePendingApproval.requestId}
+                              style={approvalHeightStyle}
+                              keyboardShouldPersistTaps="handled"
+                              nestedScrollEnabled
+                            >
+                              <PendingApprovalCard
+                                canOperateThread={props.canOperateThread}
+                                approval={props.activePendingApproval}
+                                respondingApprovalId={props.respondingApprovalId}
+                                onRespond={props.onRespondToApproval}
+                              />
+                            </Animated.ScrollView>
+                          ) : null}
+                          {props.activePendingUserInput ? (
+                            <PendingUserInputCard
+                              environmentId={props.environmentId}
+                              threadId={props.selectedThread.id}
+                              workspaceRoot={props.threadCwd}
+                              canOperateThread={props.canOperateThread}
+                              pendingUserInput={props.activePendingUserInput}
+                              maxHeight={pendingUserInputMaxHeight}
+                              collapsed={userInputCollapsed}
+                              onToggleCollapsed={handleToggleUserInputCollapsed}
+                              onStopThread={props.onStopThread}
+                              cardProgress={userInputCardProgress}
+                              cardCoverage={userInputCardCoverage}
+                              onLayout={
+                                Platform.OS === "ios"
+                                  ? (event) => userInputCardTop.set(event.nativeEvent.layout.y)
+                                  : undefined
+                              }
+                              onInputFocusChange={handleOwnedInputFocusChange}
+                              drafts={props.activePendingUserInputDrafts}
+                              answers={props.activePendingUserInputAnswers}
+                              respondingUserInputId={props.respondingUserInputId}
+                              onSelectOption={props.onSelectUserInputOption}
+                              onChangeCustomAnswer={props.onChangeUserInputCustomAnswer}
+                              onSubmit={props.onSubmitUserInput}
+                              onDismiss={props.onDismissUserInput}
+                            />
+                          ) : null}
+                        </Animated.View>
+                      ) : null}
+                    </ComposerPanels>
+                  </View>
+
+                  <View style={composerSlotHidden ? { display: "none" } : undefined}>
+                    {isProviderSubagent ? (
+                      <View
+                        className="self-center px-3 pt-1.5"
+                        style={{
+                          width: "100%",
+                          maxWidth: contentMaxWidth,
+                          paddingBottom: composerBottomInset + 6,
+                        }}
+                      >
+                        <ProviderSubagentBar
+                          provider={providerSubagentProvider ?? null}
+                          modelLabel={
+                            providerSubagentCatalogModel?.name ??
+                            formatModelSlugName(props.selectedThread.modelSelection.model)
+                          }
+                          effortLabel={formatModelSelectionEffort(
+                            props.selectedThread.modelSelection,
+                            providerSubagentProvider?.models,
+                            reportedModelSelection,
+                          )}
+                          status={props.providerSubagentStatus ?? null}
+                          inspect={
+                            providerSubagentProvider?.driver === "antigravity"
+                              ? {
+                                  environmentId: props.environmentId,
+                                  threadId: props.selectedThread.id,
+                                }
+                              : null
+                          }
+                          onOpenParent={
+                            props.selectedThread.lineage.parentThreadId === null
+                              ? null
+                              : () =>
+                                  openLinkedThread({
+                                    environmentId: String(props.environmentId),
+                                    threadId: String(props.selectedThread.lineage.parentThreadId),
+                                  })
+                          }
+                        />
+                      </View>
+                    ) : (
+                      <>
+                        <ThreadComposer
+                          isDraft={Boolean(props.draftMode)}
+                          canOperateThread={props.canOperateThread}
+                          reportedModelSelection={reportedModelSelection}
+                          editorRef={composerEditorRef}
+                          promptSuggestion={
+                            props.draftMode ||
+                            !props.canOperateThread ||
+                            props.activePendingApproval !== null ||
+                            props.activePendingUserInput !== null
+                              ? null
+                              : (props.promptSuggestion ?? null)
+                          }
+                          placeholder={
+                            props.activePendingApproval
+                              ? props.activePendingApproval.supportsFeedback
+                                ? gt`Send feedback to decline this request`
+                                : gt`Send a message to decline and redirect the agent`
+                              : gt`Ask anything`
+                          }
+                          contentMaxWidth={contentMaxWidth}
+                          draftControls={props.draftMode?.controls(draftViewportHeight)}
+                          connectionState={props.connectionStateLabel}
+                          environmentLabel={props.environmentLabel}
+                          selectedThread={props.selectedThread}
+                          compactBeforeSend={props.compactBeforeSend ?? null}
+                          hasCompactableConversation={
+                            hasCompactableConversation && !props.isCompacting
+                          }
+                          {...(freshSessionAvailable
+                            ? {
+                                onFreshSession: () =>
+                                  setFreshSessionPending(selectedThreadKey, true),
+                              }
+                            : {})}
+                          offersSideChat={
+                            props.offersSideChat &&
+                            !props.draftMode &&
+                            props.canOperateThread &&
+                            props.queuedRunEdit === null &&
+                            props.activePendingApproval === null &&
+                            props.activePendingUserInput === null
+                          }
+                          serverConfig={props.serverConfig}
+                          queueCount={props.selectedThreadQueueCount}
+                          activeThreadBusy={props.activeThreadBusy}
+                          redirectsApproval={
+                            props.activePendingApprovals.length > 0 &&
+                            props.activePendingUserInput === null
+                          }
+                          canStopThread={props.canStopThread}
+                          environmentId={props.environmentId}
+                          projectCwd={props.threadCwd ?? props.projectWorkspaceRoot}
+                          // Keep follow-ups in the draft until server creation succeeds, or rejection strands them in the outbox.
+                          sendBlockedReason={
+                            props.draftMode
+                              ? props.draftMode.sendBlockedReason
+                              : props.missingWorkspace && props.queuedRunEdit === null
+                                ? gt`Workspace folder missing`
+                                : props.creationState?.kind === "preparing" &&
+                                    !props.creationState.serverOwned
+                                  ? gt`Starting the task…`
+                                  : null
+                          }
+                          interactionLocked={props.draftMode?.interactionLocked}
+                          draftKey={props.composerDraftKey ?? undefined}
+                          followUpBehavior={
+                            props.activePendingApprovals.length > 0 &&
+                            props.activePendingUserInput === null
+                              ? "steer"
+                              : props.followUpBehavior
+                          }
+                          canSteerActiveTurn={props.canSteerActiveTurn}
+                          hidden={composerSlotHidden}
+                          queuedEdit={
+                            props.queuedRunEdit === null
+                              ? null
+                              : {
+                                  edit: props.queuedRunEdit,
+                                  saving: props.isSavingQueuedEdit,
+                                  onRemoveExistingAttachment: props.onRemoveQueuedEditAttachment,
+                                }
+                          }
+                          bottomInset={composerBottomInset}
+                          onChangeDraftMessage={props.onChangeDraftMessage}
+                          onPickDraftMedia={props.onPickDraftMedia}
+                          onPickDraftFiles={props.onPickDraftFiles}
+                          onNativePasteImages={props.onNativePasteImages}
+                          onNativePasteText={props.onNativePasteText}
+                          onRemoveDraftImage={props.onRemoveDraftImage}
+                          onStopThread={props.onStopThread}
+                          onResumeQueue={props.onResumeQueue}
+                          onSendMessage={handleSendMessage}
+                          onShowUsageLimits={showUsageLimits}
+                          canSwitchProvider={props.canSwitchThreadProvider}
+                          onHeightChange={handleComposerHeightChange}
+                          resizingState={composerResizing}
+                          growthState={composerGrowth}
+                          onEditorFocusChange={handleOwnedInputFocusChange}
+                        />
+                      </>
+                    )}
+                  </View>
+                </Animated.View>
+              </Animated.View>
+            </ComposerPopoverHost>
+          </KeyboardStickyView>
+        ) : null}
+        {goalSheetOpen ? (
+          <ThreadGoalSheet
+            presentation={goalPresentation}
+            actionsDisabled={goalActionsDisabled}
+            onClose={() => setGoalSheetThreadKey(null)}
+            {...(canResumeGoal ? { onResume: () => void runGoalCommand("/goal resume") } : {})}
+            {...(canClearGoal ? { onClear: () => void runGoalCommand("/goal clear") } : {})}
+          />
+        ) : null}
+      </View>
+    </VcsTerminologyContext>
   );
 }

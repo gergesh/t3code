@@ -52,10 +52,7 @@ describe("thread list reorder availability", () => {
           return {
             ordered,
             section,
-            reorderableEnvironmentIds:
-              section === "pinned"
-                ? current.pinReorderEnvironmentIds
-                : current.activeReorderEnvironmentIds,
+            reorderableEnvironmentIds: current.pinReorderEnvironmentIds,
           };
         };
         // Active rows sort by an implied key, so moving past an unarranged row writes only the mover.
@@ -118,7 +115,6 @@ describe("thread list reorder availability", () => {
           updatedConfig.settings.snoozePresets,
         );
         expect(updated.pinReorderEnvironmentIds.has(offlineId)).toBe(false);
-        expect(updated.activeReorderEnvironmentIds.has(offlineId)).toBe(false);
         expectMoveDown(false);
 
         registry.set(

@@ -37,6 +37,8 @@ export function ThreadHeader(props: {
   readonly onOpenFilesInspector: () => void;
   readonly hasSubagents?: boolean;
   readonly onOpenAgentsInspector?: () => void;
+  /** Absent for drafts, which have no messages yet. */
+  readonly onOpenMediaLinks?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -69,6 +71,14 @@ export function ThreadHeader(props: {
       disabled: !props.gitControls.canOpenFiles,
       separateBackground: false,
       onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
+    });
+  }
+  if (props.onOpenMediaLinks) {
+    actions.push({
+      accessibilityLabel: gt`Media & links`,
+      icon: "photo",
+      separateBackground: false,
+      onPress: props.onOpenMediaLinks,
     });
   }
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {

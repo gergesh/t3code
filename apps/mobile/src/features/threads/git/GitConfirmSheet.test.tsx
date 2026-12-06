@@ -46,6 +46,7 @@ vi.mock("../../../state/use-selected-thread-git-actions", () => ({
   useSelectedThreadGitActions: () => ({
     canWriteSourceControl: true,
     canCreateFeatureBranch: true,
+    vcsActionsSupported: true,
     onRunSelectedThreadGitAction: (input: object) => {
       state.ran.push(input);
       return Promise.resolve(null);

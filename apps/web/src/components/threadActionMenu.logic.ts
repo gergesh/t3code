@@ -1,4 +1,5 @@
 import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
+import { GIT_VCS_TERMINOLOGY, type VcsTerminology } from "@t3tools/shared/vcs";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
@@ -7,13 +8,16 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "popout"
+  | "media-links"
   | "new-thread-on-branch"
+  | "filter-by-project"
   | "turn-into-project"
   | "project-settings"
   | "pin"
   | "unpin"
   | "settle"
   | "unsettle"
+  | "merge-worktree"
   | "auto-settle"
   | "auto-settle:enabled"
   | "auto-settle:disabled"
@@ -52,6 +56,7 @@ export function buildDraftActionMenuItems(
     readonly hasPath: boolean;
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
+    readonly terminology?: VcsTerminology;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
@@ -75,7 +80,7 @@ export function buildDraftActionMenuItems(
           ? [
               {
                 id: "copy-branch" as const,
-                label: resolve(msg({ context: "copy the git branch name" })`Branch`),
+                label: (options.terminology ?? GIT_VCS_TERMINOLOGY).refNounTitle,
                 icon: "git-branch",
               },
             ]
@@ -114,9 +119,17 @@ export interface ThreadActionMenuState {
   readonly grouped?: boolean;
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
+  readonly canShowMediaLinks?: boolean;
   readonly branch: string | null;
+  readonly projectFilter?: {
+    readonly label: string;
+    readonly isActive: boolean;
+  } | null;
+  readonly terminology?: VcsTerminology;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
+  /** The thread has a worktree and its project a worktree merge command. */
+  readonly canMergeWorktree: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
   readonly canSnoozeNow: boolean;
@@ -167,6 +180,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "organize",
     "hand-off",
     "popout",
+    "media-links",
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
@@ -288,6 +302,7 @@ function snoozeChildren(
 function copyChildren(
   branch: string | null,
   resolve: MessageResolver,
+  terminology: VcsTerminology = GIT_VCS_TERMINOLOGY,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
     { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
@@ -300,7 +315,10 @@ function copyChildren(
       ? [
           {
             id: "copy-branch" as const,
-            label: resolve(msg({ context: "copy the git branch name" })`Branch`),
+            label:
+              terminology !== GIT_VCS_TERMINOLOGY
+                ? terminology.refNounTitle
+                : resolve(msg({ context: "copy the git branch name" })`Branch`),
             icon: "git-branch",
             separatorBefore: true,
           },
@@ -435,6 +453,17 @@ export function buildSidebarThreadMenuItems(
           },
         ]
       : []),
+    ...(state.projectFilter
+      ? [
+          {
+            id: "filter-by-project" as const,
+            label: state.projectFilter.isActive
+              ? resolve(msg("Show all projects"))
+              : resolve(msg`Filter by ${{ project: state.projectFilter.label }}`),
+            icon: "folder-tree",
+          },
+        ]
+      : []),
     ...(state.canTurnIntoProject
       ? [
           {
@@ -508,7 +537,9 @@ export function buildSidebarThreadMenuItems(
       {
         id: "copy",
         label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
-        children: copyChildren(state.branch, resolve).map(({ icon: _icon, ...child }) => child),
+        children: copyChildren(state.branch, resolve, state.terminology).map(
+          ({ icon: _icon, ...child }) => child,
+        ),
       },
     ],
     [
@@ -553,6 +584,9 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
+    ...(state.canShowMediaLinks
+      ? [{ id: "media-links" as const, label: "Media & links", icon: "images" }]
+      : []),
     ...(state.branch
       ? [
           {
@@ -579,6 +613,9 @@ export function buildThreadActionMenuItems(
               }
             : { id: "settle" as const, label: resolve(msg("Settle thread")), icon: "circle-check" },
         ]
+      : []),
+    ...(state.canMergeWorktree
+      ? [{ id: "merge-worktree" as const, label: "Merge into default branch", icon: "git-merge" }]
       : []),
     ...(state.supports.snooze
       ? [
@@ -642,6 +679,17 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...(state.projectFilter
+      ? [
+          {
+            id: "filter-by-project" as const,
+            label: state.projectFilter.isActive
+              ? resolve(msg("Show all projects"))
+              : resolve(msg`Filter by ${{ project: state.projectFilter.label }}`),
+            icon: "folder-tree",
+          },
+        ]
+      : []),
     ...(state.canTurnIntoProject
       ? [
           {
@@ -678,7 +726,7 @@ export function buildThreadActionMenuItems(
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
       separatorBefore: true,
-      children: copyChildren(state.branch, resolve),
+      children: copyChildren(state.branch, resolve, state.terminology),
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {

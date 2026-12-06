@@ -15,6 +15,7 @@ import {
   T3_PROJECT_FILE_NAME,
 } from "@t3tools/contracts";
 import type { Tool } from "effect/ai";
+import { getVcsTerminology } from "@t3tools/shared/vcs";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -30,11 +31,13 @@ import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts"
 import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
+import * as AgentRoles from "../../../project/AgentRoles.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import { mutateProjectWithClone } from "../../../project/ProjectMutation.ts";
 import * as ManagedProjectFolders from "../../../project/ManagedProjectFolders.ts";
 import * as Repositories from "../../../sourceControl/SourceControlRepositoryService.ts";
+import * as GitWorkflowService from "../../../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
@@ -52,6 +55,7 @@ import {
   resolveRuntimeMode,
 } from "../../delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as VcsDriverRegistry from "../../../vcs/VcsDriverRegistry.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
@@ -121,20 +125,24 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   workspaceRoot: string,
   worktreePath: string,
 ) {
-  const git = yield* GitVcsDriver.GitVcsDriver;
+  const workflow = yield* GitWorkflowService.GitWorkflowService;
   const fileSystem = yield* FileSystem.FileSystem;
   const real = (path: string) => fileSystem.realPath(path).pipe(Effect.orElseSucceed(() => null));
-  const registered = yield* git
-    .listWorktreePaths(workspaceRoot)
+  const registered = yield* workflow
+    .listWorkspacePaths(workspaceRoot)
     .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
   const requested = yield* real(worktreePath);
   for (const candidate of registered) {
     if (requested !== null && (yield* real(candidate)) === requested) return candidate;
   }
+  const registry = yield* VcsDriverRegistry.VcsDriverRegistry;
+  const handle = yield* registry
+    .detect({ cwd: workspaceRoot, jjOnly: true })
+    .pipe(Effect.orElseSucceed(() => null));
+  const terminology = getVcsTerminology(handle?.kind);
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",
-    message:
-      "worktreePath must be one of the project's git worktrees. t3_worktree_list shows them.",
+    message: `worktreePath must be one of the project's ${terminology.repositoryAdjective} ${terminology.workspaceNounPlural}. t3_worktree_list shows them.`,
   });
 });
 
@@ -435,6 +443,40 @@ const launchesThread = McpToolAccess.startsThreads(
               ),
             }
           : input.workspaceStrategy;
+      const launchRole =
+        input.role === undefined || project === undefined
+          ? undefined
+          : yield* Effect.gen(function* () {
+              const { roles } = yield* (yield* AgentRoles.AgentRoles).list(project.workspaceRoot);
+              const resolved = AgentRoles.resolveRequestedRole({
+                roles,
+                callerRole: caller?.role,
+                requested: input.role!,
+              });
+              return "role" in resolved
+                ? resolved.role
+                : yield* new OrchestratorMcpFailure({
+                    code: "invalid_request",
+                    message: resolved.problem,
+                  });
+            });
+      const roleModelSelection =
+        launchRole?.model === undefined || input.modelSelection !== undefined || replaying
+          ? undefined
+          : yield* Effect.gen(function* () {
+              const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
+              const instanceId =
+                launchRole.provider === undefined
+                  ? caller?.modelSelection.instanceId
+                  : providers.find(
+                      (provider) =>
+                        provider.instanceId === launchRole.provider ||
+                        provider.driver === launchRole.provider,
+                    )?.instanceId;
+              return instanceId === undefined
+                ? undefined
+                : { instanceId, model: launchRole.model! };
+            });
       let validatedModelSelection = input.modelSelection;
       if (!replaying && input.modelSelection !== undefined) {
         const requestedSelection = input.modelSelection;
@@ -550,6 +592,7 @@ const launchesThread = McpToolAccess.startsThreads(
       const modelSelection =
         launchedModel ??
         validatedModelSelection ??
+        roleModelSelection ??
         caller?.modelSelection ??
         (projectDefaults
           ? resolveNewThreadModelSelection({
@@ -570,9 +613,11 @@ const launchesThread = McpToolAccess.startsThreads(
           message:
             "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
         });
+      const defaultRuntimeMode =
+        launchRole?.runtimeMode ?? projectDefaults?.defaultRuntimeMode ?? undefined;
       let startedRuntimeMode =
-        projectDefaults !== undefined && input.runtimeMode === undefined
-          ? yield* resolveRuntimeMode(runtimeMode, projectDefaults.defaultRuntimeMode).pipe(
+        defaultRuntimeMode !== undefined && input.runtimeMode === undefined
+          ? yield* resolveRuntimeMode(runtimeMode, defaultRuntimeMode).pipe(
               Effect.orElseSucceed(() => runtimeMode),
             )
           : runtimeMode;
@@ -597,6 +642,7 @@ const launchesThread = McpToolAccess.startsThreads(
         interactionMode,
         // A worker gets its caller's tools as they are now; later changes stay with the caller.
         ...(caller?.toolOverrides === undefined ? {} : { toolOverrides: caller.toolOverrides }),
+        ...(launchRole === undefined ? {} : { role: launchRole.name }),
         workspaceStrategy: strategy ?? { type: "root" },
         // A blank message is no message: clients that fill every optional field send "".
         ...(!input.message?.trim() && attachments.length === 0
@@ -619,6 +665,7 @@ const launchesThread = McpToolAccess.startsThreads(
         ...(linkOrigin === undefined || input.workflowRun === undefined
           ? {}
           : { workflowRun: input.workflowRun }),
+        ...(input.tags === undefined ? {} : { tags: input.tags }),
       }).pipe(
         Effect.mapError((error) => {
           if (error._tag === "AttachmentClaimError") {

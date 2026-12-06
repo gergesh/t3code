@@ -96,9 +96,14 @@ vi.mock("../state/use-atom-command", () => ({
           : async () => ({ _tag: "Success", value: { projectId: "project-cloned" } }),
 }));
 vi.mock("../state/use-atom-query-runner", () => ({
-  // Doubles as the add-project folder scan, which finds nothing to track.
+  // No recent directories, so the folder step starts at its base directory; doubles as the
+  // add-project folder scan, which finds nothing to track.
   useAtomQueryRunner: (family: unknown) =>
-    family === sourceControlEnvironment.repository ? scopes.lookupRepository : scopes.browse,
+    family === sourceControlEnvironment.repository
+      ? scopes.lookupRepository
+      : family === filesystemEnvironment.listFrecentDirectories
+        ? async () => ({ _tag: "Success", value: { source: null, directories: [] } })
+        : scopes.browse,
 }));
 vi.mock("../state/environments", async (original) => ({
   ...(await original<typeof import("../state/environments")>()),

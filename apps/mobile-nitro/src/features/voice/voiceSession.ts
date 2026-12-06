@@ -261,7 +261,7 @@ class GlobalVoiceSession {
     });
     this.unsubscribeAppState = onAppStateChange((state) => {
       if (state === "background") {
-        void this.controller?.appMovedToBackground();
+        void this.controller?.appMovedToBackground("discard");
       }
     });
     this.controller = new VoiceInputController({

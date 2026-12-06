@@ -3,6 +3,7 @@ import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
+  type AgentRoleName,
   CommandId,
   type ChatAttachment,
   type MessageId,
@@ -11,6 +12,7 @@ import {
   type OrchestrationV2CreationSource,
   type OrchestrationV2DelegatedFrom,
   type OrchestrationV2WorkflowOrigin,
+  type ThreadTag,
   type OrchestrationV2LinkOrigin,
   type OrchestrationV2ProviderThreadNativeMetadata,
   type OrchestrationV2ThreadProjection,
@@ -70,7 +72,7 @@ import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import { DispatchModeLimit } from "./DispatchModeLimit.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
-import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
+import { isWithinRoot } from "../workspace/pathContainment.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 
 // The agent waits for its branch name; a rate-limited provider would hold it for minutes.
@@ -135,6 +137,8 @@ export interface ThreadLaunchInput {
   readonly delegatedFrom?: OrchestrationV2DelegatedFrom;
   /** The workflow run this thread is an agent step of. */
   readonly workflowRun?: OrchestrationV2WorkflowOrigin;
+  readonly role?: AgentRoleName;
+  readonly tags?: ReadonlyArray<ThreadTag>;
 }
 
 type PreparationInput = Pick<
@@ -514,7 +518,9 @@ const make = Effect.gen(function* () {
     );
     if (repositoryRoot === null) {
       // The registry reports a repository Git cannot read as none; ask Git whether it is one.
-      const unusable = yield* checkpointStore.isGitRepository(cwd).pipe(Effect.flip, Effect.option);
+      const unusable = yield* checkpointStore
+        .supportsCheckpoints(cwd)
+        .pipe(Effect.flip, Effect.option);
       const attributes = { projectId: project.id, projectTitle: project.title, workspaceRoot: cwd };
       return yield* Option.isSome(unusable)
         ? new ThreadLaunchRepositoryUnusableError({ ...attributes, cause: unusable.value })
@@ -585,7 +591,7 @@ const make = Effect.gen(function* () {
       .pipe(Effect.orElseSucceed(() => Option.none()));
     if (Option.isNone(project)) return false;
     // Unlike `git.repositoryRoot`, this fails on a repository Git cannot read, which is not "no repository".
-    return yield* checkpointStore.isGitRepository(project.value.workspaceRoot).pipe(
+    return yield* checkpointStore.supportsCheckpoints(project.value.workspaceRoot).pipe(
       Effect.map((isRepository) => !isRepository),
       Effect.orElseSucceed(() => false),
     );
@@ -983,6 +989,22 @@ const make = Effect.gen(function* () {
                   }),
                   Effect.mapError(mapError(input, "provision-worktree", threadId)),
                 );
+        if (
+          taskPlan === null &&
+          !(yield* git
+            .validateWorkspace(project.workspaceRoot, worktree.path)
+            .pipe(Effect.mapError(mapError(input, "provision-worktree", threadId))))
+        ) {
+          // An unverified path must not be removed as a failed workspace.
+          createdWorktreePath = null;
+          return yield* mapError(
+            input,
+            "provision-worktree",
+            threadId,
+          )(
+            "Jujutsu isolation requires a separate native workspace; no workspace was provisioned.",
+          );
+        }
         worktreePath = worktree.path;
         branch = worktree.refName;
         createdWorktreePath = worktreePath;
@@ -1548,6 +1570,20 @@ const make = Effect.gen(function* () {
         commandId: input.commandId,
         instanceId: input.modelSelection.instanceId,
       });
+      // Accepted launches replay without rechecking repository support.
+      if (
+        Option.isNone(launchReceipt) ||
+        launchReceipt.value.status !== "accepted" ||
+        launchReceipt.value.commandType !== "thread.create"
+      ) {
+        yield* git
+          .providerCwd(
+            input.workspaceStrategy.type === "existing_worktree"
+              ? input.workspaceStrategy.worktreePath
+              : project.workspaceRoot,
+          )
+          .pipe(Effect.mapError(mapError(input, "resolve-project")));
+      }
       // Recover ids from accepted launch receipts before allocating; retries have no client id and new ids collide with receipts.
       const reusableLaunchReceipt =
         input.threadId === undefined &&
@@ -1634,6 +1670,7 @@ const make = Effect.gen(function* () {
               commandId: input.commandId,
               threadId: candidateThreadId,
               expectedEmpty: true,
+              ...(input.role === undefined ? {} : { role: input.role }),
             })
           : threads.dispatch({
               type: "thread.create",
@@ -1655,6 +1692,8 @@ const make = Effect.gen(function* () {
               ...(input.linkOrigin === undefined ? {} : { linkOrigin: input.linkOrigin }),
               ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
+              ...(input.role === undefined ? {} : { role: input.role }),
+              ...(input.tags === undefined ? {} : { tags: input.tags }),
               createdBy: input.createdBy,
               creationSource: input.creationSource,
               ...(initialMessage === undefined

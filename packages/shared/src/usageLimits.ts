@@ -355,6 +355,69 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
   }));
 }
 
+export function collectHubAccountControls(presentations: LimitPresentations) {
+  const accounts = new Map<
+    string,
+    {
+      readonly key: string;
+      readonly environmentId: EnvironmentId;
+      readonly sourceId: UsageLimitSourceSnapshot["id"];
+      readonly account: UsageLimitSourceAccount;
+      readonly sourceLabel: string;
+    }
+  >();
+  for (const [environmentId, presentation] of presentations) {
+    for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
+      for (const account of source.accounts) {
+        const key = `${hubIdentity(environmentId, source)}:${account.id}`;
+        if (!accounts.has(key))
+          accounts.set(key, {
+            key,
+            environmentId,
+            sourceId: source.id,
+            account,
+            sourceLabel: `${presentation.entry.target.label} · ${source.label}`,
+          });
+      }
+    }
+  }
+  return [...accounts.values()];
+}
+
+export function collectHubAccountsNeedingSignIn(presentations: LimitPresentations) {
+  const accounts = new Map<
+    string,
+    {
+      readonly key: string;
+      readonly environmentId: EnvironmentId;
+      readonly sourceId: UsageLimitSourceSnapshot["id"];
+      readonly accountId: string;
+      readonly label: string;
+      readonly sourceLabel: string;
+      readonly canReauthenticate: boolean;
+    }
+  >();
+  for (const [environmentId, presentation] of presentations) {
+    for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
+      for (const account of source.accounts) {
+        if (account.auth?.status !== "needsSignIn") continue;
+        const key = `${hubIdentity(environmentId, source)}:${account.id}`;
+        if (accounts.has(key)) continue;
+        accounts.set(key, {
+          key,
+          environmentId,
+          sourceId: source.id,
+          accountId: account.id,
+          label: account.email ?? hubAccountName(account),
+          sourceLabel: `${presentation.entry.target.label} · ${source.label}`,
+          canReauthenticate: account.auth.canReauthenticate,
+        });
+      }
+    }
+  }
+  return [...accounts.values()];
+}
+
 export function collectLimitAccounts(presentations: LimitPresentations): readonly LimitAccount[] {
   const accounts = new Map<string, LimitAccount>();
   const creditSources = new Map<string, LimitAccount>();
@@ -511,6 +574,7 @@ export function unshownFailedHubAccounts(
     for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
       for (const account of source.accounts) {
         if (account.usageLimits.unavailable?.reason !== "probeFailed") continue;
+        if (account.auth?.status === "needsSignIn") continue;
         const row = hubRowKey(resolveKey, environmentId, source, account);
         if (shownRows.has(row)) continue;
         shownRows.add(row);

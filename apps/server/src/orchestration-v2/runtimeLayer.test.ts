@@ -1,3 +1,6 @@
+import * as JjWorkflow from "../jj/JjWorkflow.ts";
+import * as WorktreeCommands from "../vcs/WorktreeCommands.ts";
+import { JjDriverLayer } from "../vcs/testing/JjTestSupport.ts";
 import { FetchHttpClient } from "effect/http";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -210,6 +213,9 @@ const layerPlatformTest = Layer.mergeAll(
   ProjectCloneTracker.layer.pipe(
     Layer.provide(
       SourceControlRepositoryService.layer.pipe(
+        Layer.provide(JjDriverLayer),
+        Layer.provide(layerVcsDriverRegistryTest),
+        Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
         Layer.provide(layerGitVcsDriverTest),
         Layer.provide(layerSourceControlProviderRegistryTest),
         Layer.provide(NodeServices.layer),
@@ -326,6 +332,13 @@ const layerProjectServiceTest = RuntimeLayer.layerProjectService.pipe(
 
 const layerGitWorkflowTest = Layer.merge(
   GitWorkflow.layerGitOnly.pipe(
+    Layer.provide(JjDriverLayer),
+    Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
+    Layer.provide(
+      Layer.mock(WorktreeCommands.WorktreeCommands)({
+        resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
+      }),
+    ),
     Layer.provide(layerGitVcsDriverTest),
     Layer.provide(layerVcsDriverRegistryTest),
     Layer.provide(NodeServices.layer),
@@ -408,6 +421,7 @@ const layerTest = Layer.mergeAll(
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
+  Layer.provide(layerVcsDriverRegistryTest),
   Layer.provide(layerServerConfig),
   Layer.provideMerge(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
@@ -421,6 +435,7 @@ const layerLegacyImportTest = Layer.merge(RuntimeLayer.layer, layerProjectionRep
   Layer.provide(McpProviderSessions.layer),
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
+  Layer.provide(layerVcsDriverRegistryTest),
   Layer.provide(layerServerConfig),
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
@@ -548,6 +563,7 @@ const layerProjectDeletionTest = Layer.mergeAll(
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
+  Layer.provide(layerVcsDriverRegistryTest),
   // Exposed so tests can reach the attachments directory that resource cleanup removes from.
   Layer.provideMerge(layerServerConfig),
   Layer.provide(ServerSettings.layerTest()),
@@ -1187,6 +1203,7 @@ const layerSharedApplicationDataPlaneTest = Layer.mergeAll(
   Layer.provide(McpProviderSessions.layer),
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
+  Layer.provide(layerVcsDriverRegistryTest),
   Layer.provide(layerServerConfig),
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
@@ -3104,6 +3121,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         interactionMode: "default" as const,
         branch: null,
         worktreePath: null,
+        tags: ["demo", "demo"],
       };
 
       const firstCreate = yield* orchestrator.dispatch(create);
@@ -3251,11 +3269,11 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
 
       const shellOf = (shell: Pick<OrchestrationV2ShellSnapshot, "threads">) =>
         shell.threads.find((thread) => thread.id === threadId)!;
-      const untaggedShell = shellOf(yield* orchestrator.getShellSnapshot());
-      assert.deepEqual(untaggedShell.activeOrderAt, yield* DateTime.now);
+      const createdShell = shellOf(yield* orchestrator.getShellSnapshot());
+      assert.deepEqual(createdShell.tags, ["demo"]);
+      assert.deepEqual(createdShell.activeOrderAt, yield* DateTime.now);
       yield* TestClock.adjust("1 minute");
       for (const [step, tag, tagged, expected] of [
-        ["add", "demo", true, ["demo"]],
         ["retry", "demo", true, ["demo"]],
         ["add-other", "private", true, ["demo", "private"]],
         ["remove", "demo", false, ["private"]],
@@ -3278,7 +3296,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       // Tags are not activity, so the thread keeps its place in thread lists.
       assert.equal(
         DateTime.toEpochMillis(taggedShell.updatedAt),
-        DateTime.toEpochMillis(untaggedShell.updatedAt),
+        DateTime.toEpochMillis(createdShell.updatedAt),
       );
 
       const group = { id: "handoff", name: "Remote work" };
@@ -5266,6 +5284,7 @@ const layerQueueResumeDisabledInstanceTest = Layer.mergeAll(
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
+  Layer.provide(layerVcsDriverRegistryTest),
   Layer.provide(layerServerConfig),
   Layer.provide(
     ServerSettings.layerTest({

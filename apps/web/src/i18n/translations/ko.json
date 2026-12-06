@@ -2787,24 +2787,6 @@
   "e7b903477a595cf7": "푸시",
   "f6a09d428343a9b9": [["shortLabel"], " 보기"],
   "2143520ca11ac13e": [["shortLabel"], " 만들기"],
-  "cdaf8495788f5c45": "Git 작업 진행 중입니다.",
-  "0b2a63f4f56a2294": "Git 상태를 확인할 수 없습니다.",
-  "09afcdf63ff36582": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "푸시하거나 변경 요청을 열기 전에 브랜치를 만들고 체크아웃하세요.",
-        "mr": "푸시하거나 MR을 열기 전에 브랜치를 만들고 체크아웃하세요.",
-        "other": [
-          "푸시하거나 ",
-          ["changeRequest"],
-          "을(를) 열기 전에 브랜치를 만들고 체크아웃하세요."
-        ],
-        "pr": "푸시하거나 PR을 열기 전에 브랜치를 만들고 체크아웃하세요."
-      }
-    ]
-  ],
   "c8d546b7a4352f76": "커밋 및 푸시",
   "8606cf0257c46069": ["커밋, 푸시 및 ", ["shortLabel"]],
   "f6aa056be674d440": [
@@ -2823,154 +2805,16 @@
       }
     ]
   ],
-  "874f580f14f98712": "푸시할 로컬 커밋이 없습니다.",
   "b13035c4c3e6ccae": ["푸시 및 ", ["shortLabel"], " 만들기"],
-  "1c62465168172651": "브랜치 동기화",
-  "a4cec41b7334e4c0": "브랜치가 업스트림과 갈라졌습니다. 먼저 리베이스하거나 병합하세요.",
   "ffc50cdf55ade72c": "풀",
-  "773c05ddfc6e1fd3": "브랜치가 최신 상태입니다. 작업이 필요하지 않습니다.",
-  "4ff099da295322ea": "워크트리에 변경 사항이 없습니다. 커밋하기 전에 변경하세요.",
   "3185100fcff5e9b5": "현재 커밋할 수 없습니다.",
-  "208b09bf47d09af2": "분리된 HEAD: 푸시하기 전에 브랜치를 체크아웃하세요.",
-  "4c0ada2e443d6ec8": "푸시하기 전에 로컬 변경 사항을 커밋하거나 스태시하세요.",
-  "967be4590b4e8cee": "브랜치가 업스트림보다 뒤처져 있습니다. 푸시하기 전에 풀하거나 리베이스하세요.",
   "2f6451d740159f3f": "푸시하기 전에 \"origin\" 원격을 추가하세요.",
   "ab6c5c4ec7614435": "현재 푸시할 수 없습니다.",
   "e0080dcb2944e8cd": ["현재 ", ["shortLabel"], " 보기를 사용할 수 없습니다."],
-  "c078adba3169f37a": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "분리된 HEAD: 변경 요청을 만들기 전에 브랜치를 체크아웃하세요.",
-        "mr": "분리된 HEAD: MR을 만들기 전에 브랜치를 체크아웃하세요.",
-        "other": [
-          "분리된 HEAD: ",
-          ["changeRequest"],
-          "을(를) 만들기 전에 브랜치를 체크아웃하세요."
-        ],
-        "pr": "분리된 HEAD: PR을 만들기 전에 브랜치를 체크아웃하세요."
-      }
-    ]
-  ],
-  "4fd533f92a56594a": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "변경 요청을 만들기 전에 \"origin\" 원격을 추가하세요.",
-        "mr": "MR을 만들기 전에 \"origin\" 원격을 추가하세요.",
-        "other": [["changeRequest"], "을(를) 만들기 전에 \"origin\" 원격을 추가하세요."],
-        "pr": "PR을 만들기 전에 \"origin\" 원격을 추가하세요."
-      }
-    ]
-  ],
-  "9e63c7a3ca9ae59d": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "변경 요청에 포함할 로컬 커밋이 없습니다.",
-        "mr": "MR에 포함할 로컬 커밋이 없습니다.",
-        "other": [["changeRequest"], "에 포함할 로컬 커밋이 없습니다."],
-        "pr": "PR에 포함할 로컬 커밋이 없습니다."
-      }
-    ]
-  ],
-  "4fcad24f8b86e331": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": "브랜치가 업스트림보다 뒤처져 있습니다. 변경 요청을 만들기 전에 풀/리베이스하세요.",
-        "mr": "브랜치가 업스트림보다 뒤처져 있습니다. MR을 만들기 전에 풀/리베이스하세요.",
-        "other": [
-          "브랜치가 업스트림보다 뒤처져 있습니다. ",
-          ["changeRequest"],
-          "을(를) 만들기 전에 풀/리베이스하세요."
-        ],
-        "pr": "브랜치가 업스트림보다 뒤처져 있습니다. PR을 만들기 전에 풀/리베이스하세요."
-      }
-    ]
-  ],
   "c81b5fc1ee2bc0e6": ["현재 ", ["shortLabel"], " 만들기를 사용할 수 없습니다."],
-  "bc98e8d56c68de29": "기본 브랜치에 커밋하고 푸시할까요?",
-  "7421576012c25066": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"에 변경 사항을 커밋하고 푸시합니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 같은 작업을 실행할 수 있습니다."
-  ],
   "cf48122cc0de72b7": [["branch"], "에 커밋 및 푸시"],
-  "c6a62a801b7b9054": "기본 브랜치에 푸시할까요?",
-  "01717a8c21b9b8f8": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"의 로컬 커밋을 푸시합니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 같은 작업을 실행할 수 있습니다."
-  ],
   "3e12875cfcd4c782": [["branch"], "에 푸시"],
-  "f4f6ceda3c10578f": ["기본 브랜치에서 커밋, 푸시 및 ", ["shortLabel"], "을(를) 만들까요?"],
-  "4680723b6d1db669": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 커밋하고 푸시한 후 변경 요청을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "mr": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 커밋하고 푸시한 후 MR을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "other": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 커밋하고 푸시한 후 ",
-          ["changeRequest"],
-          "을(를) 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "pr": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 커밋하고 푸시한 후 PR을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ]
-      }
-    ]
-  ],
   "736e4e2ee18a6b47": ["커밋, 푸시 및 ", ["shortLabel"], " 만들기"],
-  "5fa8f1eec56e4cc5": ["기본 브랜치에서 푸시하고 ", ["shortLabel"], "을(를) 만들까요?"],
-  "6d3dd673a2fcb218": [
-    [
-      "kind",
-      "select",
-      {
-        "generic": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 로컬 커밋을 푸시하고 변경 요청을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "mr": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 로컬 커밋을 푸시하고 MR을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "other": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 로컬 커밋을 푸시하고 ",
-          ["changeRequest"],
-          "을(를) 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ],
-        "pr": [
-          "이 작업은 \"",
-          ["branch"],
-          "\"에서 로컬 커밋을 푸시하고 PR을 만듭니다. 이 브랜치에서 계속하거나 기능 브랜치를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-        ]
-      }
-    ]
-  ],
   "12ebc88b678d7a97": "이 호스트의 이슈는 아직 탐색할 수 없습니다.",
   "bee6095ec0820dd2": "연결되지 않았습니다. 이슈 목록을 보려면 개인 API 키를 추가하세요.",
   "6c9e9697e0097edd": "연결되지 않았습니다. 이슈 목록을 보려면 API 토큰을 추가하세요.",
@@ -3128,7 +2972,6 @@
   "0c09a0edd1762e4d": "보고되지 않음",
   "c9e7bc311a041f09": "프로젝트",
   "d842d00ea0b81447": "브랜치",
-  "b92ed6e2a1ff7185": "워크트리",
   "4e224d52b9ff3685": "작업 영역",
   "63288c286cbe98fd": [
     [
@@ -5954,26 +5797,13 @@
   "9cf217639b7829ef": "기본 사이드바 전환",
   "5a5871ff4f304d82": ["기본 사이드바 전환(", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "스레드",
-  "9ca05b5fe661652d": "참조 검색...",
-  "ed84bc1fcb047d58": "원격에서 워크트리 시작",
   "abe09be0859888d6": "현재",
-  "35305496295eb206": "워크트리",
   "741ff4e0a092e805": "원격",
   "1dc0cb0161f8c271": "기본",
-  "4a293e5eccd4847d": "참조를 찾을 수 없습니다.",
   "24f207ab3dee1a15": "원격에서 시작",
-  "4cc01e8063a057e9": "기준 브랜치가 추적하는 원격 브랜치의 최신 커밋을 사용하며, 이름이 달라도 마찬가지입니다. 그렇지 않으면 origin의 같은 이름 브랜치를 사용합니다. 해당 원격 브랜치가 없으면 로컬 브랜치를 사용합니다.",
-  "688481c7d3782a33": "새 워크트리",
-  "83a00a8b00f571db": "현재 체크아웃",
   "a54a9f0d562e75b2": "재귀",
   "6da640c1bb806b85": "최상위만",
   "c9b52596d9e065c0": "건너뛰기",
-  "3156e97be5954f86": "현재 워크트리",
-  "cd3933c4d1740135": "워크트리",
-  "beb2286a4d9c291d": "로컬 체크아웃",
-  "b1c1e5a7e24221a9": ["이전 워크트리(", ["branch"], ")"],
-  "f21a2cf51b1d4f5b": "이전 워크트리",
-  "08313078e159e90b": "참조 선택",
   "f652df7b3176c9d3": [["branch"], "에서(원격)"],
   "26219f91e1ed3059": [["branch"], "에서"],
   "3751256d2cd6d469": "전체 경로 복사",
@@ -5982,7 +5812,6 @@
   "f438670e424867a6": "경로를 복사하지 못했습니다",
   "715bb3406a22f84d": "각 저장소는 자체 기본 브랜치에서 시작합니다",
   "5b971ee9c0fee782": ["저장소에 ", ["branch"], "이(가) 있으면 거기서 시작합니다"],
-  "094778b30d68d027": "각 모델은 자체 워크트리에서 시작합니다.",
   "a1ebe663f55465b5": "실행 위치",
   "3ee53199085cd423": ["실행 컨텍스트: ", ["context"]],
   "e7fa4b36cd271dda": "자동 분산",
@@ -6002,12 +5831,7 @@
       }
     ]
   ],
-  "476a92fc75aeca50": "브랜치 이름을 복사하지 못했습니다",
-  "620720c79310b6cc": "브랜치 이름 복사",
   "9cfd588a0efbbefe": "작업을 사용할 수 없음",
-  "1a50da7907b4246c": "이 연결로는 스레드의 브랜치를 변경할 수 없습니다.",
-  "b3b403f3da9bdafa": "참조를 전환하지 못했습니다.",
-  "ea8f9e590847b239": "참조를 만들고 전환하지 못했습니다.",
   "a4a93c4de965adfb": [
     [
       "term",
@@ -6021,14 +5845,6 @@
     " 체크아웃"
   ],
   "cfda2965d282afc2": ["브랜치: ", ["branch"]],
-  "56e37d3423dd9ed7": [
-    "새 참조 \"",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "\" 만들기"
-  ],
   "d4b2f7ee5a355f8b": "작업 영역",
   "52fe31800606ec22": "다른 머신에 추가",
   "73aa44f35aa128cb": "인사이트",
@@ -6143,7 +5959,6 @@
   "2bf8fbd744403f7e": "사이드 채팅이 아직 준비되지 않았습니다. 잠시 후 다시 시도하세요.",
   "d8eefaa63f4e7c6d": "사이드 채팅을 사용하려면 이 환경의 T3 Code 서버를 업데이트하세요.",
   "04c97ae61f290b83": "사이드 채팅은 첫 메시지 후에 시작됩니다.",
-  "48b6684ebd5e0190": "스레드의 워크트리가 설정되면 사용할 수 있습니다.",
   "f8abce94738017ae": "컨텍스트를 압축하지 못했습니다.",
   "b5c3bd0f05b3cde3": "지금은 채팅에서 입력을 받을 수 없습니다.",
   "a4207f6bc2774754": [
@@ -6161,7 +5976,6 @@
   "0d6d366bbbfd7ebe": "대화 되감는 중",
   "5fe8a6634a3529f6": "피드백 보내는 중",
   "67a503b54c93e830": "메시지 불러오는 중",
-  "1d71de619ed453a1": "워크트리 준비 중",
   "14e47f82040ceff1": "명령을 복사하는 중 클립보드 API를 사용할 수 없습니다.",
   "fe23c9028563a843": "명령을 클립보드에 복사하지 못했습니다.",
   "53aa3165c34a2082": "명령 복사",
@@ -6431,7 +6245,6 @@
   "44ef16f15cee8fc2": "프로젝트 폴더",
   "e1672565cc9545a3": "도구 호출 변경 사항을 불러오는 중...",
   "fe4b289ff5686116": "체크포인트 변경 사항을 불러오는 중...",
-  "8fa199f02cb1cd36": "커밋되지 않은 변경 사항을 불러오는 중...",
   "77db329b7ed9ed27": "커밋을 불러오는 중...",
   "3f0383fb3807f7e0": "변경 사항을 불러오는 중...",
   "6a04fa75dce373d6": "이 선택 항목의 변경된 파일 내용을 사용할 수 없습니다.",
@@ -6506,7 +6319,6 @@
   "5b7b7366f302e12a": "변경 사항 파일 크기 조정",
   "9223c987b1aa4fd1": [["section"], " 파일"],
   "3e9ddb26c2c59bcc": "변경 사항",
-  "d293587abc871e7c": "커밋되지 않음",
   "8f3906e1adcda127": "최근 턴",
   "c35ff689e28afdcf": "턴",
   "82a4da72cb6480e3": [
@@ -6521,13 +6333,10 @@
   "847e680908469878": "이 브랜치에 커밋이 없습니다.",
   "fb8a1e48976d91c6": "모든 저장소",
   "b05ec52a0eda3bc3": "vs",
-  "9c21691ac8882b97": "브랜치",
   "b829a31946e29c7d": "원격",
-  "9cc4c84be333328c": "일치하는 참조가 없습니다.",
   "98ff214e63fcf542": "자동",
   "e5463739226a8465": "원격만",
   "91d60479372e2ffe": "턴별 변경 사항을 보려면 스레드를 선택하세요.",
-  "5ddb7a524b64a923": "이 프로젝트는 git 저장소가 아니어서 턴별 변경 사항을 사용할 수 없습니다.",
   "bc426d9d8f686f71": "아직 완료된 턴이 없습니다.",
   "2c7dd1701c1e4878": "제공자가 변경 사항 없이 파일 내용을 기록했습니다.",
   "7af7238975f15a8f": "코드를 불러오는 중...",
@@ -6542,214 +6351,7 @@
   "e72aa4c8d6e56a06": "워크스테이션",
   "02f954df6654aca8": "최신 변경 사항을 가져오는 중...",
   "d200c02e56cb9211": "소스 제어 작업을 시작하는 중...",
-  "ee305820609daa52": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " 만들기"
-  ],
-  "fc9af00a3347422a": "분리된 HEAD: 푸시하기 전에 브랜치를 체크아웃하세요.",
-  "0e4a55bdfb0b9fb0": [
-    "분리된 HEAD: ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 만들기 전에 브랜치를 체크아웃하세요."
-  ],
-  "3c4da94a008519d5": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 만들기 전에 \"origin\" 원격을 추가하세요."
-  ],
-  "65cef200492b607e": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청에",
-        "mr": "병합 요청에",
-        "other": "풀 리퀘스트에"
-      }
-    ],
-    " 포함할 로컬 커밋이 없습니다."
-  ],
-  "189b1a906df3d964": [
-    "브랜치가 업스트림보다 뒤처져 있습니다. ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 만들기 전에 풀/리베이스하세요."
-  ],
-  "0dd8d1a75035a47b": [
-    "지금은 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "병합 요청",
-        "other": "풀 리퀘스트"
-      }
-    ],
-    " 만들기를 사용할 수 없습니다."
-  ],
-  "b87a3af9ef659e2f": [
-    "푸시하거나 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 열기 전에 참조를 만들고 체크아웃하세요."
-  ],
-  "3df90f5b06721f36": [
-    "커밋, 푸시 및 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "저장소 게시",
-  "7f15d170cbbd82d3": [
-    "푸시 및 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " 만들기"
-  ],
-  "6078e9c80c32167c": "참조 동기화",
-  "351b04db6c0f7bf3": "풀",
-  "8d21a36c50817d28": "기본 참조에 커밋하고 푸시할까요?",
-  "af57c02fba4796eb": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"에 변경 사항을 커밋하고 푸시합니다. 이 참조에서 계속하거나 기능 참조를 만들어 같은 작업을 실행할 수 있습니다."
-  ],
-  "5f4980dd0a7a9aaf": "기본 참조에 푸시할까요?",
-  "732da04597899d56": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"의 로컬 커밋을 푸시합니다. 이 참조에서 계속하거나 기능 참조를 만들어 같은 작업을 실행할 수 있습니다."
-  ],
-  "50530ad975161ce8": [
-    "기본 참조에서 커밋, 푸시하고 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "MR을",
-        "other": "PR를"
-      }
-    ],
-    " 만들까요?"
-  ],
-  "a4f25ab910bc2f7d": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"에서 커밋하고 푸시한 후 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 만듭니다. 이 참조에서 계속하거나 기능 참조를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-  ],
-  "18592efd7024bc8e": [
-    "커밋, 푸시 및 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " 만들기"
-  ],
-  "65af7e4aff7b9ddf": [
-    "기본 참조에서 푸시하고 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "MR을",
-        "other": "PR를"
-      }
-    ],
-    " 만들까요?"
-  ],
-  "69977e7278a417ed": [
-    "이 작업은 \"",
-    ["branch"],
-    "\"에서 로컬 커밋을 푸시하고 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청을",
-        "mr": "병합 요청을",
-        "other": "풀 리퀘스트를"
-      }
-    ],
-    " 만듭니다. 이 참조에서 계속하거나 기능 참조를 만들어 거기서 같은 작업을 실행할 수 있습니다."
-  ],
-  "4baef1042216985d": [
-    "커밋할 변경 사항이 없어 기능 브랜치 이름을 정할 수 없습니다. 직접 브랜치를 만들거나 ",
-    ["branch"],
-    "에서 계속하세요."
-  ],
-  "84dcdb4105742ccf": [
-    "이 작업은 변경 사항을 커밋하지 않으므로 기능 브랜치 이름을 정할 수 없습니다. 직접 브랜치를 만들거나 ",
-    ["branch"],
-    "에서 계속하세요."
-  ],
   "78506b3d25672be9": "제공자 상태를 확인할 수 없습니다. 설정 -> 소스 제어 및 이슈를 열고 다시 검색하세요.",
   "3dba95e1ca31e303": [
     ["provider"],
@@ -6798,29 +6400,12 @@
   "a2387337845d97a8": "편집기를 열 수 없습니다.",
   "f82a455291991916": "파일을 열 수 없습니다",
   "6a79152ed8331ff2": "Git 초기화 실패",
-  "e6283a02e2eee449": [
-    "분리된 HEAD: 푸시 및 ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "병합 요청",
-        "other": "풀 리퀘스트"
-      }
-    ],
-    " 작업을 사용하려면 브랜치를 만들고 체크아웃하세요."
-  ],
-  "dd0d376a9100cb49": [["name"], "의 Git 작업"],
   "2baafdd458681dbe": "Git 작업",
-  "ef55448144914e38": "Git 작업 옵션",
-  "8f4547d7366e4b98": "(분리된 HEAD)",
   "3e3cc42a6d8bb601": "모든 파일 포함",
   "0e45d94d1401d20c": ["(", ["total"], "개 중 ", ["selected"], "개)"],
   "303ee22b55e168c0": [["path"], " 포함"],
   "89a3fea6475d9385": ["편집기에서 ", ["path"], " 열기"],
   "b8d3d9ed62bb71cf": "비워 두면 자동 생성",
-  "63a7449d504a9ef5": "기본 브랜치에서 작업을 실행할까요?",
   "2c9f15303f6643dd": "제공자",
   "662ee5f0f9e31760": "공개 범위",
   "18c4c0ec6803e392": "고급",
@@ -6850,19 +6435,15 @@
   "895e269833827873": "업스트림보다 뒤처져 있습니다. 먼저 풀하거나 리베이스하세요.",
   "f1f3d81d2a97f0ed": "초기화하는 중...",
   "463a465f7da99e88": "Git 초기화",
-  "f138b297bd462725": "Git 작업 옵션",
   "52a49c91029053f0": "폴더",
-  "49ab62abc64e7594": "기본 브랜치",
   "105f99a4e5b6c362": "파일",
   "72c74536ea4cbbb4": "완료",
   "b0d6a54da63aa886": "편집",
   "f780864e3218484a": "없음",
   "df6dad594cd78417": "제외됨",
   "983426d3b3735ae3": "커밋 메시지(선택 사항)",
-  "bc8c52fd255ea8d0": "새 브랜치에 커밋",
   "0bafdf01b3799538": "커밋",
   "2d786f6466f42ba1": "중단",
-  "809d74fd98dd8b0f": "기능 브랜치 체크아웃 후 계속",
   "cfb1a85746fe42a4": "별표 추가하는 중…",
   "567b7f461cf778d0": "별표를 주셔서 감사합니다!",
   "db949852ac5b4c41": "T3 Code가 성장하는 데 큰 도움이 됩니다.",
@@ -6946,7 +6527,6 @@
   "b811b5f23bd8c714": [["label"], "의 권한이 변경되었습니다"],
   "84e3d9146dd3e79f": "이 연결은 아직 이전 권한을 사용하므로 일부 작업을 더 이상 사용하지 못할 수 있습니다. 필요한 권한이 있는 새 링크로 다시 페어링하세요.",
   "0456cc6a5159b7f9": "공유 및 액세스 열기",
-  "5f1f54e42cd5b57a": "이전 워크트리",
   "68b22e747355ffc4": [["name"], " 복제하는 중"],
   "744985ab3a0d1e4e": "취소",
   "60bbf444f2350154": "복제를 취소하지 못했습니다",
@@ -7181,8 +6761,6 @@
   ],
   "599453e38fabc528": "로컬 준비 중...",
   "409d4e3b30b7277b": "로컬",
-  "114edde9e2c5b90c": "워크트리 준비 중...",
-  "c9f1f42e42062d68": "워크트리",
   "342fce3f0f370020": [
     "#",
     {
@@ -8020,9 +7598,7 @@
   "ac049cf1be6726fc": "명령",
   "7de9d2f24736adbc": "미리 보기 URL(선택 사항)",
   "70b6c86afbdf0aad": "이 작업이 실행되면 앱 내 미리 보기에서 이 URL을 엽니다.",
-  "77653142b03d1f67": "워크트리를 만들 때 자동 실행",
   "14b0d0551eb4b4dc": "에이전트가 시작하기 전에 완료될 때까지 대기",
-  "7f8696ec0b38b0db": "스레드가 정리되면 스레드의 워크트리에서 실행",
   "0396d0a4da08cc4f": "스레드가 정리되면 이 작업 중지",
   "186de0880630db0b": "이 작업이 실행되면 자동으로 미리 보기 열기",
   "f02cb349294e714e": "삭제",
@@ -8315,7 +7891,6 @@
   "c773f8ffc9995bd7": "이 환경의 서버는 아직 스레드별 자동 정리 끄기를 지원하지 않습니다. 사용하려면 서버를 업데이트하세요.",
   "9ade536105186bfc": "이 환경의 서버는 아직 고정을 지원하지 않습니다. 고정을 사용하려면 서버를 업데이트하세요.",
   "9f6d295cdaf7958b": "이 환경의 서버는 아직 고정된 스레드 순서 변경을 지원하지 않습니다. 고정 순서를 바꾸려면 서버를 업데이트하세요.",
-  "3b890173a6021412": "활성 스레드 순서를 바꾸려면 이 환경의 서버를 업데이트하세요.",
   "54604e3f4e62f601": ["\"", ["name"], "\" 그룹의 고정을 해제할까요?"],
   "a7c968e6e1d16e87": "그룹의 스레드가 고정 섹션에서 빠집니다.",
   "d1b05dce314d9c1e": "\"이 스레드\"의 고정을 해제할까요?",
@@ -8323,11 +7898,6 @@
   "6695b76e97426e7a": "스레드가 고정 섹션에서 빠집니다.",
   "705d2c620bd5c963": "스레드를 삭제했지만 이동하지 못했습니다",
   "e7948a6f2bea1555": "보관을 실행 취소하지 못했습니다",
-  "99a1e8b0fadf39c2": "이 워크트리에 연결된 스레드는 이것뿐입니다:",
-  "82c8341b89d7abbf": "워크트리도 삭제할까요?",
-  "0ee960d023f87dd9": "이 연결로는 더 이상 워크트리를 제거할 수 없습니다.",
-  "e0cbb5c79ac6b295": "워크트리를 삭제하지 못했습니다",
-  "3599d3336a5a308f": "워크트리를 삭제했지만 Git 상태를 새로 고치지 못했습니다",
   "172d26ad9ab3c6e3": [["path"], "을(를) 제거할 수 없습니다. ", ["message"]],
   "397b79de870fa784": "스레드 1개 고정함",
   "f61766fb193b1c87": "고정 해제를 실행 취소하지 못했습니다",
@@ -8909,8 +8479,6 @@
     },
     "(으)로 전환할까요?"
   ],
-  "2ce5b965862599cc": "커밋되지 않은 변경 사항이 있습니다. 다른 브랜치로 옮겨지거나, 충돌하면 전환이 차단됩니다.",
-  "c4280e2f9ff0e319": "브랜치 전환",
   "2369e92930d2d529": "여기서부터 편집할까요?",
   "987f9aa263ef7cfd": "이 메시지 이전으로 채팅을 되감습니다. 프롬프트와 첨부 파일은 입력창으로 돌아갑니다. “저장소도 되돌리기”를 선택하면 이 스레드의 저장소 워크트리에서 직접 수정한 내용도 취소됩니다. 프로젝트 폴더 자체의 파일은 그대로 유지됩니다.",
   "2028c02df18f2ccd": "이 메시지 이전으로 채팅을 되감습니다. 프롬프트와 첨부 파일은 입력창으로 돌아갑니다. “파일도 되돌리기”를 선택하면 직접 수정한 내용도 취소됩니다.",
@@ -9075,7 +8643,6 @@
   "9019ea486c8c2827": ["다음 전송 시 먼저 토큰 ", ["tokens"], "개를 압축합니다."],
   "cd47d1c21cf0e7be": "클릭하면 먼저 압축",
   "71469d9788f25f92": "클릭하면 전체 기록 유지",
-  "5ee0a4ddf93a60c6": "유지",
   "5f99025eb98f010d": "압축",
   "10365074973908d6": "음성 입력 실패",
   "0c9a4cf1a81a384e": ["모델 다운로드 중 ", ["percent"], "%"],
@@ -9773,7 +9340,6 @@
   "2a2fa55f8a6965af": "목표",
   "80de5b45f1bfe113": "목표를 재개하지 못했습니다.",
   "7fd704ecd22e0262": "목표를 지우지 못했습니다.",
-  "ec4a8e73f4673cde": "브랜치 변경 알림 닫기",
   "c186a804cc67f057": "승인 열기",
   "f7a70ef48552c98f": "질문 열기",
   "9ac6bebc42b426de": "재개",
@@ -9813,19 +9379,7 @@
     },
     "에서 계속됩니다."
   ],
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "브랜치 변경 전:"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "67571d84e5950239": "복원하는 중...",
-  "8dc01c69f37e07bb": "브랜치 복원",
   "b2ca78e944d7f42b": "자동화를 업데이트할 수 없습니다",
   "31e1de387cb2bfdf": "자동화를 실행할 수 없습니다",
   "78807d2cfb173b59": "자동화",
@@ -10404,7 +9958,6 @@
     ["scriptName"],
     ". 설정 진행 상황을 표시합니다."
   ],
-  "ff6edf13509031be": "워크트리 설정 중…",
   "eb06160a98c4dd18": [
     "작업 중 ",
     {
@@ -10572,14 +10125,7 @@
   "fc1ade45e18cea7e": [["title"], " 단계"],
   "44ac2acedecb3119": "전체 스크립트 표시",
   "24eea689f67a94a3": "워크플로 시작됨",
-  "9ec40be10697b223": "워크트리 설정 중…",
-  "46f608cd8fa95054": "워크트리 준비됨, 설정 스크립트 실패",
-  "969bb2ebedd0a18d": "워크트리 준비됨",
-  "82be4cf064746ea6": "워크트리 설정 실패",
-  "c9be494877701d18": "워크트리 설정 취소됨",
   "0064c9cb5e658322": "건너뜀",
-  "b45e82f739d3d83f": "워크트리 설정",
-  "8747248ce40d33be": "브랜치",
   "6769d95831ddd2d2": "기준",
   "8a26eab2f53bfc4e": "경로",
   "dc60a55261658ce6": "설정",
@@ -10805,8 +10351,6 @@
   "ea46833a09cc8dd7": "첨부 파일과 컨텍스트를 제거한 다음 다시 보내세요.",
   "d55b31cfbd775004": "사이드 채팅을 시작할 수 없습니다.",
   "1bd98f59414358a4": "여러 모델을 시작하기 전에 이 서버를 업데이트하세요.",
-  "98ff6ffef110f33d": "모델과 기본 브랜치를 선택하세요",
-  "7c4076aaba473d60": "여러 모델을 사용하려면 Git 프로젝트에 새 스레드가 필요합니다. 각 모델은 자체 워크트리를 받습니다.",
   "84c79b5ed7054100": "대기열 메시지가 업데이트되지 않음",
   "e18c29458a24c692": "대기열 메시지는 사이드 채팅으로 옮길 수 없습니다. 저장하려면 /side 또는 /btw를 제거하세요.",
   "592397da9be96acd": "먼저 Codex 스레드를 시작하세요",
@@ -13249,7 +12793,6 @@
     " ",
     "체크아웃"
   ],
-  "443742ebc45e90e4": "별도 워크트리에서",
   "6035b70e92f126e3": "자체 폴더와 스레드를 사용합니다. 열려 있는 것은 그대로 유지됩니다.",
   "0611af5c77d01f62": "이 저장소에서",
   "aae4e44328ff5289": "작업 중인 브랜치를 전환합니다.",
@@ -15052,7 +14595,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -15064,17 +14615,10 @@
   "f9808ed6776e5b04": "고정 접두사",
   "902116e86a4329e5": "의미 기반 접두사",
   "696d4f99ef8a6902": "사용자 지정 지침",
-  "79c878a421ba4f25": "첫 메시지에서 새 워크트리 브랜치 이름을 정하는 방식을 선택합니다.",
   "72d96966cdca1181": "모델이 feat/add-search, fix/login-timeout, refactor/auth처럼 작업을 설명하는 접두사를 선택합니다.",
-  "5247ed94e26abd56": "브랜치 이름 지정 기본값으로 재설정",
   "9a835a956650e76e": "워크트리 브랜치 이름 지정",
-  "74676ac4a7cd9524": "브랜치 접두사",
   "19d337d9daa26d6c": "예를 들어 t3 또는 t3/를 입력하면 t3/add-search가 됩니다. 접두사를 쓰지 않으려면 비워 두세요.",
-  "d6f4fc131b68cf58": "브랜치 접두사 기본값으로 재설정",
   "b61b6fd318d4cd4c": "접두사 없음",
-  "ea59a37d51ad7dd7": "브랜치 이름 지정 지침",
-  "a8df2967c0a42400": "이름 지정 프롬프트에 추가됩니다. 모델이 전체 브랜치 이름을 반환하며 접두사나 접미사는 추가되지 않습니다.",
-  "70f2226cebb3a0b0": "브랜치 이름 지정 지침 기본값으로 재설정",
   "fbda18083a6279a9": "혼합. 선택한 모든 대상에 적용할 지침을 입력하세요.",
   "dbbca9164c6ebe4b": "julius/ 다음에 이슈 ID와 짧은 설명을 사용하세요.",
   "39960648c227d717": "쿠키 없음",
@@ -19086,8 +18630,6 @@
   "4d6851557ad60082": "커밋되지 않은 변경 사항",
   "768b9a26068535b1": "편집된 추적 파일",
   "80efb3b748eec039": ["모든 머신에서 ", ["counts"]],
-  "a075d846d0c9faef": "새 워크트리가 만들어지는 폴더로, D:\\worktrees 또는 ~/worktrees처럼 어느 드라이브든 지정할 수 있습니다. 기존 워크트리는 그대로 유지됩니다. T3 홈 폴더를 사용하려면 비워 두세요.",
-  "d8db23c37e3b4683": "워크트리 위치 기본값으로 재설정",
   "06488e13efb35ebc": "워크트리 위치",
   "95e2dbc011342486": [["label"], " 줄이기"],
   "d3f2820b22c3cd5c": [["label"], "(일)"],
@@ -19136,11 +18678,8 @@
   "658e08b27c9e0eeb": "마지막 실행",
   "4b2f52e1b5de48cb": "저장 공간 정리를 사용하려면 선택한 환경을 업데이트하거나 이를 지원하는 머신을 선택하세요.",
   "322ac4ef68a717f0": "선택한 머신마다 다름",
-  "5fbcb53641bf6fa4": "프로젝트 워크트리 정리를 구성하려면 선택한 머신을 업데이트하세요.",
   "ad35914203cbbcf8": "자동 워크트리 정리",
-  "a086e2c3cf2cb8b4": "직접 삭제할 때까지 이 프로젝트의 워크트리를 유지합니다.",
   "aefb897336d83a00": "이 프로젝트에 이 규칙을 사용합니다.",
-  "4b79ca149209a529": "각 머신의 워크트리 정리 설정을 사용합니다.",
   "7d8ffe2859155d11": "사용자 지정",
   "152b32038c047f5d": "삭제된 스레드의 워크트리 삭제",
   "b56e53355a6f79d5": "활성 또는 보관된 스레드가 삭제되면 사용하지 않는 워크트리를 제거합니다. 로컬 변경 사항이 있는 워크트리는 유지됩니다.",
@@ -20142,7 +19681,6 @@
   "bc2c491bd598d957": "하위 모듈",
   "8eebb69fcd317398": "git 하위 모듈 초기화 재귀 최상위 없음 워크트리 t3.json",
   "1e665270ce85b8a5": "원격에서 시작",
-  "67470327cb21eb7f": "새 워크트리 원격 시작 origin 최신 가져온 브랜치 로컬",
   "00c6864b8b2efc98": "프로젝트 추가 시작 위치",
   "c7b97f0636ba5228": "기본 디렉터리 폴더 탐색기 경로 홈",
   "3328b44c964ef58d": "ghq 복제 대상 호스트 소유자 저장소 루트 레이아웃",
@@ -20205,8 +19743,6 @@
   "8741aa00df2aae1a": "linear jira 이슈 트래커 팀 api 키 연결 바인딩 프로젝트",
   "c3b53d05717c10dd": "소스 제어",
   "21eb8942d936fa12": "Git fetch 간격",
-  "ae890328c0aa7f00": "자동 원격 브랜치 새로 고침 백그라운드 자격 증명 보안 키 초 끔",
-  "da27e07cec27dd20": "정적 시맨틱 접두사 사용자 지정 프롬프트 지침 feat fix refactor chore",
   "52956114bc9bcded": "저장소 규칙 conventional commits 사용자 지정 지침 커밋 메시지 변경 PR 풀 리퀘스트 병합 요청 제목 설명 본문 스타일 프롬프트 직접 작성",
   "d94420806147a40b": "저장소 PR 풀 리퀘스트 병합 요청 변경 요청 설명 구조",
   "415cc4ee0699084f": "재정의 생성된 커밋 변경 요청 PR 제목 설명 브랜치 북마크",
@@ -20214,7 +19750,6 @@
   "6dcb9d27a381bc78": "풀 리퀘스트 PR 안내 검토 가이드 둘러보기 베타 실험적",
   "e8e2f9a0ecbe0493": "풀 리퀘스트 PR 안내 검토 가이드 요약 관리자",
   "2188f8c4a49df39f": "풀 리퀘스트 PR 안내 검토 가이드 기본 설정 취향 프롬프트 사용자 지정",
-  "461a015c5a76d153": "명령 스크립트 설정 실행 개발 서버 체크아웃 워크트리 t3.json 가져오기",
   "fa837fdbe5649031": "추적 폴더 멀티 저장소 작업 영역 code-workspace 다시 스캔 폴더 추가",
   "56530cce23d87a06": "환경 아이콘",
   "1101a5eddb2993e3": "머신 아이콘 사이드바 mac mini studio 노트북 데스크톱 서버 클라우드 vm",
@@ -22160,7 +21695,13 @@
   "aefb74928bd5de6a": "정리",
   "4412f47232ce48f8": "넘기기",
   "079c938b15263152": [
-    ["count", "plural", { "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"]
+      }
+    ]
   ],
   "41c31c6ea26aba37": "분류",
   "cdba86ce40c29852": "전달",
@@ -22180,5 +21721,475 @@
       }
     ],
     ")"
-  ]
+  ],
+  "1f25a1bdecd4eaa8": [["systemName"], " action in progress."],
+  "f68a008c5a1b4356": [["systemName"], " status is unavailable."],
+  "7479e5b7938c9022": [["refNounTitle"], " is up to date. No action needed."],
+  "91590f951631d86b": ["No local ", ["changeNoun"], "s to push."],
+  "426d2212dceafa83": ["Sync ", ["refNoun"]],
+  "80d44d9fec665f5e": [["refNounTitle"], " has diverged from upstream. Rebase/merge first."],
+  "ad914e0997024921": [["workspaceNounTitle"], " is clean. Make changes before committing."],
+  "5c61bc4fb53d7843": [["refNounTitle"], " is behind upstream. Pull/rebase before pushing."],
+  "e147f70c4cc3e62c": [
+    "Add an \"origin\" remote before creating ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "d6a2b44b627acf58": [
+    "No local ",
+    ["changeNoun"],
+    "s to include in ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "beeebfdf23ae1fd0": [
+    ["refNounTitle"],
+    " is behind upstream. Pull/rebase before creating ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    "."
+  ],
+  "c8c5ffbccb31d80a": ["Commit & push to default ", ["refNoun"], "?"],
+  "a0cb81195f754f06": [
+    "This action will commit and push changes on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "beb9c5fad0fa90a3": ["Push to default ", ["refNoun"], "?"],
+  "276de57e6bcdd03d": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "2c259708ead5989b": [
+    "Commit, push & create ",
+    ["shortLabel"],
+    " from default ",
+    ["refNoun"],
+    "?"
+  ],
+  "3e9b32c87e84c0d1": [
+    "This action will commit, push, and create ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "7e256e4990ecfbe4": ["Push & create ", ["shortLabel"], " from default ", ["refNoun"], "?"],
+  "43620dea72691765": [
+    "This action will push local ",
+    ["changeNoun"],
+    "s and create ",
+    [
+      "kind",
+      "select",
+      {
+        "generic": "a change request",
+        "merge_request": "a merge request",
+        "mr": "an MR",
+        "other": [["changeRequest"]],
+        "pr": "a PR",
+        "pull_request": "a pull request"
+      }
+    ],
+    " on \"",
+    ["branch"],
+    "\". You can continue on this ",
+    ["refNoun"],
+    " or create a feature ",
+    ["refNoun"],
+    " and run the same action there."
+  ],
+  "3f1acae5f2e9ba31": [
+    "There are no changes to commit, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "7bfee76dcb14f742": [
+    "This action doesn't commit your changes, so a feature ",
+    ["refNoun"],
+    " can't be named. Create a ",
+    ["refNoun"],
+    " yourself or continue on ",
+    ["branch"],
+    "."
+  ],
+  "5a0118e0aebbd331": ["Search ", ["genericRefNounPlural"], "..."],
+  "eca6507c99467a40": ["Start ", ["workspaceNoun"], " from remote"],
+  "fa9b08d14f0f829c": [
+    "Uses the latest commit of the base ",
+    ["refNoun"],
+    "’s tracked remote ",
+    ["refNoun"],
+    ", even if its name differs. Otherwise uses the same-named ",
+    ["refNoun"],
+    " on origin. Uses your local ",
+    ["refNoun"],
+    " if that remote ",
+    ["refNoun"],
+    " is missing."
+  ],
+  "b3b493d848619186": [
+    "No ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " found."
+  ],
+  "a9132f7484f4adf8": ["New ", ["workspaceNoun"]],
+  "f796619587fa5345": ["Current ", ["currentRefFallback"]],
+  "a8345a6cc4f610fb": ["Current ", ["workspaceNoun"]],
+  "ad985153bc477002": ["Local ", ["currentRefFallback"]],
+  "4a008835f0ccc5cd": ["Previous ", ["workspaceNoun"], " (", ["branch"], ")"],
+  "00340d9e660b9961": ["Previous ", ["workspaceNoun"]],
+  "31815203740ecc7e": ["Select ", ["genericRefNoun"]],
+  "c54ae9b4936bddfa": ["Each model starts in its own ", ["workspaceNoun"], "."],
+  "f4765ede581eed78": ["Clipboard API is unavailable while copying ", ["refNoun"], " name."],
+  "b838514337463882": ["Failed to copy ", ["refNoun"], " name to the clipboard."],
+  "a9868d4f1b508fbd": ["Loading ", ["genericRefNounPlural"], "..."],
+  "d30502aa96a39b50": ["Loading more ", ["genericRefNounPlural"], "..."],
+  "6d54632fb574a955": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Showing ", ["shown"], " of ", ["total"], " ", ["genericRefNounPlural"]],
+        "other": ["Showing ", ["shown"], " of ", ["total"], " ", ["genericRefNounPlural"]]
+      }
+    ]
+  ],
+  "b2a137aa37f4786b": ["Failed to copy ", ["refNoun"], " name"],
+  "b82a3aab241c2cc5": ["Copy ", ["refNoun"], " name"],
+  "0607c58fb27a714b": ["This connection cannot change the thread's ", ["refNoun"], "."],
+  "2fe0f0c5aa584b62": ["Failed to switch ", ["genericRefNoun"], "."],
+  "6bc2ad5317c6706b": ["Failed to create and switch ", ["genericRefNoun"], "."],
+  "e5d6f71fb8c01805": [
+    "Create new ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\""
+  ],
+  "732cd8447b7a77c0": ["Available once the thread's ", ["workspaceNoun"], " is set up."],
+  "aacba3ade05d1966": ["Preparing ", ["workspaceNoun"]],
+  "060b3dd7466f2bcd": "Show media & links",
+  "0f75524838468670": "No role",
+  "b7ab863331f74bd4": "Change thread role...",
+  "5fe9c8f3a4175a57": "Roles",
+  "6ccf600790423caf": ["Loading ", ["workingTreeDiffLabel"], " changes..."],
+  "8e873bc4ee13ecd5": [
+    "No matching ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "c8fb6274e4e678dc": [
+    "Turn diffs are unavailable because this project is not a",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " repository."
+  ],
+  "9d90ebe018ce7354": [["systemName"], " actions for ", ["name"]],
+  "5af77780412cd98d": [["systemName"], " actions"],
+  "cf8318ef34dab715": [["systemName"], " action options"],
+  "c279ed3f52a47117": ["Run action on default ", ["refNoun"], "?"],
+  "7785665292197c56": [
+    "Previous ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "46559a670cc9f2cb": ["Preparing ", ["workspaceNoun"], "..."],
+  "28baeb5c97e3d93a": "Media & links",
+  "147aae5024f95d8d": "Every image, file, and link in this thread.",
+  "d623cd3c753d6af1": [
+    "Run automatically on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " creation"
+  ],
+  "18fbcd9513cc9980": [
+    "Run in the thread's ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " when the thread settles"
+  ],
+  "c3f232dde5df8094": "Show all projects",
+  "67e4f470a455ad23": ["Filter by ", ["project"]],
+  "6b013dddce18cbfd": ["Failed to copy ", ["refNoun"]],
+  "5c03e0ed9d1b9fc3": ["This thread is the only one linked to this ", ["workspaceNoun"], ":"],
+  "28f4603287c43a2a": ["Delete the ", ["workspaceNoun"], " too?"],
+  "de873dedcb063853": ["This connection can no longer remove ", ["workspaceNounPlural"], "."],
+  "c9aa740a2ff5f0d6": ["Failed to delete ", ["workspaceNoun"]],
+  "00912a18cea2fdc0": [
+    ["workspaceNounTitle"],
+    " deleted, but ",
+    ["systemName"],
+    " status refresh failed"
+  ],
+  "ad62135d202e2f19": [
+    "Switch ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "f76a2781eea7bc8d": "Role: none. Pick a role from .agents/roles for this thread.",
+  "d69cfca5ea8bc482": ["Role: @", ["role"]],
+  "ba8341d11497781a": "Role",
+  "36489afa722e05a9": "명령을 백그라운드로 이동할 수 없습니다",
+  "f9cc358de0f1e2bd": "백그라운드로 이동",
+  "fefd2bb080dfe067": ["Dismiss ", ["refNoun"], " change notice"],
+  "81eefee7a9102d66": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        " changed from"
+      ]
+    },
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "42502b5f80c6cc4d": [
+    "Restore ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ec9ded9ed0d02c7b": [
+    "Setting up ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "…"
+  ],
+  "c753c0d1dbd40155": ["Setting up ", ["workspaceNoun"], "…"],
+  "40ba5f4581d0005c": [["workspaceNounTitle"], " ready, setup script failed"],
+  "c6e896021f02fbc5": [["workspaceNounTitle"], " ready"],
+  "895829224df2bf99": [["workspaceNounTitle"], " setup failed"],
+  "a79192a4d39890a2": [["workspaceNounTitle"], " setup cancelled"],
+  "fa912b901148ee27": ["Fetch base ", ["refNoun"]],
+  "fc2cd44a4310940a": [["workspaceNounTitle"], " setup"],
+  "9fc11cee546cc586": ["Choose models and a base ", ["refNoun"]],
+  "7d1aa7b1eca5ac4b": [
+    "Multiple models need a new thread in a ",
+    ["systemName"],
+    " project. Each gets its own ",
+    ["workspaceNoun"],
+    "."
+  ],
+  "3a79db8d9c474942": [
+    "In a separate ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "cb826e12d90b45a7": [
+    "This repository is on the ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    "'s ",
+    ["refNoun"],
+    ", with a thread open on it."
+  ],
+  "53371dc3b589a6c6": [
+    "The ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    " is in its own ",
+    ["workspaceNoun"],
+    ", with a thread open on it."
+  ],
+  "1366eabe4904ca99": [["workspaceNounTitle"], " ", ["refNoun"], " naming"],
+  "8fadbb3e34aeada6": [
+    "Choose how new ",
+    ["workspaceNoun"],
+    " ",
+    ["refNounPlural"],
+    " are named from your first message."
+  ],
+  "45fc5f2c4488c2be": ["Reset ", ["refNoun"], " naming to default"],
+  "7c432a2f906c939d": [["refNounTitle"], " prefix"],
+  "da1820fc1b5acb96": ["Reset ", ["refNoun"], " prefix to default"],
+  "2d854a08985f4dbc": [["refNounTitle"], " naming instructions"],
+  "3a5f489f48f0c6c3": [
+    "Appended to the naming prompt. The model returns the complete ",
+    ["refNoun"],
+    " name; no prefix or suffix is added."
+  ],
+  "a5766b2854487deb": ["Reset ", ["refNoun"], " naming instructions to default"],
+  "b60943ff9956c62b": [
+    "Folder where new ",
+    ["workspaceNounPlural"],
+    " are created, on any drive, such as D:\\",
+    ["workspaceNounPlural"],
+    " or ~/",
+    ["workspaceNounPlural"],
+    ". Existing ",
+    ["workspaceNounPlural"],
+    " stay where they are. Leave empty to use the T3 home folder."
+  ],
+  "03df09d81931d485": ["Reset ", ["workspaceNoun"], " location to default"],
+  "39a6879fd518e5dd": [["workspaceNounTitle"], "s"],
+  "8b9e013c592099a5": [
+    "Update the selected machines to configure project ",
+    ["workspaceNoun"],
+    " cleanup."
+  ],
+  "79a19a48dc98af19": ["Automatic ", ["workspaceNoun"], " cleanup"],
+  "980ed0c0d9937958": [
+    "Keep this project's ",
+    ["workspaceNounPlural"],
+    " until you delete them manually."
+  ],
+  "6f67c2c4f63c0e4d": ["Use each machine's ", ["workspaceNoun"], " cleanup settings."],
+  "ddab84b0ea47dba7": ["Delete ", ["workspaceNounPlural"], " with deleted threads"],
+  "59f6dd9b8f11a596": "Remove unused workspaces when threads are deleted. Working-copy changes, conflicts, and commits not on a bookmark or remote bookmark are kept. Local files follow the keep rule below.",
+  "3acae40b9aeb4a55": ["Delete merged ", ["workspaceNounPlural"]],
+  "55d8deeeff8202d8": "Remove workspaces whose pull request is merged and whose changes are included in the default bookmark.",
+  "d093a8e331b3f246": ["Delete inactive ", ["workspaceNounPlural"]],
+  "1d0432ed22d1c90e": "Remove workspaces after their threads have been inactive for this many days. Changes and thread history are kept.",
+  "4960a2c561b86bc0": ["Delete settled ", ["workspaceNounPlural"]],
+  "73ef358bef4493d3": "Remove workspaces this many days after their thread settles. Set 0 days to remove them at the next cleanup. Changes and thread history are kept.",
+  "2d87b14b5e7049ac": ["Delete unchanged ", ["workspaceNounPlural"]],
+  "ead0fe3de79404af": "Remove workspaces with no changes beyond the default bookmark.",
+  "d021aa6caf3bc28d": "Any local files includes ignored files except node_modules. Untracked files, conflicts, and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "bb01977218c775ac": "Deletes untracked and ignored files, including .env. Tracked edits, conflicts, and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "35abbd279481fc4c": "Keeps edits and untracked files. Deletes ignored files, including .env. Conflicts and changes unreachable from bookmarks or remote bookmarks are kept.",
+  "75bc27aefdf6e27a": ["Keep ", ["workspaceNounPlural"], " with local changes"],
+  "351320177c2a2922": "About spending the soonest reset first",
+  "16bb8efde2937d3f": "주간 할당량이 가장 먼저 초기화되는 계정이 소진될 때까지 모든 새 대화를 맡도록 허브의 계정 우선순위를 설정합니다.",
+  "b6451b5e92dd24eb": "가장 먼저 초기화되는 계정부터 사용",
+  "4d5b353ee3b1f474": "Worktree create command",
+  "4630458e30e73544": "Reset worktree create command to default",
+  "a6f0574a794b003b": "Runs instead of the built-in worktree creation, at the project root. It must check out $T3CODE_BRANCH at $T3CODE_WORKTREE_PATH, or print the path it used as its last line.",
+  "b50e0bf663d5ccca": "Worktree remove command",
+  "202b6fab85ca50bb": "Reset worktree remove command to default",
+  "b91bf88b21e61bbe": "Runs instead of the built-in worktree removal, at the project root. It must delete $T3CODE_WORKTREE_PATH.",
+  "10ebd74233a3ea26": "Worktree merge command",
+  "4c98bcffc39d7f7c": "Reset worktree merge command to default",
+  "6af870c416aecd7e": "Runs from the Merge action on worktree threads, at the project root. It must merge $T3CODE_BRANCH into the default branch and delete $T3CODE_WORKTREE_PATH.",
+  "fc7392e535edc851": "None",
+  "37d4351584ee6ba8": "Built-in",
+  "c6aadbde30fe2fd5": "Use t3.json setup",
+  "d0f8e8191b662731": "new worktrees workspaces start remote origin latest fetched matching branch bookmark local",
+  "13bb77f0c4f08ed7": "automatic background remote ref branch bookmark refresh git jujutsu jj credentials security keys seconds off",
+  "b77d0437b53ce655": "static semantic prefix custom prompt instructions feat fix refactor chore bookmark workspace jujutsu jj",
+  "853278529dfe387f": "commands scripts setup run dev server checkout worktree jujutsu jj bookmark workspace change t3.json import",
+  "462996a55fcc31d1": "Hub account controls",
+  "6da95dec3e7a4e8c": "가중치",
+  "db89367b182189de": "우선순위",
+  "6a8d0d99377dfca8": "수동 설정",
+  "26e5768a893eab4d": "가중치가 0이면 계정이 제외됩니다. 우선순위가 높은 계정이 먼저 선택되며 같은 우선순위 안에서는 가중치에 따라 트래픽이 분배됩니다. 수동 설정은 자동을 선택할 때까지 유지됩니다.",
+  "b6ec913ffe8f7e3c": "사용량 초기화를 사용할 수 없습니다.",
+  "f7c0813edbe0529d": "Account sign-in",
+  "52c2449d46a630b4": "로그인 필요",
+  "024323cfdab88acc": "여기서 계정을 재인증하려면 허브를 업데이트하세요.",
+  "b7b4a206ac8f757f": "동일한 계정으로 로그인하세요.",
+  "c5ed6149cabb5b38": "페이지가 로드되지 않아도 최종 콜백 URL을 붙여넣으세요.",
+  "fc0bf9d84cf12e29": "콜백 URL",
+  "36cd63919d85bb60": "로그인 확인",
+  "5ef6a0a3f2f7a150": "로그인 중…"
 }

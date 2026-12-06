@@ -16,6 +16,7 @@ import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
+import { worktreeMergeConfiguredAtom } from "../../state/server";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
@@ -89,6 +90,7 @@ import {
 import { useThreadPr } from "../../state/use-thread-pr";
 import { useSwipeRowDormant } from "../home/swipe-row-activation";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
+import { useMergeThreadWorktree } from "../home/useThreadListActions";
 import { buildThreadTitleRegenerationMenuItems } from "./thread-title-regeneration-menu";
 import { useCanMoveThreadWorkspace } from "./useThreadWorkspace";
 import { canTurnThreadIntoProject, turnThreadIntoProject } from "./turnThreadIntoProject";
@@ -403,7 +405,7 @@ function ThreadListV2Section(props: {
   );
 }
 
-const ThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(props: {
+export const ThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
 }) {
@@ -1344,6 +1346,23 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     [onRegenerateThreadTitle, thread],
   );
   const handleSettle = useCallback(() => onSettleThread(thread), [onSettleThread, thread]);
+  const worktreeMergeConfigured = useAtomValue(
+    worktreeMergeConfiguredAtom(thread.environmentId, thread.projectId),
+  );
+  const mergeThreadWorktree = useMergeThreadWorktree();
+  const mergeMenuItems = useMemo<MenuAction[]>(
+    () =>
+      canOperateThread && worktreeMergeConfigured && thread.worktreePath && thread.branch
+        ? [
+            {
+              id: "merge-worktree",
+              title: gt`Merge into default branch`,
+              image: PullRequestGlyph.merged,
+            },
+          ]
+        : [],
+    [canOperateThread, worktreeMergeConfigured, thread.worktreePath, thread.branch, gt],
+  );
   const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
   // Recycling changes identity without remounting; clear local UI directly because equality may skip the render closure.
   const rowIdentity = `${thread.environmentId}:${thread.id}`;
@@ -1617,6 +1636,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         ...shared,
         direct: [
           localized(CARD_MENU_ACTIONS[0]!),
+          ...mergeMenuItems,
           ...(swipeActions.secondary === "snooze"
             ? [
                 {
@@ -1645,6 +1665,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     onStartMultiSelect,
     thread.runtime,
     canUnsettle,
+    mergeMenuItems,
     pinMenuItems,
     props.settlementSupported,
     reorderMenuItems,
@@ -1664,6 +1685,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       }
       if (nativeEvent.event === "new-thread-on-branch") onNewThreadOnBranch(thread);
       if (nativeEvent.event === "settle") handleSettle();
+      if (nativeEvent.event === "merge-worktree") mergeThreadWorktree(thread);
       if (nativeEvent.event === "unsettle") handleUnsettle();
       if (nativeEvent.event === "unsnooze") handleUnsnooze();
       if (nativeEvent.event === "pin") handlePin();
@@ -1757,6 +1779,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       handleUnsettle,
       handleUnsnooze,
       markThreadUnread,
+      mergeThreadWorktree,
       setCustomSnoozeOpen,
       snoozePresets,
       props.snoozePresets,

@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
 
+import * as AgentRoles from "../../../project/AgentRoles.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolExposure from "../../McpToolExposure.ts";
@@ -17,6 +18,7 @@ export const layer = McpToolAccess.toLayer(ToolSearchToolkit, {
       return {
         tools: yield* exposure.search(scope.thread.providerSessionId, query, {
           mode: scope.toolExposure,
+          visible: (tool) => AgentRoles.roleToolAllowed(scope.thread.roleTools, tool),
         }),
       };
     }),

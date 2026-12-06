@@ -66,9 +66,10 @@ import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { useHomeListOptions } from "../home/home-list-options";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import {
-  buildHomeListFilterMenuItems,
+  buildHomeListFilterMenus,
   homeListFilterEnvironments,
 } from "../home/home-list-filter-menu";
+import { renderProjectFilterMenuIcon } from "../home/ProjectFilterMenuIcon";
 import {
   buildHomeProjectScopes,
   homeProjectIconFallbacksByKey,
@@ -89,6 +90,7 @@ import {
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
   ThreadListV2SnoozedShelfHeader,
+  ThreadListV2SectionDivider,
   ThreadListV2WorkingShelfHeader,
 } from "./thread-list-v2-items";
 import { useThreadRowProviderInstanceResolver } from "./thread-provider-instance";
@@ -249,6 +251,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   ).map((scope) => ({
     key: scope.key,
     label: scope.title,
+    representative: scope.representative,
   }));
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
@@ -351,7 +354,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
   } = listEnvironments;
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
@@ -378,7 +380,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     settlementEnvironmentIds,
     snoozeEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     queuedThreadKeys,
     settledLimit: settledVisibleCount,
     now,
@@ -691,6 +692,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             pane="sidebar"
           />
         );
+      case "v2-active-divider":
+        return (
+          <ThreadListV2SectionDivider
+            label={gt({ context: "thread list section" })`Active`}
+            pane="sidebar"
+          />
+        );
       case "v2-snoozed-shelf":
         return (
           <ThreadListV2SnoozedShelfHeader
@@ -733,23 +741,21 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         placeholder: gt({ context: "search field placeholder" })`Search`,
         accessibilityLabel: gt`Search threads`,
       }}
-      filter={{
-        customized: options.selectedEnvironmentId !== null || selectedProjectKey !== null,
-        items: buildHomeListFilterMenuItems(
-          {
-            environments,
-            projects: projectFilterOptions,
-            selectedEnvironmentId: options.selectedEnvironmentId,
-            selectedProjectKey,
-            onEnvironmentChange: setSelectedEnvironmentId,
-            onProjectChange: setSelectedProjectKey,
-            ...(visibleThreads.length > 0 && !selectionMode
-              ? { onSelectThreads: () => startSelection() }
-              : {}),
-          },
-          messages,
-        ),
-      }}
+      filters={buildHomeListFilterMenus(
+        {
+          environments,
+          projects: projectFilterOptions,
+          selectedEnvironmentId: options.selectedEnvironmentId,
+          selectedProjectKey,
+          onEnvironmentChange: setSelectedEnvironmentId,
+          onProjectChange: setSelectedProjectKey,
+          renderProjectIcon: renderProjectFilterMenuIcon,
+          ...(visibleThreads.length > 0 && !selectionMode
+            ? { onSelectThreads: () => startSelection() }
+            : {}),
+        },
+        messages,
+      )}
       sidebar={{
         width: props.width,
         visible: props.visible,

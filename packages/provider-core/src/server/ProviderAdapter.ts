@@ -74,6 +74,10 @@ export const ProviderAdapterV2RuntimePolicy = Schema.Struct({
    */
   maxRuntimeMode: Schema.optional(RuntimeMode),
   workspace: Schema.optional(ProviderAdapterV2RuntimeWorkspace),
+  /** The thread's role: the skills its agent sees, when the role limits them. */
+  roleSkills: Schema.optional(Schema.Array(Schema.String)),
+  /** The thread's role: the T3 Code tools its agent sees, by name or `prefix*`. */
+  roleTools: Schema.optional(Schema.Array(Schema.String)),
 });
 export type ProviderAdapterV2RuntimePolicy = typeof ProviderAdapterV2RuntimePolicy.Type;
 
@@ -933,6 +937,14 @@ export interface ProviderAdapterV2SessionRuntime {
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly taskId: string;
   }) => Effect.Effect<void, ProviderAdapterV2Error>;
+  /**
+   * Lets a foreground command the agent is waiting on keep running in the background, so the turn
+   * continues. Resolves false when that command is not in the foreground any more.
+   */
+  readonly moveCommandToBackground?: (input: {
+    readonly providerThread: OrchestrationV2ProviderThread;
+    readonly toolUseId: string;
+  }) => Effect.Effect<boolean, ProviderAdapterV2Error>;
   /**
    * Marks or unmarks background tasks the agent will resume from, using the ids the agent saw.
    * Ids not running on this provider thread come back unmatched and change nothing. Each mark

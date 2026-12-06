@@ -47,6 +47,7 @@ import {
   projectScriptTerminalInput,
   resolveProjectScripts,
 } from "@t3tools/shared/projectScripts";
+import { resolveVcsUnsupportedReason } from "@t3tools/shared/vcs";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useConnectionsReady, workspaceConnections } from "../../state/workspace";
 import { useEnvironmentShellReadiness, useShellRemovedThread } from "../../state/shell";
@@ -1530,6 +1531,12 @@ function ThreadRouteContent(
               onOpenFilesInspector={handleOpenFilesInspector}
               hasSubagents={hasSubagents}
               onOpenAgentsInspector={handleOpenAgentsInspector}
+              onOpenMediaLinks={() =>
+                navigation.navigate("ThreadMediaLinks", {
+                  environmentId: String(selectedThread.environmentId),
+                  threadId: String(selectedThread.id),
+                })
+              }
               onReturnToThread={props.onReturnToThread}
             />
           )
@@ -1568,6 +1575,7 @@ function ThreadRouteContent(
           worktreeSetup
             ? {
                 snapshot: worktreeSetup,
+                unsupportedReason: resolveVcsUnsupportedReason(gitStatus.data),
                 turnStarted: setupTurnStartedAt !== null,
                 onCancel: () => void handleCancelWorktreeSetup(),
                 onWorkLocally: setupMessage && selectedThreadProject ? handleWorkLocally : null,

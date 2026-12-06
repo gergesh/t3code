@@ -12,6 +12,7 @@ import {
   applyUsageLimitSourceCheckStamps,
   usageLimitSourceCheckStamps,
   type ServerProvider,
+  AuthSessionId,
   type ServerProviderUsageWindow,
   type ServerSettings as ServerSettingsValue,
   type UsageLimitSourceSnapshot,
@@ -35,6 +36,163 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as UsageLimitSources from "./UsageLimitSources.ts";
 
 const encodeConfigEvent = Schema.encodeSync(ServerConfigStreamEvent);
+
+it.effect(
+  "reauthenticates only the selected account for its initiating session and never replays a callback",
+  () => {
+    const sourceId = UsageLimitSourceId.make("hub-auth");
+    const accountId = "expired.json";
+    const owner = AuthSessionId.make("owner");
+    const other = AuthSessionId.make("other");
+    const now = Date.parse("2026-11-26T12:00:00Z");
+    let authorized = false;
+    let confirmedAccountId = accountId;
+    let callbackCount = 0;
+    let requestCount = 0;
+    let cancelCount = 0;
+    const config = {
+      kind: "cliproxy" as const,
+      url: "http://hub.test",
+      managementKey: "key",
+      enabled: true,
+    };
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(now);
+      const sources = yield* UsageLimitSources.make;
+      yield* sources.refresh;
+      expect((yield* sources.current)[0]?.accounts[0]?.auth?.status).toBe("needsSignIn");
+      const started = yield* sources.reauthenticate(
+        { sourceId, accountId, action: "start" },
+        owner,
+      );
+      expect(started.status).toBe("waiting");
+      const check = { sourceId, accountId, requestId: started.requestId, action: "check" as const };
+      expect((yield* sources.reauthenticate(check, other).pipe(Effect.result))._tag).toBe(
+        "Failure",
+      );
+      const callbackUrl = `http://localhost:54545/callback?code=synthetic-code&state=${started.requestId}`;
+      for (const wrongUrl of [
+        callbackUrl.replace("localhost", "example.com"),
+        callbackUrl.replace(started.requestId, "wrong-state"),
+      ]) {
+        expect(
+          (yield* sources
+            .reauthenticate({ ...check, action: "complete", callbackUrl: wrongUrl }, owner)
+            .pipe(Effect.result))._tag,
+        ).toBe("Failure");
+      }
+      expect(callbackCount).toBe(0);
+      const complete = { ...check, action: "complete" as const, callbackUrl };
+      expect((yield* sources.reauthenticate(complete, owner)).status).toBe("waiting");
+      expect((yield* sources.reauthenticate(complete, owner)).status).toBe("waiting");
+      expect(callbackCount).toBe(1);
+      authorized = true;
+      confirmedAccountId = "different.json";
+      expect((yield* sources.reauthenticate(check, owner).pipe(Effect.result))._tag).toBe(
+        "Failure",
+      );
+      confirmedAccountId = accountId;
+      expect((yield* sources.reauthenticate(check, owner)).status).toBe("success");
+      const after = (yield* sources.current)[0]?.accounts[0];
+      expect(after?.auth).toBeUndefined();
+      expect(after?.usageLimits.windows[0]?.usedPercent).toBe(100);
+      expect((yield* sources.reauthenticate(check, owner).pipe(Effect.result))._tag).toBe(
+        "Failure",
+      );
+      const next = yield* sources.reauthenticate({ sourceId, accountId, action: "start" }, owner);
+      expect(
+        (yield* sources.reauthenticate(
+          { ...check, requestId: next.requestId, action: "cancel" },
+          owner,
+        )).status,
+      ).toBe("cancelled");
+      expect(cancelCount).toBe(1);
+      const expiring = yield* sources.reauthenticate(
+        { sourceId, accountId, action: "start" },
+        owner,
+      );
+      yield* TestClock.setTime(now + 10 * 60_000 + 1);
+      expect(
+        (yield* sources
+          .reauthenticate({ ...check, requestId: expiring.requestId }, owner)
+          .pipe(Effect.result))._tag,
+      ).toBe("Failure");
+    }).pipe(
+      Effect.provide([
+        ServerSettings.layerTest({ usageLimitSources: { [sourceId]: config } }),
+        Layer.mock(BackgroundPolicy.BackgroundPolicy)({
+          shouldRunScopeWork: () => Effect.succeed(false),
+        }),
+        Layer.succeed(SecretResolver.SecretResolver, {
+          label: (provider) => Effect.succeed(provider),
+          read: (references) => Effect.succeed(references.map(() => undefined)),
+          invalidate: () => Effect.void,
+        }),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request) =>
+            Effect.sync(() => {
+              const url = new URL(request.url);
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? JSON.parse(new TextDecoder().decode(request.body.body))
+                  : undefined;
+              const reply = (value: unknown) =>
+                HttpClientResponse.fromWeb(request, Response.json(value));
+              if (url.pathname.endsWith("/credentials"))
+                return reply({
+                  files: [
+                    {
+                      id: accountId,
+                      auth_index: "index",
+                      provider: "claude",
+                      email: "sample@example.com",
+                      requires_sign_in: !authorized,
+                    },
+                  ],
+                });
+              if (url.pathname.endsWith("/models"))
+                return HttpClientResponse.fromWeb(request, Response.json({}, { status: 404 }));
+              if (url.pathname.endsWith("/oauth/auth-url")) {
+                expect(body).toEqual({ name: accountId, is_webui: false });
+                const state = `request-${++requestCount}`;
+                return reply({
+                  state,
+                  url: `https://claude.ai/oauth/authorize?state=${state}&redirect_uri=${encodeURIComponent("http://localhost:54545/callback")}`,
+                  target_auth_id: accountId,
+                });
+              }
+              if (url.pathname.endsWith("/oauth/callback")) {
+                expect(body.provider).toBe("claude");
+                expect(new URL(body.redirect_url).searchParams.get("code")).toBe("synthetic-code");
+                callbackCount++;
+                return reply({ status: "ok" });
+              }
+              if (url.pathname.endsWith("/oauth/status"))
+                return reply(
+                  authorized ? { status: "ok", auth_id: confirmedAccountId } : { status: "wait" },
+                );
+              if (url.pathname.endsWith("/oauth/session")) {
+                expect(request.method).toBe("DELETE");
+                cancelCount++;
+                return reply({ status: "ok" });
+              }
+              expect(url.pathname).toBe("/v0/management/api-call");
+              return reply({
+                status_code: 200,
+                body: JSON.stringify({
+                  five_hour: null,
+                  seven_day: { utilization: 100, resets_at: "2026-11-27T12:00:00Z" },
+                }),
+              });
+            }),
+          ),
+        ),
+        NodeCrypto.layer,
+      ]),
+    );
+  },
+);
 
 it.effect("keeps malformed source URLs encodable for config subscribers", () =>
   Effect.gen(function* () {
@@ -460,7 +618,8 @@ it.effect(
     let pollCount = 0;
     const client = HttpClient.make((request) =>
       Effect.sync(() => {
-        if (new URL(request.url).pathname.endsWith("/auth-files")) {
+        const pathname = new URL(request.url).pathname;
+        if (pathname.endsWith("/auth-files") || pathname.endsWith("/credentials")) {
           pollCount += 1;
           return HttpClientResponse.fromWeb(
             request,
@@ -646,7 +805,8 @@ it.effect(
     };
     const client = HttpClient.make((request) =>
       Effect.sync(() => {
-        if (new URL(request.url).pathname.endsWith("/auth-files")) {
+        const pathname = new URL(request.url).pathname;
+        if (pathname.endsWith("/auth-files") || pathname.endsWith("/credentials")) {
           return HttpClientResponse.fromWeb(request, Response.json({ files: [] }));
         }
         return HttpClientResponse.fromWeb(request, Response.json({ status_code: 200, body: "{}" }));
@@ -735,7 +895,8 @@ it.effect(
     };
     const client = HttpClient.make((request) =>
       Effect.sync(() => {
-        if (new URL(request.url).pathname.endsWith("/auth-files")) {
+        const pathname = new URL(request.url).pathname;
+        if (pathname.endsWith("/auth-files") || pathname.endsWith("/credentials")) {
           pollCount += 1;
           return HttpClientResponse.fromWeb(request, Response.json({ files: [] }));
         }
@@ -806,6 +967,124 @@ it.effect(
           invalidate: () => Effect.void,
         }),
         Layer.succeed(HttpClient.HttpClient, client),
+        NodeCrypto.layer,
+      ]),
+    );
+  },
+);
+
+it.effect.each(["balanced", "soonest", "manual"])(
+  "steers routing, preserves manual overrides, and restores automatic routing (mode=%s)",
+  (mode) => {
+    const balanced = mode === "balanced";
+    const automatic = mode !== "manual";
+    const weights = new Map<string, number>([["later.json", 55]]);
+    const priorities = new Map<string, number>([["later.json", 7]]);
+    const resets: Record<string, string> = { "soon.json": at(10), "later.json": at(100) };
+    const hubId = UsageLimitSourceId.make("steered-hub");
+    const steeredHub = {
+      kind: "cliproxy" as const,
+      url: "https://steered.test",
+      managementKey: "key",
+      enabled: true,
+      routeBySoonestReset: mode === "soonest",
+      balancedQuotaRouting: balanced,
+    };
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(NOW);
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const sources = yield* UsageLimitSources.make;
+      yield* sources.refresh;
+      expect(Object.fromEntries(priorities)).toEqual(
+        automatic
+          ? {
+              "soon.json": balanced ? 1 : 2,
+              "later.json": 1,
+            }
+          : { "later.json": 7 },
+      );
+      yield* sources.setRouting({
+        sourceId: hubId,
+        accountId: "soon.json",
+        routing: { weight: 0, priority: 0 },
+      });
+      yield* sources.refresh;
+      expect(weights.get("soon.json")).toBe(0);
+      if (!automatic) expect(weights.get("later.json")).toBe(55);
+      expect(
+        (yield* sources.current)[0]?.accounts.find((a) => a.id === "soon.json")?.routing,
+      ).toEqual({ weight: 0, priority: 0, manual: true });
+      yield* sources.setRouting({ sourceId: hubId, accountId: "soon.json", routing: null });
+      yield* sources.refresh;
+      expect(priorities.get("soon.json")).toBe(automatic ? (balanced ? 1 : 2) : undefined);
+      expect(weights.get("soon.json") ?? 1).toBe(balanced ? 1000 : 1);
+      expect(
+        (yield* sources
+          .setRouting({
+            sourceId: hubId,
+            accountId: "missing.json",
+            routing: { weight: 4, priority: 1 },
+          })
+          .pipe(Effect.result))._tag,
+      ).toBe("Failure");
+
+      yield* settings.updateSettings({
+        usageLimitSources: {
+          [hubId]: { ...steeredHub, routeBySoonestReset: false, balancedQuotaRouting: false },
+        },
+      });
+      yield* sources.refresh;
+      expect(Object.fromEntries(priorities)).toEqual(automatic ? {} : { "later.json": 7 });
+    }).pipe(
+      Effect.provide([
+        ServerSettings.layerTest({ usageLimitSources: { [hubId]: steeredHub } }),
+        Layer.mock(BackgroundPolicy.BackgroundPolicy)({
+          shouldRunScopeWork: () => Effect.succeed(false),
+        }),
+        Layer.succeed(SecretResolver.SecretResolver, {
+          label: (provider) => Effect.succeed(provider),
+          read: (references) => Effect.succeed(references.map(() => undefined)),
+          invalidate: () => Effect.void,
+        }),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request) =>
+            Effect.sync(() => {
+              const path = new URL(request.url).pathname;
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? JSON.parse(new TextDecoder().decode(request.body.body))
+                  : undefined;
+              if (path.endsWith("/auth-files") || path.endsWith("/credentials")) {
+                const files = Object.keys(resets).map((id) => ({
+                  id,
+                  auth_index: id,
+                  provider: "claude",
+                  ...(priorities.has(id) ? { priority: priorities.get(id) } : {}),
+                  ...(weights.has(id) ? { weight: weights.get(id) } : {}),
+                }));
+                return HttpClientResponse.fromWeb(request, Response.json({ files }));
+              }
+              if (path.endsWith("/auth-files/fields")) {
+                if (body.priority === null) priorities.delete(body.name);
+                else if (body.priority !== undefined) priorities.set(body.name, body.priority);
+                if (body.weight === null) weights.delete(body.name);
+                else if (body.weight !== undefined) weights.set(body.name, body.weight);
+                return HttpClientResponse.fromWeb(request, Response.json({ status: "ok" }));
+              }
+              if (path.endsWith("/auth-files/models"))
+                return HttpClientResponse.fromWeb(request, Response.json({}, { status: 404 }));
+              const usage = {
+                five_hour: null,
+                seven_day: { utilization: 40, resets_at: resets[body.auth_index] },
+              };
+              return HttpClientResponse.fromWeb(
+                request,
+                Response.json({ status_code: 200, body: JSON.stringify(usage) }),
+              );
+            }),
+          ),
+        ),
         NodeCrypto.layer,
       ]),
     );

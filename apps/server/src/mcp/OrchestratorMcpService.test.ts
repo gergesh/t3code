@@ -14,6 +14,7 @@ import {
   type Project,
   OrchestratorMcpTarget,
   type OrchestrationV2ThreadShell,
+  type Project as ProjectRecord,
   type ScheduledTask,
   type ScheduledTaskUpsertInput,
   ScheduledTaskId,
@@ -64,6 +65,7 @@ import {
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ServerConfig from "../config.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
+import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -76,6 +78,7 @@ import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
 import { liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
+import * as AgentRolesTestkit from "../project/AgentRoles.testkit.ts";
 import { resolveRuntimeMode } from "./delegatedTaskModes.ts";
 import type { ProjectionRecordFilter } from "../orchestration-v2/ProjectionStore.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -84,6 +87,8 @@ const decodeTarget = Schema.decodeUnknownEffect(OrchestratorMcpTarget);
 
 const layerOrchestratorService = OrchestratorMcpService.layer.pipe(
   Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
+  Layer.provide(Layer.mock(GitWorkflowService.GitWorkflowService)({})),
+  Layer.provide(AgentRolesTestkit.layerNone),
   Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
 );
 
@@ -2332,6 +2337,8 @@ describe("OrchestratorMcpService provider resolution", () => {
               resolveCommit: ({ cwd }) => Effect.fail(notARepository(cwd)),
             }),
           ),
+          Layer.provide(Layer.mock(GitWorkflowService.GitWorkflowService)({})),
+          Layer.provide(AgentRolesTestkit.layerNone),
           Layer.provide(dependencies),
         );
         yield* Effect.gen(function* () {
@@ -2432,6 +2439,13 @@ describe("OrchestratorMcpService provider resolution", () => {
             isNonGitProject: () => Effect.succeed(false),
           }),
           Layer.succeed(GitVcsDriver.GitVcsDriver, git),
+          Layer.mock(GitWorkflowService.GitWorkflowService)({
+            committedBase: (cwd) =>
+              git
+                .resolveCommit({ cwd, revision: "HEAD" })
+                .pipe(Effect.map((commit) => commit.commitSha)),
+            hasCommit: () => Effect.succeed(true),
+          }),
         );
         yield* Effect.gen(function* () {
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
@@ -2448,7 +2462,15 @@ describe("OrchestratorMcpService provider resolution", () => {
             "release",
             "the child's workspace names only the parent's commit, so other repositories fall back to their default branch",
           );
-        }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
+        }).pipe(
+          Effect.provide(
+            OrchestratorMcpService.layer.pipe(
+              Layer.provide(AgentRolesTestkit.layerNone),
+              Layer.provide(AgentRolesTestkit.layerNone),
+              Layer.provide(dependencies),
+            ),
+          ),
+        );
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
@@ -2660,6 +2682,8 @@ describe("OrchestratorMcpService provider resolution", () => {
             }),
           ),
           Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
+          Layer.provide(Layer.mock(GitWorkflowService.GitWorkflowService)({})),
+          Layer.provide(AgentRolesTestkit.layerNone),
         );
 
         yield* Effect.gen(function* () {
@@ -3393,6 +3417,8 @@ describe("OrchestratorMcpService provider resolution", () => {
     ) =>
       OrchestratorMcpService.layer.pipe(
         Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
+        Layer.provide(Layer.mock(GitWorkflowService.GitWorkflowService)({})),
+        Layer.provide(AgentRolesTestkit.layerNone),
         Layer.provide(
           Layer.mock(GitVcsDriver.GitVcsDriver)({
             resolvePrimaryRemoteName: () => Effect.succeed("origin"),
@@ -3621,7 +3647,10 @@ describe("OrchestratorMcpService provider resolution", () => {
     ) =>
       OrchestratorMcpService.layer.pipe(
         Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
+        Layer.provide(AgentRolesTestkit.layerNone),
         Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)(git)),
+        Layer.provide(Layer.mock(GitWorkflowService.GitWorkflowService)({})),
+        Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
         Layer.provide(
           Layer.mergeAll(
             NodeServices.layer,
@@ -4120,6 +4149,178 @@ describe("OrchestratorMcpService provider resolution", () => {
       }),
     );
   });
+  for (const vcs of ["git", "jj"] as const) {
+    it.effect.each([true, false])(
+      `checks project containment of the parent's ${vcs} checkout revision (contained: %s)`,
+      (containsBase) =>
+        Effect.gen(function* () {
+          let delegated = false;
+          const task = {
+            id: taskId,
+            threadId: parentThreadId,
+            runId: parentRunId,
+            parentNodeId,
+            origin: "app_owned",
+            createdBy: "agent",
+            driver: ProviderDriverKind.make("antigravity"),
+            providerInstanceId: antigravityInstanceId,
+            providerThreadId: null,
+            childThreadId,
+            nativeTaskRef: null,
+            prompt: "Summarize the diff.",
+            title: null,
+            model: "ant-model",
+            status: "running",
+            result: null,
+            startedAt: null,
+            completedAt: null,
+          };
+          const dispatched = yield* Ref.make<ReadonlyArray<unknown>>([]);
+          const parentCwd = "/parent/secondary-workspace";
+          const resolvedCwds: string[] = [];
+          const containmentChecks: Array<{ readonly cwd: string; readonly refName: string }> = [];
+          const layerDependencies = Layer.mergeAll(
+            NodeServices.layer,
+            Layer.mock(ThreadManagementService.ThreadManagementService)({
+              hasReceipt: () => Effect.succeed(false),
+              assertProviderInstanceEnabled: () => Effect.void,
+              getThreadRecords: (threadId) =>
+                Effect.succeed(
+                  threadId === parentThreadId
+                    ? {
+                        ...parentProjection(delegated ? [task] : []),
+                        thread: {
+                          ...parentProjection([]).thread,
+                          worktreePath: parentCwd,
+                        },
+                      }
+                    : childProjection,
+                ),
+              dispatch: (command) =>
+                Ref.update(dispatched, (commands) => [...commands, command]).pipe(
+                  Effect.andThen(
+                    Effect.sync(() => {
+                      delegated = true;
+                    }),
+                  ),
+                  Effect.as({
+                    sequence: 1,
+                    storedEvents: [
+                      {
+                        sequence: 1,
+                        commandId: null,
+                        event: { type: "subagent.updated", payload: task },
+                      },
+                    ],
+                  } as never),
+                ),
+            }),
+            Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+              isNonGitProject: () => Effect.succeed(false),
+            }),
+            // The parent's branch points elsewhere, so the child starts from the parent's commit.
+            Layer.mock(GitVcsDriver.GitVcsDriver)({
+              resolveCommit: () => Effect.succeed({ commitSha: "branch-tip" } as never),
+            }),
+            Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+            NodeCrypto.layer,
+            Layer.mock(GitWorkflowService.GitWorkflowService)({
+              committedBase: (cwd) => {
+                assert.equal(cwd, parentCwd);
+                resolvedCwds.push(cwd);
+                return Effect.succeed(vcs === "jj" ? "jj-current-commit" : "git-head-commit");
+              },
+              hasCommit: (input) => {
+                containmentChecks.push(input);
+                return Effect.succeed(containsBase);
+              },
+            }),
+            AgentRolesTestkit.layerNone,
+            ServerSettings.layerTest(),
+            Layer.mock(ProviderRegistry.ProviderRegistry)({
+              getProviders: Effect.succeed([
+                providerSnapshot({
+                  instanceId: codexInstanceId,
+                  driver: ProviderDriverKind.make("codex"),
+                  model: "gpt-5.4",
+                }),
+                providerSnapshot({
+                  instanceId: antigravityInstanceId,
+                  driver: ProviderDriverKind.make("antigravity"),
+                  model: "ant-model",
+                }),
+              ]),
+            }),
+            adapterRegistryLayer([codexInstanceId, antigravityInstanceId]),
+            Layer.mock(ProjectService.ProjectService)({
+              getById: () =>
+                Effect.succeedSome({
+                  id: projectId,
+                  title: "Parent project",
+                  workspaceRoot: "/parent/main",
+                } as unknown as ProjectRecord),
+            }),
+            Layer.mock(SecretRequests.SecretRequests)({}),
+            Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+          );
+
+          yield* Effect.gen(function* () {
+            const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+            const delegation = service.delegateTask(scope, {
+              task: "Summarize the diff.",
+              target: { providerInstanceId: antigravityInstanceId, model: "ant-model" },
+              mode: "async",
+              isolation: "worktree",
+              clientRequestId: "delegate-antigravity-1",
+            });
+            if (!containsBase) {
+              const error = yield* delegation.pipe(Effect.flip);
+              assert.deepEqual(resolvedCwds, [parentCwd]);
+              assert.equal(error.code, "invalid_request");
+              assert.equal(
+                error.message,
+                `Isolation "worktree" creates the child checkout in project "Parent project" (/parent/main), which does not contain the parent checkout's commit. Use isolation "shared" to work in the parent's checkout.`,
+              );
+              assert.deepEqual(yield* Ref.get(dispatched), []);
+              assert.deepEqual(containmentChecks, [
+                {
+                  cwd: "/parent/main",
+                  refName: vcs === "jj" ? "jj-current-commit" : "git-head-commit",
+                },
+              ]);
+              return;
+            }
+            const result = yield* delegation;
+            assert.deepEqual(containmentChecks, [
+              {
+                cwd: "/parent/main",
+                refName: vcs === "jj" ? "jj-current-commit" : "git-head-commit",
+              },
+            ]);
+            assert.equal(result.status, "running");
+            assert.equal(result.providerInstanceId, antigravityInstanceId);
+            const commands = yield* Ref.get(dispatched);
+            assert.equal(commands.length, 1);
+            const request = commands[0] as {
+              type: string;
+              modelSelection: { instanceId: string; model: string };
+              workspaceStrategy: unknown;
+            };
+            assert.equal(request.type, "delegated_task.request");
+            assert.equal(request.modelSelection.instanceId, antigravityInstanceId);
+            assert.equal(request.modelSelection.model, "ant-model");
+            assert.deepEqual(request.workspaceStrategy, {
+              type: "worktree",
+              baseRef: vcs === "jj" ? "jj-current-commit" : "git-head-commit",
+              startFromOrigin: false,
+            });
+            assert.deepEqual(resolvedCwds, [parentCwd]);
+          }).pipe(
+            Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(layerDependencies))),
+          );
+        }),
+    );
+  }
 });
 
 describe("OrchestratorMcpService thread lookup", () => {

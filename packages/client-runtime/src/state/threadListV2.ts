@@ -42,7 +42,7 @@ import {
 import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
-  sortActiveThreadsByOrderKey,
+  sortActiveThreadsByLatestMessage,
   sortPinnedThreadsByOrderKey,
 } from "./threadSort.ts";
 import {
@@ -362,7 +362,7 @@ export function getThreadListV2OrderedSection(input: {
   const ordered =
     input.section === "pinned"
       ? sortPinnedThreadsByOrderKey(threads)
-      : sortActiveThreadsByOrderKey(threads, undefined, visible);
+      : sortActiveThreadsByLatestMessage(threads, visible);
   const pending =
     input.pendingOrder?.section === input.section
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)

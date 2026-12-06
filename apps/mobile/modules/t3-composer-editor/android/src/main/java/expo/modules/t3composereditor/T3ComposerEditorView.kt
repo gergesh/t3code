@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -30,6 +31,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -44,8 +46,11 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 import org.json.JSONObject
+import java.lang.ref.WeakReference
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 
 class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
   context,
@@ -75,22 +80,14 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
   private var lastContentHeight = 0
   private var lastContentWidth = 0
   private var contentInsetVertical = 0
+  private var extraLineSpacingPx = 0
+  private var singleLineCentered = false
   private var tokensJson = "[]"
   private var tokens: List<ComposerToken> = emptyList()
-  private val redrawChipsWithIcon: (String) -> Unit = { uri ->
-    editor.text?.let { editable ->
-      editable.getSpans(0, editable.length, ComposerChipSpan::class.java)
-        .filter { it.iconUri == uri }
-        .forEach {
-          editable.setSpan(
-            it,
-            editable.getSpanStart(it),
-            editable.getSpanEnd(it),
-            editable.getSpanFlags(it)
-          )
-        }
-    }
-  }
+  private val chipIconListener = WeakChipIconListener(
+    this,
+    T3ComposerEditorView::redrawChipsWithIcon
+  )
   private var autoCorrect = true
   private var spellCheck = true
   private var nativeEventCount = 0
@@ -320,6 +317,8 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
   }
 
   fun setSingleLineCentered(centered: Boolean) {
+    singleLineCentered = centered
+    applyVerticalPadding()
     editor.gravity = if (centered) {
       Gravity.CENTER_VERTICAL or Gravity.START
     } else {
@@ -330,7 +329,7 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
   fun setContentInsetVertical(contentInsetVertical: Int) {
     this.contentInsetVertical =
       max(0, (contentInsetVertical * resources.displayMetrics.density).toInt())
-    editor.setPadding(0, this.contentInsetVertical, 0, this.contentInsetVertical)
+    applyVerticalPadding()
     emitContentSizeIfNeeded()
   }
 
@@ -427,7 +426,18 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
   private fun applyLineHeight() {
     if (desiredLineHeightPx <= 0) return
     val fontHeight = editor.paint.fontMetricsInt.descent - editor.paint.fontMetricsInt.ascent
-    editor.setLineSpacing(max(0, desiredLineHeightPx - fontHeight).toFloat(), 1f)
+    extraLineSpacingPx = max(0, desiredLineHeightPx - fontHeight)
+    editor.setLineSpacing(extraLineSpacingPx.toFloat(), 1f)
+    applyVerticalPadding()
+  }
+
+  // Android adds the extra line spacing below each line's glyphs, so the text rides high in its
+  // line box, by an amount that changes with the font size setting. Moving half of it from the
+  // bottom padding to the top (the total is unchanged) centres the text as CSS line-height does.
+  // A vertically centred one-line editor keeps its established placement.
+  private fun applyVerticalPadding() {
+    val shift = if (singleLineCentered) 0 else min(extraLineSpacingPx / 2, contentInsetVertical)
+    editor.setPadding(0, contentInsetVertical + shift, 0, contentInsetVertical - shift)
   }
 
   private fun applySelectionTheme(color: Int) {
@@ -505,8 +515,31 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
 
   private var chipTypeface = T3ContextChip.typefaceFor("DMSans-Regular")
 
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    if (visibility == View.VISIBLE) {
+      reloadMissingChipIcons()
+    }
+  }
+
+  override fun onDetachedFromWindow() {
+    super.onDetachedFromWindow()
+    T3ChipIcons.cancel(chipIconListener)
+  }
+
+  private fun redrawChipsWithIcon(uri: String) {
+    editor.text?.let { redrawChipsWithIcon(it, uri) }
+  }
+
+  private fun reloadMissingChipIcons() {
+    editor.text?.let {
+      reloadMissingChipIcons(it, context.applicationContext ?: context, chipIconListener)
+    }
+  }
+
   private fun applyTokenSpans() {
     val editable = editor.text ?: return
+    val appContext = context.applicationContext ?: context
     editable.getSpans(
       0,
       editable.length,
@@ -516,7 +549,8 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
       if (token.start < 0 || token.end <= token.start || token.end > editable.length) return@forEach
       val expectedSource = editable.substring(token.start, token.end)
       if (expectedSource != token.source) return@forEach
-      T3ChipIcons.load(context, token.iconUri, redrawChipsWithIcon)
+      val loaded = T3ChipIcons.load(appContext, token.iconUri, chipIconListener) != null
+      val iconLoader = ChipIconLoader(appContext, chipIconListener, loaded = loaded)
       editable.setSpan(
         ComposerChipSpan(
           T3ContextChip(
@@ -535,7 +569,8 @@ class T3ComposerEditorView(context: Context, appContext: AppContext) : ExpoView(
               } ?: resources.displayMetrics.widthPixels
               ).toFloat(),
             density = resources.displayMetrics.density,
-          )
+          ),
+          iconLoader,
         ),
         token.start,
         token.end,
@@ -582,10 +617,94 @@ private data class ComposerToken(
   val end: Int
 )
 
-private class ComposerChipSpan(
-  private val chip: T3ContextChip
+internal class WeakChipIconListener<T : Any>(
+  owner: T,
+  private val callback: (T, String) -> Unit
+) : (String) -> Unit {
+  private val ref = WeakReference(owner)
+
+  override fun invoke(uri: String) {
+    ref.get()?.let { callback(it, uri) }
+  }
+}
+
+internal class ChipIconLoader(
+  private val context: Context,
+  private val onLoaded: (String) -> Unit,
+  private val icons: T3ChipIconCache = T3ChipIcons,
+  private var loaded: Boolean = false
+) {
+  private var reloadAttempted = false
+
+  fun resolve(uri: String): Bitmap? = when {
+    uri.isEmpty() -> null
+    else -> icons.cached(uri)?.also { loaded = true } ?: reloadIfEvicted(uri)
+  }
+
+  fun setLoaded(value: Boolean) {
+    loaded = value
+  }
+
+  fun resetReloadAttempt() {
+    reloadAttempted = false
+  }
+
+  private fun reloadIfEvicted(uri: String): Bitmap? {
+    if (!loaded || reloadAttempted) return null
+    loaded = false
+    reloadAttempted = true
+    return icons.load(context, uri, onLoaded)?.also { loaded = true }
+  }
+}
+
+internal fun redrawChipsWithIcon(editable: Editable, uri: String) {
+  editable.getSpans(0, editable.length, ComposerChipSpan::class.java)
+    .filter { it.iconUri == uri }
+    .forEach {
+      it.setIconLoaded(true)
+      editable.setSpan(
+        it,
+        editable.getSpanStart(it),
+        editable.getSpanEnd(it),
+        editable.getSpanFlags(it)
+      )
+    }
+}
+
+internal fun reloadMissingChipIcons(
+  editable: Editable,
+  context: Context,
+  onLoaded: (String) -> Unit,
+  icons: T3ChipIconCache = T3ChipIcons
+) {
+  val spans = editable.getSpans(0, editable.length, ComposerChipSpan::class.java)
+  if (spans.isEmpty()) return
+  val seen = HashSet<String>(spans.size)
+  for (span in spans) {
+    span.resetIconReload()
+    val uri = span.iconUri
+    if (uri.isNotEmpty() && icons.cached(uri) == null) {
+      span.setIconLoaded(false)
+      if (seen.add(uri) && icons.load(context, uri, onLoaded) != null) {
+        redrawChipsWithIcon(editable, uri)
+      }
+    }
+  }
+}
+
+internal class ComposerChipSpan(
+  private val chip: T3ContextChip,
+  private val iconLoader: ChipIconLoader
 ) : ReplacementSpan() {
   val iconUri get() = chip.iconUri
+
+  fun setIconLoaded(loaded: Boolean) {
+    iconLoader.setLoaded(loaded)
+  }
+
+  fun resetIconReload() {
+    iconLoader.resetReloadAttempt()
+  }
 
   override fun getSize(
     paint: Paint,
@@ -618,7 +737,12 @@ private class ComposerChipSpan(
     paint: Paint
   ) {
     val metrics = paint.fontMetrics
-    chip.draw(canvas, x, y + (metrics.ascent + metrics.descent - chip.height) / 2)
+    chip.draw(
+      canvas,
+      x,
+      y + (metrics.ascent + metrics.descent - chip.height) / 2,
+      iconLoader.resolve(iconUri)
+    )
   }
 }
 
@@ -660,6 +784,10 @@ internal class SelectionAwareEditText(
   private var touchDownScrollX = 0
   private var touchDownScrollY = 0
   private var touchDownCaret = -1
+  private var touchDownX = 0f
+  private var touchDownY = 0f
+  private var touchDragged = false
+  private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
   // Keeps autofill services such as SMS verification codes from writing into the draft.
   override fun getAutofillType(): Int = View.AUTOFILL_TYPE_NONE
@@ -867,7 +995,10 @@ internal class SelectionAwareEditText(
       touchDownScrollX = scrollX
       touchDownScrollY = scrollY
       touchDownCaret = if (selectionStart == selectionEnd) selectionStart else -1
+      touchDownX = event.x
+      touchDownY = event.y
     }
+    updateTouchDragged(event)
     val releasesScroll =
       event.actionMasked == MotionEvent.ACTION_UP &&
         event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
@@ -882,6 +1013,21 @@ internal class SelectionAwareEditText(
       super.onTouchEvent(cancel)
     } finally {
       cancel.recycle()
+    }
+  }
+
+  // Touch drops a pending long press only if a drag scrolls, so at a scroll limit it would select.
+  override fun performLongClick(): Boolean = !touchDragged && super.performLongClick()
+
+  // Latched until the touch ends, so sliding back within slop does not re-enable the long press.
+  private fun updateTouchDragged(event: MotionEvent) {
+    touchDragged = when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> false
+      MotionEvent.ACTION_MOVE -> touchDragged || (
+        event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
+          (abs(event.x - touchDownX) >= touchSlop || abs(event.y - touchDownY) >= touchSlop)
+        )
+      else -> touchDragged
     }
   }
 

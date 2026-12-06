@@ -14,7 +14,7 @@ import {
   MessageSquareIcon,
   PlayIcon,
 } from "lucide-react";
-import { msg, Select, select, T, useGT } from "gt-react";
+import { msg, Select, select, Var, T, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { AnimatedWidth } from "~/components/AnimatedWidth";
@@ -94,6 +94,7 @@ export function ActOnEnvironmentPicker({
 }
 
 export function PullRequestCheckoutMenu({
+  workspaceNoun,
   handoff,
   checkoutRoot,
   canPrepareWorktree,
@@ -104,6 +105,7 @@ export function PullRequestCheckoutMenu({
   onActingEnvironmentChange,
   term,
 }: {
+  workspaceNoun: string;
   handoff: string | null;
   checkoutRoot: string | null;
   canPrepareWorktree: boolean;
@@ -152,7 +154,9 @@ export function PullRequestCheckoutMenu({
           <GitBranchIcon className="mt-1 size-3.5 shrink-0 self-start" />
           <span className="flex min-w-0 flex-col">
             <span>
-              <T>In a separate worktree</T>
+              <T>
+                In a separate <Var>{workspaceNoun}</Var>
+              </T>
             </span>
             <span className="text-xs text-muted-foreground">
               <T>Its own folder and thread. Nothing you have open moves.</T>

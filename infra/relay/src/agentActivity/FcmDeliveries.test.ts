@@ -250,6 +250,7 @@ describe("Android delivery routing", () => {
           alert_path: "/",
           active,
         });
+        expect(alerts[0]?.data.alert_covers_activity).toBe(active === "false" ? "true" : undefined);
         expect(h.marked.at(-1)?.aggregate?.activities).toHaveLength(2);
       }).pipe(Effect.provide(h.layer));
     },

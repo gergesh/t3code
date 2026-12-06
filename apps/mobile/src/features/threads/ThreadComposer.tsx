@@ -31,6 +31,7 @@ import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { Keyboard, Platform, View } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -39,7 +40,13 @@ import {
   composerAttachmentsStillUploading,
   composerAttachmentUploadsAtom,
 } from "../../state/composer-attachment-uploads";
-import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  type SharedValue,
+  useAnimatedReaction,
+} from "react-native-reanimated";
 import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { themeColorWithAlpha } from "../../lib/mobileTheme";
 import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
@@ -75,7 +82,7 @@ import {
   ComposerSurface,
   INLINE_EDITOR_MIN_WIDTH,
   useComposerChrome,
-  useCompactComposerEditor,
+  useThreadComposerEditor,
 } from "../../components/ComposerSurface";
 import { fileRoutePathSegments } from "../files/filePath";
 import { ComposerActionButton, ComposerInlineControl } from "../../components/ComposerToolbar";
@@ -191,6 +198,10 @@ export interface ThreadComposerProps {
   readonly onShowUsageLimits: (report: UsageLimitsReport | null) => void;
   readonly canSwitchProvider: boolean;
   readonly onHeightChange?: (height: number) => void;
+  /** Set on the UI thread while the editor's height animation is still moving. */
+  readonly resizingState?: SharedValue<boolean>;
+  /** The editor's height above its one-line minimum, updated every animation frame. */
+  readonly growthState?: SharedValue<number>;
   readonly onEditorFocusChange?: (focused: boolean) => void;
 }
 
@@ -467,6 +478,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     onChangeDraftMessage: (text) => setComposerDraftText(composerDraftKey, text),
     onChangeSelection: composerMenu.onSelectionChange,
   });
+  // Hiding the focused editor doesn't reliably close the Android IME. Let it finish closing first:
+  // the dictation bar's entering animation can drop while KeyboardStickyView tracks the IME.
+  const startDictation = () => voiceInput.startAfter(KeyboardController.dismiss());
   const isSubmissionLocked =
     props.interactionLocked === true || queuedEdit?.saving === true || voiceInput.blocksSubmission;
   const voicePresentation = resolveVoiceComposerPresentation(voiceInput.state, 0, messages);
@@ -492,10 +506,28 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const [compactRowWidth, setCompactRowWidth] = useState(0);
   const compactAttachmentLimit = compactRowWidth >= 500 ? 3 : 1;
   // Animate only while typing; a thread switch or restored draft lands in place.
-  const compactEditor = useCompactComposerEditor(
+  const compactEditor = useThreadComposerEditor(
     bodyText,
     draftMessage.length > 0 || offeredPromptSuggestion !== null,
-    Platform.OS === "ios" && isFocused,
+    isFocused,
+  );
+  const { resizingState, growthState } = props;
+  const { isResizing, growth } = compactEditor;
+  const slotHidden = props.hidden;
+  useAnimatedReaction(
+    () => isResizing.value,
+    (resizing) => {
+      if (resizingState) resizingState.set(resizing);
+    },
+    [resizingState],
+  );
+  // A hidden composer takes no room, so the screen must not compensate for its draft's growth.
+  useAnimatedReaction(
+    () => (slotHidden ? 0 : growth.value),
+    (current) => {
+      if (growthState) growthState.set(current);
+    },
+    [growthState, slotHidden],
   );
   const hasEditingAttachments =
     queuedEditAttachments.length > 0 || stripAttachments.length > 0 || pendingNativeImageCount > 0;
@@ -1149,7 +1181,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   statusLabel={voicePresentation.statusLabel}
                   isAvailable={voiceInput.isAvailable}
                   disabled={isSubmissionLocked}
-                  onStart={voiceInput.start}
+                  onStart={startDictation}
                   onStop={voiceInput.stop}
                   onCancel={voiceInput.cancel}
                 />

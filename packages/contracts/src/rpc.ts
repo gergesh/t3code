@@ -114,6 +114,7 @@ import {
   FilesystemBrowseInput,
   FilesystemBrowseResult,
   FilesystemBrowseError,
+  FilesystemListFrecentDirectoriesResult,
 } from "./filesystem.ts";
 import {
   WorkspaceFoldersError,
@@ -181,6 +182,9 @@ import {
   VcsPullInput,
   GitPullRequestRefInput,
   VcsPullResult,
+  VcsMergeWorktreeInput,
+  VcsContinueInProjectCheckoutInput,
+  VcsContinueInProjectCheckoutError,
   VcsRemoveWorktreeInput,
   GitResolvePullRequestResult,
   GitRunStackedActionInput,
@@ -304,6 +308,7 @@ import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationGetWorkflowScriptError,
   OrchestrationV2GetNativeChildWorkError,
+  OrchestrationV2MoveCommandToBackgroundError,
   OrchestrationV2StopWorkflowError,
   OrchestrationV2ForceStopThreadError,
   OrchestrationV2DispatchCommandError,
@@ -435,6 +440,9 @@ import {
 } from "./resourceTelemetry.ts";
 import {
   UsageLimitSourceError,
+  UsageLimitSourceRoutingInput,
+  UsageLimitSourceAuthInput,
+  UsageLimitSourceAuthState,
   ProviderConsumeResetCreditInput,
   ProviderConsumeResetCreditResult,
 } from "./providerUsageLimits.ts";
@@ -515,11 +523,13 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import { ProjectsListAgentRolesInput, ProjectsListAgentRolesResult } from "./agentRoles.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
   projectsReadFile: "projects.readFile",
+  projectsListAgentRoles: "projects.listAgentRoles",
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
@@ -539,6 +549,7 @@ export const WS_METHODS = {
   workspaceLayoutCommands: "workspace.layoutCommands",
   workspaceApproveLayoutCommands: "workspace.approveLayoutCommands",
   filesystemGetMetadata: "filesystem.getMetadata",
+  filesystemListFrecentDirectories: "filesystem.listFrecentDirectories",
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
   assetsCreateUrl: "assets.createUrl",
@@ -561,6 +572,8 @@ export const WS_METHODS = {
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
+  usageLimitSourceSetRouting: "usageLimitSource.setRouting",
+  usageLimitSourceReauthenticate: "usageLimitSource.reauthenticate",
   providerAuthComplete: "provider.auth.complete",
   chatGptReconnectProfile: "provider.chatgpt.reconnect-profile",
   chatGptImportProfile: "provider.chatgpt.import-profile",
@@ -580,6 +593,8 @@ export const WS_METHODS = {
   vcsListRefs: "vcs.listRefs",
   vcsCreateWorktree: "vcs.createWorktree",
   vcsRemoveWorktree: "vcs.removeWorktree",
+  vcsMergeWorktree: "vcs.mergeWorktree",
+  vcsContinueInProjectCheckout: "vcs.continueInProjectCheckout",
   vcsCreateRef: "vcs.createRef",
   vcsSwitchRef: "vcs.switchRef",
   vcsInit: "vcs.init",
@@ -888,6 +903,18 @@ const WsProviderAuthStartRpc = Rpc.make(WS_METHODS.providerAuthStart, {
   payload: ProviderAuthStartInput,
   success: ProviderAuthState,
   error: ProviderSetupRpcError,
+});
+
+const WsUsageLimitSourceSetRoutingRpc = Rpc.make(WS_METHODS.usageLimitSourceSetRouting, {
+  payload: UsageLimitSourceRoutingInput,
+  success: Schema.Void,
+  error: Schema.Union([UsageLimitSourceError, EnvironmentAuthorizationError]),
+});
+
+const WsUsageLimitSourceReauthenticateRpc = Rpc.make(WS_METHODS.usageLimitSourceReauthenticate, {
+  payload: UsageLimitSourceAuthInput,
+  success: UsageLimitSourceAuthState,
+  error: Schema.Union([UsageLimitSourceError, EnvironmentAuthorizationError]),
 });
 
 const WsProviderAuthRespondRpc = Rpc.make(WS_METHODS.providerAuthRespond, {
@@ -1793,6 +1820,12 @@ const WsProjectsReadFileRpc = Rpc.make(WS_METHODS.projectsReadFile, {
   error: Schema.Union([ProjectReadFileError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectsListAgentRolesRpc = Rpc.make(WS_METHODS.projectsListAgentRoles, {
+  payload: ProjectsListAgentRolesInput,
+  success: ProjectsListAgentRolesResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   payload: ProjectWriteFileInput,
   success: ProjectWriteFileResult,
@@ -1895,6 +1928,15 @@ const WsWorkspaceApproveLayoutCommandsRpc = Rpc.make(WS_METHODS.workspaceApprove
   success: WorkspaceLayoutCommandsResult,
   error: Schema.Union([TaskFolderError, EnvironmentAuthorizationError]),
 });
+
+const WsFilesystemListFrecentDirectoriesRpc = Rpc.make(
+  WS_METHODS.filesystemListFrecentDirectories,
+  {
+    payload: Schema.Struct({}),
+    success: FilesystemListFrecentDirectoriesResult,
+    error: EnvironmentAuthorizationError,
+  },
+);
 
 const WsAgentSessionsScanRpc = Rpc.make(WS_METHODS.agentSessionsScan, {
   payload: AgentSessionScanInput,
@@ -2092,6 +2134,16 @@ const WsVcsCreateWorktreeRpc = Rpc.make(WS_METHODS.vcsCreateWorktree, {
 const WsVcsRemoveWorktreeRpc = Rpc.make(WS_METHODS.vcsRemoveWorktree, {
   payload: VcsRemoveWorktreeInput,
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsMergeWorktreeRpc = Rpc.make(WS_METHODS.vcsMergeWorktree, {
+  payload: VcsMergeWorktreeInput,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsContinueInProjectCheckoutRpc = Rpc.make(WS_METHODS.vcsContinueInProjectCheckout, {
+  payload: VcsContinueInProjectCheckoutInput,
+  error: Schema.Union([VcsContinueInProjectCheckoutError, EnvironmentAuthorizationError]),
 });
 
 const WsVcsCreateRefRpc = Rpc.make(WS_METHODS.vcsCreateRef, {
@@ -2403,6 +2455,18 @@ const WsOrchestrationV2GetThreadProjectionRpc = Rpc.make(
     payload: OrchestrationV2RpcSchemas.getThreadProjection.input,
     success: OrchestrationV2RpcSchemas.getThreadProjection.output,
     error: Schema.Union([OrchestrationV2GetThreadProjectionError, EnvironmentAuthorizationError]),
+  },
+);
+
+const WsOrchestrationV2MoveCommandToBackgroundRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.moveCommandToBackground,
+  {
+    payload: OrchestrationV2RpcSchemas.moveCommandToBackground.input,
+    success: OrchestrationV2RpcSchemas.moveCommandToBackground.output,
+    error: Schema.Union([
+      OrchestrationV2MoveCommandToBackgroundError,
+      EnvironmentAuthorizationError,
+    ]),
   },
 );
 
@@ -2718,6 +2782,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsToolsAgentMcpServersRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,
+  WsUsageLimitSourceSetRoutingRpc,
+  WsUsageLimitSourceReauthenticateRpc,
   WsProviderAuthStartRpc,
   WsProviderAuthCompleteRpc,
   WsChatGptReconnectProfileRpc,
@@ -2858,6 +2924,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsListEntriesRpc,
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,
+  WsProjectsListAgentRolesRpc,
   WsProjectsSearchContentsRpc,
   WsProjectsSearchEntriesRpc,
   WsProjectsEnsureScratchRpc,
@@ -2875,6 +2942,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceLayoutCommandsRpc,
   WsWorkspaceApproveLayoutCommandsRpc,
   WsFilesystemGetMetadataRpc,
+  WsFilesystemListFrecentDirectoriesRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,
@@ -2906,6 +2974,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsListRefsRpc,
   WsVcsCreateWorktreeRpc,
   WsVcsRemoveWorktreeRpc,
+  WsVcsMergeWorktreeRpc,
+  WsVcsContinueInProjectCheckoutRpc,
   WsVcsCreateRefRpc,
   WsVcsSwitchRefRpc,
   WsVcsInitRpc,
@@ -2951,6 +3021,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetWorkflowScriptRpc,
   WsOrchestrationV2GetNativeChildWorkRpc,
   WsOrchestrationV2StopWorkflowRpc,
+  WsOrchestrationV2MoveCommandToBackgroundRpc,
   WsOrchestrationV2ForceStopThreadRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,

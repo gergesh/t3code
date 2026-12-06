@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { JJ_VCS_TERMINOLOGY } from "@t3tools/shared/vcs";
 
 import type { ContextMenuItem } from "@t3tools/contracts";
 
@@ -13,6 +14,7 @@ const baseState: ThreadActionMenuState = {
   branch: null,
   isPinned: false,
   isSettled: false,
+  canMergeWorktree: false,
   autoSettleEnabled: true,
   isSnoozed: false,
   canSnoozeNow: true,
@@ -32,6 +34,20 @@ const baseState: ThreadActionMenuState = {
 };
 
 describe("buildThreadActionMenuItems", () => {
+  it("uses bookmark terminology for jj thread copy actions", () => {
+    const items = buildThreadActionMenuItems({
+      ...baseState,
+      branch: "feature",
+      terminology: JJ_VCS_TERMINOLOGY,
+    });
+    expect(items.find((item) => item.id === "copy")?.children).toContainEqual({
+      id: "copy-branch",
+      label: "Bookmark",
+      icon: "git-branch",
+      separatorBefore: true,
+    });
+  });
+
   it.each([false, true])(
     "disables both lifecycle directions without permission (reversed: %s)",
     (reversed) => {

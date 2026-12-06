@@ -114,6 +114,11 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
       resolveEnvironmentLabel: () => null,
     });
+  // The sidebar's scope filter, keyed like its own; several picked projects match no group.
+  const readSidebarScopeKey = () => {
+    const keys = useUiStateStore.getState().sidebarProjectScopeKeys;
+    return keys.length === 0 ? null : keys.join("\n");
+  };
   const canOperatePreview = (environmentId: EnvironmentId) =>
     readEnvironmentScope(environmentId, AuthPreviewOperateScope);
 

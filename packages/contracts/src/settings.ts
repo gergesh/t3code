@@ -15,6 +15,7 @@ import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import {
+  NonNegativeInt,
   EnvironmentId,
   ForwardCompatibleNullable,
   CliArgsString,
@@ -1008,6 +1009,19 @@ export const UsageLimitSourceConfig = Schema.Struct({
     secretSetting,
   ),
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Writes the hub's per-account priorities so the account whose quota resets soonest is spent first. */
+  routeBySoonestReset: Schema.optional(Schema.Boolean),
+  balancedQuotaRouting: Schema.optional(Schema.Boolean),
+  quotaCapacityWeights: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+  accountRoutingOverrides: Schema.optional(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        weight: NonNegativeInt.check(Schema.isLessThanOrEqualTo(1_000_000)),
+        priority: Schema.Int.check(Schema.isBetween({ minimum: -1_000_000, maximum: 1_000_000 })),
+      }),
+    ),
+  ),
 });
 export type UsageLimitSourceConfig = typeof UsageLimitSourceConfig.Type;
 
@@ -1246,6 +1260,18 @@ export const WorktreeCleanup = Schema.NullOr(
 );
 export type WorktreeCleanup = typeof WorktreeCleanup.Type;
 
+/**
+ * Shell commands that replace the built-in worktree steps (`git worktree add` /
+ * `jj workspace add`, and their removal). An empty command keeps the built-in step.
+ */
+export const WorktreeCommands = Schema.Struct({
+  create: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  remove: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** No built-in step: an empty command hides the Merge action. */
+  merge: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+});
+export type WorktreeCommands = typeof WorktreeCommands.Type;
+
 export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "worktreeCleanup",
   "defaultModelSelection",
@@ -1253,6 +1279,7 @@ export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "defaultThreadEnvMode",
   "newWorktreesStartFromOrigin",
   "worktreeSubmodules",
+  "worktreeCommands",
   "defaultAutoPull",
   "defaultProjectScripts",
   "enableAgentBrowserAccess",
@@ -1293,6 +1320,7 @@ export const ProjectSettingsOverrides = Schema.Struct({
   defaultThreadEnvMode: Schema.optionalKey(ThreadEnvMode),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: ForwardCompatibleOptional(WorktreeSubmodules),
+  worktreeCommands: Schema.optionalKey(WorktreeCommands),
   defaultAutoPull: Schema.optionalKey(Schema.Boolean),
   defaultProjectScripts: Schema.optionalKey(Schema.Array(ProjectScript)),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
@@ -1648,6 +1676,7 @@ export const ServerSettings = Schema.Struct({
   worktreeSubmodules: ForwardCompatibleNullable(WorktreeSubmodules).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
+  worktreeCommands: WorktreeCommands.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   addProjectBaseDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Clones default to `<addProjectBaseDirectory>/<host>/<owner>/<repo>`, like ghq. */
   ghqCloneLayout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -2327,6 +2356,13 @@ export const ServerSettingsPatch = Schema.Struct({
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: Schema.optionalKey(Schema.NullOr(WorktreeSubmodules)),
+  worktreeCommands: Schema.optionalKey(
+    Schema.Struct({
+      create: Schema.optionalKey(TrimmedString),
+      remove: Schema.optionalKey(TrimmedString),
+      merge: Schema.optionalKey(TrimmedString),
+    }),
+  ),
   addProjectBaseDirectory: Schema.optionalKey(TrimmedString),
   ghqCloneLayout: Schema.optionalKey(Schema.Boolean),
   textGenerationModelSelection: Schema.optionalKey(ModelSelectionPatch),

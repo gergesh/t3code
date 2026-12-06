@@ -1,11 +1,13 @@
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
+import type { ReactNode } from "react";
 
 import { msg } from "gt-react-native";
 
-import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
+import type { AppBarMenu } from "../../components/ui/AppBar.types";
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { WorkspaceEnvironment } from "../../state/workspaceModel";
 
@@ -34,9 +36,11 @@ export function homeListFilterEnvironments(environments: ReadonlyArray<Workspace
 export interface HomeListFilterMenuProject {
   readonly key: string;
   readonly label: string;
+  readonly representative: EnvironmentProject;
 }
 
-export function buildHomeListFilterMenuItems(
+/** One bar button per filter, each opening its own picker; "All …" clears it. */
+export function buildHomeListFilterMenus(
   props: {
     readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
     readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
@@ -45,23 +49,24 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** `null` is "All projects". */
+    readonly renderProjectIcon: (project: EnvironmentProject | null, size: number) => ReactNode;
   },
   resolve: MessageResolver = m,
-): AppBarMenuItem[] {
-  const items: AppBarMenuItem[] = [
-    ...(props.onSelectThreads
-      ? [
-          {
-            id: "select-threads",
-            title: resolve(msg("Select threads")),
-            icon: "checkmark.circle",
-            onPress: props.onSelectThreads,
-          },
-        ]
-      : []),
+): AppBarMenu[] {
+  const selectedEnvironment = props.environments.find(
+    (environment) => environment.environmentId === props.selectedEnvironmentId,
+  );
+  const selectedProject = props.projects.find(
+    (project) => project.key === props.selectedProjectKey,
+  );
+  return [
     {
-      id: "environment",
-      title: resolve(msg({ context: "filter menu heading" })`Environment`),
+      title: selectedEnvironment
+        ? resolve(msg`Filter threads by environment: ${{ environment: selectedEnvironment.label }}`)
+        : resolve(msg("Filter threads by environment")),
+      icon: "server.rack",
+      selected: selectedEnvironment !== undefined,
       items: [
         {
           id: "all-environments",
@@ -78,29 +83,39 @@ export function buildHomeListFilterMenuItems(
         })),
       ],
     },
-  ];
-
-  if (props.projects.length > 0) {
-    items.push({
-      id: "project",
-      title: resolve(msg({ context: "filter menu heading" })`Project`),
+    {
+      title: selectedProject
+        ? resolve(msg`Filter threads by project: ${{ project: selectedProject.label }}`)
+        : resolve(msg("Filter threads by project")),
+      icon: selectedProject ? "folder.fill" : "folder",
+      selected: selectedProject !== undefined,
       items: [
         {
           id: "project:all",
           title: resolve(msg("All projects")),
           subtitle: resolve(msg("Show threads from every project")),
           selected: props.selectedProjectKey === null,
+          renderIcon: (size) => props.renderProjectIcon(null, size),
           onPress: () => props.onProjectChange(null),
         },
         ...props.projects.map((project) => ({
           id: `project:${project.key}`,
           title: project.label,
           selected: props.selectedProjectKey === project.key,
+          renderIcon: (size: number) => props.renderProjectIcon(project.representative, size),
           onPress: () => props.onProjectChange(project.key),
         })),
+        ...(props.onSelectThreads
+          ? [
+              {
+                id: "select-threads",
+                title: resolve(msg("Select threads")),
+                icon: "checkmark.circle",
+                onPress: props.onSelectThreads,
+              },
+            ]
+          : []),
       ],
-    });
-  }
-
-  return items;
+    },
+  ];
 }

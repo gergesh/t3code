@@ -1,3 +1,6 @@
+import * as JjWorkflow from "./jj/JjWorkflow.ts";
+import * as WorktreeCommands from "./vcs/WorktreeCommands.ts";
+import { JjDriverLayer } from "./vcs/testing/JjTestSupport.ts";
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
@@ -307,12 +310,22 @@ it.effect("automatic pull only updates enabled, behind, clean default-branch che
         }),
     });
     const workflow = GitWorkflowService.layer.pipe(
+      Layer.provide(JjDriverLayer),
+      Layer.provide(Layer.mock(JjWorkflow.JjWorkflow)({})),
+      Layer.provide(
+        Layer.mock(WorktreeCommands.WorktreeCommands)({
+          resolve: () => Effect.succeed({ create: "", remove: "", merge: "" }),
+        }),
+      ),
       Layer.provide([
         git,
         Layer.mock(GitManager.GitManager)({}),
         Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
           resolve: ({ cwd }) =>
-            Effect.succeed({ repository: { rootPath: cwd } } as VcsDriverRegistry.VcsDriverHandle),
+            Effect.succeed({
+              kind: "git",
+              repository: { rootPath: cwd },
+            } as VcsDriverRegistry.VcsDriverHandle),
         }),
         FileSystem.layerNoop({ realPath: Effect.succeed }),
       ]),
