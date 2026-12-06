@@ -22800,5 +22800,7 @@
   "fdce7a834dd0dc4e": "Pop out into window",
   "3c308ae0ad70a2b1": "Right-click a thread to open it in its own window.",
   "d5955ff43dc976f4": "Thread pop-out windows",
-  "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window"
+  "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
+  "f9cc358de0f1e2bd": "Move to background",
+  "36489afa722e05a9": "Could not move the command to the background"
 }

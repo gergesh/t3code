@@ -12,6 +12,7 @@ import {
 import { QuestionAnswerHistory } from "./QuestionAnswerHistory";
 import { McpSignInSheet, type McpSignInTarget } from "./McpSignInSheet";
 import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
+import { ThreadMoveCommandToBackground } from "./ThreadMoveCommandToBackground";
 import {
   getQuestionAnswerPreview,
   hasQuestionAnswer,
@@ -1610,6 +1611,15 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                 itemId={row.projectedItem.sourceItemId}
                 themeAppearance={props.themeAppearance}
               />
+              {row.projectedItem.item.type === "command_execution" &&
+              row.projectedItem.item.status === "running" &&
+              row.projectedItem.item.monitor !== true ? (
+                <ThreadMoveCommandToBackground
+                  environmentId={props.environmentId}
+                  threadId={row.projectedItem.sourceThreadId}
+                  itemId={row.projectedItem.sourceItemId}
+                />
+              ) : null}
               {exitLine}
             </>
           ) : null}
