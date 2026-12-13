@@ -1,9 +1,15 @@
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 export const ACCOUNT_EMAIL_REPLY_TO = "privacy@t3.tools";
+
+/** Self-hosted relays can skip the sending domain; deletion notices are then dropped. */
+export const accountEmailEnabledConfig = Config.Boolean("RELAY_ACCOUNT_EMAIL_ENABLED").pipe(
+  Config.withDefault(true),
+);
 
 export const accountEmailSender = (relayApiZoneName: string) => ({
   domain: `mail.${relayApiZoneName}`,
@@ -144,3 +150,9 @@ export const layer = (options: {
         .pipe(Effect.mapError((cause) => new AccountEmailFailed({ cause })));
     }),
   });
+
+export const layerDiscard = Layer.succeed(AccountEmails, {
+  sendDeletionNotice: Effect.fn("relay.account_emails.discard_deletion_notice")(function* () {
+    yield* Effect.logInfo("Account emails are disabled; dropping the deletion notice");
+  }),
+});

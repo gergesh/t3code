@@ -288,18 +288,21 @@ export const layer = Api.make(
 
     // Every stage sends from the production subdomain; only production owns it.
     const accountEmailSender = AccountEmails.accountEmailSender(relayApiZoneName);
-    if (stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
+    const accountEmailEnabled = yield* AccountEmails.accountEmailEnabledConfig;
+    if (accountEmailEnabled && stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
       yield* Cloudflare.Email.SendingSubdomain("AccountEmailDomain", {
         zoneId: relayApiZone.zoneId,
         name: accountEmailSender.domain,
         previewEnabled: false,
       });
     }
-    const accountEmail = yield* Cloudflare.Email.Send(
-      yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
-        allowedSenderAddresses: [accountEmailSender.address],
-      }),
-    );
+    const accountEmail = accountEmailEnabled
+      ? yield* Cloudflare.Email.Send(
+          yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
+            allowedSenderAddresses: [accountEmailSender.address],
+          }),
+        )
+      : undefined;
 
     const loadSettings = Effect.gen(function* () {
       return RelayConfiguration.RelayConfiguration.of({
@@ -376,13 +379,15 @@ export const layer = Api.make(
           HeldHooks.layer,
           AccountDeletion.layer.pipe(
             Layer.provide(
-              AccountEmails.layer({
-                from: accountEmailSender.address,
-                send: (message) =>
-                  accountEmail
-                    .send(message)
-                    .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
-              }),
+              accountEmail === undefined
+                ? AccountEmails.layerDiscard
+                : AccountEmails.layer({
+                    from: accountEmailSender.address,
+                    send: (message) =>
+                      accountEmail
+                        .send(message)
+                        .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
+                  }),
             ),
           ),
         ),
