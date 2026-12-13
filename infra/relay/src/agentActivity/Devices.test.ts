@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
-import { makePgliteRelayDb } from "../persistence/pgliteTestDb.ts";
+import { makeSqliteRelayDb } from "../persistence/sqliteTestDb.ts";
 import { relayLiveActivities, relayMobileDevices } from "../persistence/schema.ts";
 import * as Devices from "./Devices.ts";
 
@@ -24,7 +24,7 @@ describe("Devices", () => {
       yield* TestClock.setTime(now);
       const daysAgo = (days: number) =>
         DateTime.formatIso(DateTime.makeUnsafe(now - days * 86_400_000));
-      const { db, layer } = yield* makePgliteRelayDb;
+      const { db, layer } = yield* makeSqliteRelayDb;
       const device = (deviceId: string, updatedAt: string, pushToken: string | null = null) => ({
         userId: "user-1",
         deviceId,

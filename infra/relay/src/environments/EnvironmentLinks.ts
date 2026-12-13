@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { and, eq, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
-import { QueryBuilder } from "drizzle-orm/pg-core";
+import { QueryBuilder } from "drizzle-orm/sqlite-core";
 
 import * as RelayDb from "../db.ts";
 import { relayEnvironmentLinks, relayManagedEndpointAllocations } from "../persistence/schema.ts";
@@ -213,10 +213,6 @@ const make = Effect.gen(function* () {
       yield* db.$client
         .withTransaction(
           Effect.gen(function* () {
-            // Serialize account switches for the same proven environment identity.
-            yield* db.execute(
-              sql`select pg_advisory_xact_lock(hashtext(${environmentId}), hashtext(${proof.environmentPublicKey}))`,
-            );
             yield* db
               .insert(relayEnvironmentLinks)
               .values({

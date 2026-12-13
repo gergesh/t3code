@@ -3,14 +3,11 @@ import * as Alchemy from "alchemy";
 import * as Output from "alchemy/Output";
 import * as Axiom from "@alchemy.run/axiom";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Drizzle from "@alchemy.run/drizzle";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Planetscale from "@alchemy.run/planetscale";
 
 import { PublishClientConfig, tokenDigest } from "./src/clientConfig.ts";
-import * as RelayDb from "./src/db.ts";
 import { MobileSourceMapsUploadCredentials, RelayObservability } from "./src/observability.ts";
 import { isPreviewStage } from "./src/previewStages.ts";
 import { PreviewTunnelSweep, PreviewTunnelSweepProvider } from "./src/previewTunnelSweep.ts";
@@ -23,16 +20,12 @@ export default Alchemy.Stack(
     providers: Layer.mergeAll(
       Axiom.providers(),
       Cloudflare.providers(),
-      Drizzle.providers(),
-      Planetscale.providers(),
       PreviewTunnelSweepProvider(),
     ),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;
-    const db = yield* RelayDb.RelayDatabase;
-    const hyperdrive = yield* RelayDb.RelayHyperdrive;
     const managedEndpointZone = yield* ManagedEndpointZone.pipe(Effect.orDie);
     const relayApiZone = yield* RelayApiZone.pipe(Effect.orDie);
     const observability = yield* RelayObservability;
@@ -67,9 +60,6 @@ export default Alchemy.Stack(
     });
 
     return {
-      databaseName: db.databaseName,
-      databaseBranchName: db.databaseBranchName,
-      hyperdriveName: hyperdrive.name,
       workerName: api.workerName,
       url: api.url,
       relayApiZoneId: relayApiZone.zoneId,

@@ -18,7 +18,7 @@ import {
   RELAY_LINK_PROOF_TYP,
   verifyRelayJwt,
 } from "@t3tools/shared/relayJwt";
-import { and, eq, gt, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Signature from "effect/crypto/Signature";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -190,14 +190,6 @@ export const layerStore = Layer.effect(
         return yield* db.$client
           .withTransaction(
             Effect.gen(function* () {
-              // Recipient then key, always in this order: the pending quota and one key's retries
-              // both serialize without deadlocks.
-              yield* db.execute(
-                sql`select pg_advisory_xact_lock(1, hashtext(${row.addressDigest}))`,
-              );
-              yield* db.execute(
-                sql`select pg_advisory_xact_lock(2, hashtext(${`${row.environmentId}:${row.hostKeyThumbprint}`}))`,
-              );
               // Frees the active-key unique index from rows that expired before the cron ran.
               yield* db
                 .update(t)
@@ -220,7 +212,7 @@ export const layerStore = Layer.effect(
                 return { _tag: "reused", row: reused! } satisfies HostRequestCreateResult;
               }
               const [pending] = yield* db
-                .select({ count: sql<number>`count(*)::int` })
+                .select({ count: count() })
                 .from(t)
                 .where(
                   and(

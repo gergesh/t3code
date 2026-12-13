@@ -25,7 +25,8 @@ const MANAGED_ENDPOINT_SWEEP_LIST_TIMEOUT = "30 seconds";
 const MANAGED_ENDPOINT_LEGACY_AGE_BUCKET_DAYS = [7, 30, 90] as const;
 // Hosts without recovery cannot replace deleted tunnels; allow a longer absence.
 const MANAGED_ENDPOINT_LEGACY_GRACE_PERIOD_DAYS = 7;
-// Each delete holds a Hyperdrive connection for ~2s; stay well below the 40 request handlers share.
+// Each delete holds the relay database's only connection for its ~2s Cloudflare call, so deletes
+// run one at a time and requests wait behind them; the budget below caps how long a sweep can.
 const MANAGED_ENDPOINT_SWEEP_DELETE_CONCURRENCY = 8;
 // Leave time under the cron's two-minute limit to finish deletions and record counters.
 const MANAGED_ENDPOINT_SWEEP_DELETE_BUDGET_MS = 90_000;

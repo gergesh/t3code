@@ -9,7 +9,14 @@ The one forwarded exception is automation webhooks
 URL while leaving token/signature verification to the environment and keeping bodies/tokens out of
 traces. Opt-in offline holding stores raw webhook requests in a per-link Durable Object
 ([`HookInboxObject.ts`](../../infra/relay/src/hooks/HookInboxObject.ts)) rather than Queues or
-Postgres because held requests need per-link ordering, retry timing, and larger payload limits.
+the relay database because held requests need per-link ordering, retry timing, and larger payload limits.
+
+The relay's own state lives in the SQLite database of a single Durable Object
+([`RelayObject.ts`](../../infra/relay/src/RelayObject.ts)); the Worker only forwards requests, queue
+batches, and cron ticks to it. A transaction holds that database's only connection until it commits,
+including while provisioning waits on Cloudflare's API, so it serializes every other query. That is
+what replaced Postgres row and advisory locks, and why the Cloudflare API pause is kept in memory:
+a query issued outside a transaction would wait on the connection the transaction holds.
 
 Deployment and Clerk configuration live in the [Connect setup runbook](../operations/02_connect-setup.md).
 

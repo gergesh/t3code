@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
-import { makePgliteRelayDb } from "../persistence/pgliteTestDb.ts";
+import { makeSqliteRelayDb } from "../persistence/sqliteTestDb.ts";
 import { relayLiveActivities } from "../persistence/schema.ts";
 import * as LiveActivities from "./LiveActivities.ts";
 
@@ -40,7 +40,7 @@ describe("LiveActivities", () => {
       yield* TestClock.setTime(now);
       const minutesAgo = (minutes: number) =>
         DateTime.formatIso(DateTime.makeUnsafe(now - minutes * 60_000));
-      const { db, layer } = yield* makePgliteRelayDb;
+      const { db, layer } = yield* makeSqliteRelayDb;
       const activity = (deviceId: string, endedAt: string | null, lastDeliveryAt: string) => ({
         userId: "user-1",
         deviceId,
@@ -78,7 +78,7 @@ describe("LiveActivities", () => {
 
   it.effect("rejects a Live Activity for a device the relay no longer has", () =>
     Effect.gen(function* () {
-      const { db, layer } = yield* makePgliteRelayDb;
+      const { db, layer } = yield* makeSqliteRelayDb;
       const liveActivities = yield* Effect.service(LiveActivities.LiveActivities).pipe(
         Effect.provide(LiveActivities.layer.pipe(Layer.provide(layer))),
       );

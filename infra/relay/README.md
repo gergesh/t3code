@@ -81,9 +81,10 @@ in this directory):
 vp run --filter t3code-relay deploy
 ```
 
-The stack provisions the Cloudflare Worker and queues, managed endpoint resources, database
-connectivity, and relay tracing resources. Set `RELAY_DATABASE_URL` to use your own Postgres, such as Neon,
-instead of PlanetScale; deploy then applies the migrations to that database. Set `RELAY_AXIOM_ENABLED=false` to deploy without
+The stack provisions the Cloudflare Worker and queues, managed endpoint resources, and relay tracing
+resources. The relay keeps all of its state in the SQLite database of one Durable Object, `RelayObject`:
+the Worker forwards every request, queue batch, and cron tick to it, and the object applies
+[`migrations/sqlite`](./migrations/sqlite) when it starts. Set `RELAY_AXIOM_ENABLED=false` to deploy without
 Axiom; the relay then records no traces and drops mobile telemetry. Set `RELAY_ACCOUNT_EMAIL_ENABLED=false` to
 skip the `mail.<RELAY_API_ZONE_NAME>` email sending domain; account deletion then sends no notice email. Copy [`infra/relay/.env.example`](./.env.example) to
 `infra/relay/.env` and fill in the deployment-specific values before deploying. Alchemy loads that
@@ -92,10 +93,8 @@ file from the relay directory. Runtime secrets include Clerk, APNs, and optional
 the configured API and tunnel DNS zones as retained Cloudflare resources. Personal stages reference
 the production-owned zones.
 
-The `prod` Alchemy stage owns the retained PlanetScale database and is the shared hosted relay for
-stable and nightly clients. Every other stage references that database and provisions an isolated
-PlanetScale branch and runtime role for local development, so deploy `prod` before creating
-developer stages:
+Every stage has its own `RelayObject` and so its own database. Deploy `prod` before creating
+developer stages, which reference its DNS zones:
 
 ```sh
 vp run --filter t3code-relay deploy -- --stage prod
@@ -129,14 +128,11 @@ deploy personal non-production stages locally with any stage name other than `pr
 The repository must define these Actions variables shared by relay deployments:
 
 - `CLOUDFLARE_ACCOUNT_ID`
-- `PLANETSCALE_ORGANIZATION`
 - `AXIOM_ORG_ID`
 
 The repository must define these Actions secrets shared by relay deployments:
 
 - `CLOUDFLARE_API_TOKEN`
-- `PLANETSCALE_API_TOKEN_ID`
-- `PLANETSCALE_API_TOKEN`
 - `AXIOM_TOKEN`
 
 The `production` GitHub environment must define these Actions variables:

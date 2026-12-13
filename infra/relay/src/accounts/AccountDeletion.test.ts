@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { getTableName, type SQL, type Table } from "drizzle-orm";
-import { PgDialect } from "drizzle-orm/pg-core";
+import { SQLiteDialect } from "drizzle-orm/sqlite-core";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -156,99 +156,84 @@ const layerAccountDeletionTest = (fakeDb: RelayDb.RelayDb["Service"], calls: Arr
     ),
   );
 
-const dialect = new PgDialect();
+const dialect = new SQLiteDialect();
 const params = (condition: SQL | undefined) =>
   condition === undefined ? [] : dialect.sqlToQuery(condition).params;
 
 describe("AccountDeletion", () => {
-  it.effect(
-    "tears down tunnels, then locks each environment identity before deleting its rows",
-    () => {
-      const calls: Array<string> = [];
-      let linksAtDelete: ReadonlyArray<{ environmentId: string; environmentPublicKey: string }> =
-        [];
-      const ownLinks = [
-        { environmentId: "env-shared", environmentPublicKey: "key-b" },
-        { environmentId: "env-own", environmentPublicKey: "key-a" },
-      ];
-      const fakeDb = {
-        execute: (query: SQL) =>
-          Effect.sync(() => {
-            calls.push(`lock ${params(query).join(",")}`);
-          }),
-        select: () => ({
-          from: (table: Table) => ({
-            where: (condition: SQL | undefined) => {
-              const name = getTableName(table);
-              const rows = Effect.sync(() => {
-                calls.push(`select ${name} ${params(condition).join(",")}`);
-                if (name === "relay_environment_links") return ownLinks;
-                // Teardown removed the allocation, so the remaining-allocation check finds none.
-                return calls.some((call) => call.startsWith("deprovision"))
-                  ? []
-                  : [{ environmentId: "env-own", tunnelName: OWN_TUNNEL }];
-              });
-              // The per-identity check after the user's links are deleted: another account
-              // still links env-shared under the same key.
-              return Object.assign(rows, {
-                limit: () =>
-                  Effect.succeed(
-                    params(condition).includes("env-shared")
-                      ? [{ environmentId: "env-shared" }]
-                      : [],
-                  ),
-              });
-            },
-          }),
-        }),
-        delete: (table: Table) => ({
+  it.effect("tears down tunnels, then deletes each environment identity's rows", () => {
+    const calls: Array<string> = [];
+    let linksAtDelete: ReadonlyArray<{ environmentId: string; environmentPublicKey: string }> = [];
+    const ownLinks = [
+      { environmentId: "env-shared", environmentPublicKey: "key-b" },
+      { environmentId: "env-own", environmentPublicKey: "key-a" },
+    ];
+    const fakeDb = {
+      select: () => ({
+        from: (table: Table) => ({
           where: (condition: SQL | undefined) => {
-            const done = Effect.sync(() => {
-              calls.push(`delete ${getTableName(table)} ${params(condition).join(",")}`);
+            const name = getTableName(table);
+            const rows = Effect.sync(() => {
+              calls.push(`select ${name} ${params(condition).join(",")}`);
+              if (name === "relay_environment_links") return ownLinks;
+              // Teardown removed the allocation, so the remaining-allocation check finds none.
+              return calls.some((call) => call.startsWith("deprovision"))
+                ? []
+                : [{ environmentId: "env-own", tunnelName: OWN_TUNNEL }];
             });
-            return Object.assign(done, {
-              returning: () => Effect.as(done, linksAtDelete),
+            // The per-identity check after the user's links are deleted: another account
+            // still links env-shared under the same key.
+            return Object.assign(rows, {
+              limit: () =>
+                Effect.succeed(
+                  params(condition).includes("env-shared") ? [{ environmentId: "env-shared" }] : [],
+                ),
             });
           },
         }),
-      } as unknown as RelayDb.RelayDb["Service"];
+      }),
+      delete: (table: Table) => ({
+        where: (condition: SQL | undefined) => {
+          const done = Effect.sync(() => {
+            calls.push(`delete ${getTableName(table)} ${params(condition).join(",")}`);
+          });
+          return Object.assign(done, {
+            returning: () => Effect.as(done, linksAtDelete),
+          });
+        },
+      }),
+    } as unknown as RelayDb.RelayDb["Service"];
 
-      linksAtDelete = ownLinks;
-      return Effect.gen(function* () {
-        const accounts = yield* AccountDeletion.AccountDeletion;
-        yield* accounts.deleteAccount({ userId: "user_1" });
-        expect(calls.filter((call) => !call.startsWith("select"))).toEqual([
-          "delete relay_host_requests user_1",
-          "clear 0123456789abcdef",
-          "deprovision env-shared",
-          "deprovision env-own",
-          "lock env-own,key-a",
-          "lock env-shared,key-b",
-          "delete relay_environment_links user_1",
-          "delete relay_environment_credentials env-own,key-a",
-          "delete relay_agent_activity_rows env-own,key-a",
-          "delete relay_live_activities user_1",
-          "delete relay_mobile_devices user_1",
-          "delete relay_delivery_attempts user_1",
-          "delete relay_managed_tunnel_limits user_1",
-          "unlink-t3chat user_1",
-        ]);
+    linksAtDelete = ownLinks;
+    return Effect.gen(function* () {
+      const accounts = yield* AccountDeletion.AccountDeletion;
+      yield* accounts.deleteAccount({ userId: "user_1" });
+      expect(calls.filter((call) => !call.startsWith("select"))).toEqual([
+        "delete relay_host_requests user_1",
+        "clear 0123456789abcdef",
+        "deprovision env-shared",
+        "deprovision env-own",
+        "delete relay_environment_links user_1",
+        "delete relay_environment_credentials env-own,key-a",
+        "delete relay_agent_activity_rows env-own,key-a",
+        "delete relay_live_activities user_1",
+        "delete relay_mobile_devices user_1",
+        "delete relay_delivery_attempts user_1",
+        "delete relay_managed_tunnel_limits user_1",
+        "unlink-t3chat user_1",
+      ]);
 
-        // A link with a new key committed after the identities were read: the pass rolls back
-        // before deleting anything it has not locked, and the next sweep starts over.
-        calls.length = 0;
-        linksAtDelete = [
-          ...ownLinks,
-          { environmentId: "env-own", environmentPublicKey: "key-new" },
-        ];
-        const failure = yield* Effect.flip(accounts.deleteAccount({ userId: "user_1" }));
-        expect(failure.stage).toBe("delete-rows");
-        expect(calls.filter((call) => call.startsWith("delete")).at(-1)).toBe(
-          "delete relay_environment_links user_1",
-        );
-      }).pipe(Effect.provide(layerAccountDeletionTest(fakeDb, calls)));
-    },
-  );
+      // A link with a new key committed after the identities were read: the pass rolls back
+      // before deleting anything it did not read, and the next sweep starts over.
+      calls.length = 0;
+      linksAtDelete = [...ownLinks, { environmentId: "env-own", environmentPublicKey: "key-new" }];
+      const failure = yield* Effect.flip(accounts.deleteAccount({ userId: "user_1" }));
+      expect(failure.stage).toBe("delete-rows");
+      expect(calls.filter((call) => call.startsWith("delete")).at(-1)).toBe(
+        "delete relay_environment_links user_1",
+      );
+    }).pipe(Effect.provide(layerAccountDeletionTest(fakeDb, calls)));
+  });
 
   it.effect("keeps retrying a deletion until a pass succeeds after relay tokens expire", () => {
     const calls: Array<string> = [];

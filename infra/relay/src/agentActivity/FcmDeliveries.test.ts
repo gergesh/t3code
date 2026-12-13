@@ -503,6 +503,7 @@ describe("FCM queue message isolation", () => {
         message("healthy", h.job),
       ];
       return Effect.gen(function* () {
+        const deliveries = yield* FcmDeliveries.FcmDeliveries;
         yield* Stream.fromIterable(batch).pipe(
           Stream.tap((item) =>
             Effect.sync(() => {
@@ -512,7 +513,13 @@ describe("FCM queue message isolation", () => {
                   : null;
             }),
           ),
-          Stream.runForEach(FcmDeliveryQueueConsumer.processMessage),
+          Stream.runForEach((item) =>
+            FcmDeliveryQueueConsumer.processMessage(item, (body) =>
+              deliveries
+                .process(body)
+                .pipe(Effect.match({ onSuccess: () => null, onFailure: (error) => error._tag })),
+            ),
+          ),
         );
         // Cloudflare ignores Alchemy's final batch acknowledgements for already-retried messages.
         for (const item of batch) item.ack();

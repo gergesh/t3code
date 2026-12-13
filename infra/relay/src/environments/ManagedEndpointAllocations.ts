@@ -1,6 +1,6 @@
 import type { RelayManagedEndpoint, RelayManagedEndpointOrigin } from "@t3tools/contracts/relay";
 import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
-import { QueryBuilder } from "drizzle-orm/pg-core";
+import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -405,7 +405,15 @@ const make = Effect.gen(function* () {
           and(
             whereAllocation(input),
             eq(relayManagedEndpointAllocations.tunnelId, input.tunnelId),
-            eq(relayManagedEndpointAllocations.origin, input.origin),
+            // JSON text equality depends on key order; compare the fields like jsonb did.
+            eq(
+              sql`json_extract(${relayManagedEndpointAllocations.origin}, '$.localHttpHost')`,
+              input.origin.localHttpHost,
+            ),
+            eq(
+              sql`json_extract(${relayManagedEndpointAllocations.origin}, '$.localHttpPort')`,
+              input.origin.localHttpPort,
+            ),
             exists(
               new QueryBuilder()
                 .select({ userId: relayEnvironmentLinks.userId })
@@ -418,8 +426,7 @@ const make = Effect.gen(function* () {
                     eq(relayEnvironmentLinks.endpointProviderKind, "cloudflare_tunnel"),
                     isNull(relayEnvironmentLinks.revokedAt),
                   ),
-                )
-                .for("update"),
+                ),
             ),
           ),
         )
@@ -568,7 +575,6 @@ const make = Effect.gen(function* () {
                 ),
               )
               .limit(1)
-              .for("update")
               .pipe(
                 Effect.mapError(lockError),
                 Effect.flatMap((rows) =>

@@ -189,14 +189,6 @@ const make = Effect.gen(function* () {
     yield* transactions
       .withTransaction(
         Effect.gen(function* () {
-          // Linking takes this lock while writing a link and its credential, so a link another
-          // account makes for the same environment either commits before the check below or
-          // waits for this transaction. Sorted, so two deletions cannot deadlock.
-          for (const identity of identities) {
-            yield* db.execute(
-              sql`select pg_advisory_xact_lock(hashtext(${identity.environmentId}), hashtext(${identity.environmentPublicKey}))`,
-            );
-          }
           const deletedLinks = yield* db
             .delete(relayEnvironmentLinks)
             .where(eq(relayEnvironmentLinks.userId, userId))
@@ -204,13 +196,13 @@ const make = Effect.gen(function* () {
               environmentId: relayEnvironmentLinks.environmentId,
               environmentPublicKey: relayEnvironmentLinks.environmentPublicKey,
             });
-          // A link written after the identities were read is not locked or cleaned below. Roll
-          // back and let the next sweep start over with it.
-          const locked = new Set(identities.map(identityKey));
-          const unlocked = deletedLinks.filter((link) => !locked.has(identityKey(link)));
-          if (unlocked.length > 0) {
+          // A link written after the identities were read is not cleaned below. Roll back and let
+          // the next sweep start over with it.
+          const known = new Set(identities.map(identityKey));
+          const unknown = deletedLinks.filter((link) => !known.has(identityKey(link)));
+          if (unknown.length > 0) {
             return yield* fail("delete-rows")(
-              new Error(`${unlocked.length} link(s) changed during deletion; retrying`),
+              new Error(`${unknown.length} link(s) changed during deletion; retrying`),
             );
           }
           for (const identity of identities) {

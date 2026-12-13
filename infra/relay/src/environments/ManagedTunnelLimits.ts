@@ -1,5 +1,5 @@
-import { and, count, eq, exists, gt, gte, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
-import { QueryBuilder } from "drizzle-orm/pg-core";
+import { and, count, eq, exists, gt, gte, isNotNull, isNull, ne, not, or } from "drizzle-orm";
+import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -22,7 +22,7 @@ const MANAGED_TUNNEL_PENDING_WINDOW_MINUTES = 15;
 export class ManagedTunnelLimitPersistenceError extends Schema.TaggedError<ManagedTunnelLimitPersistenceError>()(
   "ManagedTunnelLimitPersistenceError",
   {
-    operation: Schema.Literals(["transaction", "lock-user", "load-limit", "count-tunnels"]),
+    operation: Schema.Literals(["transaction", "load-limit", "count-tunnels"]),
     userId: Schema.String,
     cause: Schema.Defect(),
   },
@@ -153,22 +153,6 @@ const make = Effect.gen(function* () {
       reserve: Effect.Effect<A, E, R>,
     ): Effect.fn.Return<A, E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError, R> {
       const checkAndReserve = Effect.gen(function* () {
-        // Held until commit, so the count below sees every reservation that took the lock first.
-        yield* db
-          .execute(
-            sql`select pg_advisory_xact_lock(hashtextextended(${`managed-tunnel-limit:${input.userId}`}, 0))`,
-          )
-          .pipe(
-            Effect.mapError(
-              (cause) =>
-                new ManagedTunnelLimitPersistenceError({
-                  operation: "lock-user",
-                  userId: input.userId,
-                  cause,
-                }),
-            ),
-          );
-
         const override = yield* loadOverride(input.userId);
         const baseMaxTunnels = override ?? DEFAULT_MANAGED_TUNNEL_LIMIT;
 
@@ -201,7 +185,7 @@ const make = Effect.gen(function* () {
         if ((yield* countSlots(eq)) > 0) return yield* reserve;
 
         // A manual override is the exact cap; a T3 Chat plan raises only the default.
-        // Runs under the user lock, bounded by the T3 Chat request timeout.
+        // Holds the transaction, and with it the database, for up to the T3 Chat request timeout.
         const maxTunnels =
           t3Chat.available && override === null
             ? Math.max(baseMaxTunnels, yield* t3ChatTunnelLimit(input.userId))

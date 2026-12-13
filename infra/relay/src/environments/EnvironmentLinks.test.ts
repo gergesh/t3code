@@ -3,10 +3,10 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
-import { PgDialect } from "drizzle-orm/pg-core";
+import { SQLiteDialect } from "drizzle-orm/sqlite-core";
 
 import * as RelayDb from "../db.ts";
-import { makePgliteRelayDb } from "../persistence/pgliteTestDb.ts";
+import { makeSqliteRelayDb } from "../persistence/sqliteTestDb.ts";
 import { relayEnvironmentLinks, relayManagedEndpointAllocations } from "../persistence/schema.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 
@@ -48,10 +48,10 @@ describe("EnvironmentLinks", () => {
       expect(typeof updateValues[0]?.revokedAt).toBe("string");
       expect(whereConditions).toHaveLength(1);
 
-      const dialect = new PgDialect();
+      const dialect = new SQLiteDialect();
       const query = dialect.sqlToQuery(whereConditions[0] as never);
-      expect(query.sql).toContain('"relay_environment_links"."user_id" = $1');
-      expect(query.sql).toContain('"relay_environment_links"."environment_id" = $2');
+      expect(query.sql).toContain('"relay_environment_links"."user_id" = ?');
+      expect(query.sql).toContain('"relay_environment_links"."environment_id" = ?');
       expect(query.sql).toContain('"relay_environment_links"."revoked_at" is null');
       expect(query.params).toEqual(["user-1", "env-1"]);
     }).pipe(
@@ -69,7 +69,7 @@ describe("EnvironmentLinks", () => {
         yield* TestClock.setTime(now);
         const daysAgo = (days: number) =>
           DateTime.formatIso(DateTime.makeUnsafe(now - days * 86_400_000));
-        const { db, layer } = yield* makePgliteRelayDb;
+        const { db, layer } = yield* makeSqliteRelayDb;
         const link = (environmentId: string, revokedAt: string | null) => ({
           userId: "user-1",
           environmentId,

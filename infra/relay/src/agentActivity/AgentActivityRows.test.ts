@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
-import { makePgliteRelayDb } from "../persistence/pgliteTestDb.ts";
+import { makeSqliteRelayDb } from "../persistence/sqliteTestDb.ts";
 import { relayAgentActivityRows } from "../persistence/schema.ts";
 import * as AgentActivityRows from "./AgentActivityRows.ts";
 
@@ -16,7 +16,7 @@ describe("AgentActivityRows", () => {
       yield* TestClock.setTime(now);
       const minutesAgo = (minutes: number) =>
         DateTime.formatIso(DateTime.makeUnsafe(now - minutes * 60_000));
-      const { db, layer } = yield* makePgliteRelayDb;
+      const { db, layer } = yield* makeSqliteRelayDb;
       const row = (
         threadId: string,
         phase: RelayAgentActivityState["phase"],
