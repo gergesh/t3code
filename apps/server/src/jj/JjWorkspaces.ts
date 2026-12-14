@@ -17,7 +17,12 @@ import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import type { VcsWorkflowOps } from "../git/GitWorkflowService.ts";
 import * as JjProcess from "../vcs/JjProcess.ts";
 import type { JjRepoPaths } from "../vcs/JjRepo.ts";
-import { bookmarkNameArgument, refNameToRevset, splitRemoteRefName } from "../vcs/JjRevset.ts";
+import {
+  bookmarkNameArgument,
+  literalFilesetPath,
+  refNameToRevset,
+  splitRemoteRefName,
+} from "../vcs/JjRevset.ts";
 import type { JjVcsDriverShape } from "../vcs/JjVcsDriver.ts";
 import type * as VcsProcess from "../vcs/VcsProcess.ts";
 import { jjFailure, mapJjFailure } from "./JjFailure.ts";
@@ -336,6 +341,17 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
               mapJjFailure(operation, input.cwd, `Could not create ${path.dirname(worktreePath)}.`),
             );
 
+          // `git submodule update` needs a Git worktree; every other workspace stays jj-only.
+          const colocate = yield* run(
+            operation,
+            input.cwd,
+            ["file", "list", "-r", baseRevset, "--", literalFilesetPath(".gitmodules")],
+            { ignoreWorkingCopy: true, timeoutMs: 20_000 },
+          ).pipe(
+            mapJjFailure(operation, input.cwd, "Could not read the base revision's files."),
+            Effect.map((result) => result.stdout.trim().length > 0),
+          );
+
           // `-r X` means "@ is a fresh empty child of X". The bookmark stays on X and the thread's
           // edits land in `@`, which is git's `worktree add -b new base` translated.
           yield* run(
@@ -344,8 +360,8 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
             [
               "workspace",
               "add",
-              // Git-dependent tooling and submodule initialization require a colocated child.
-              "--colocate",
+              // Explicit both ways: jj 0.47 colocates a child of a colocated repo by default.
+              colocate ? "--colocate" : "--no-colocate",
               "--name",
               workspaceName,
               "-r",

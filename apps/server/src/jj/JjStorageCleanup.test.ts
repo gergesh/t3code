@@ -42,7 +42,7 @@ const withWorkspace = <A, E>(
       yield* runJj(repo.root, [
         "workspace",
         "add",
-        "--colocate",
+        "--no-colocate",
         "--name",
         workspaceNameForRef(bookmark),
         "-r",
@@ -70,7 +70,7 @@ describeJj("JjStorageCleanup", () => {
         yield* runJj(root, [
           "workspace",
           "add",
-          "--colocate",
+          "--no-colocate",
           "--name",
           workspaceNameForRef(bookmark),
           "-r",
@@ -802,7 +802,7 @@ exec "$real_jj" "$@"
           assert.isTrue(pruned);
           assert.isTrue((yield* driver.listWorkspaces(root)).some((entry) => entry.root === cwd));
           assert.equal(yield* fileSystem.readFileString(path.join(cwd, "late.txt")), "keep\n");
-          assert.isNotEmpty(yield* runGit(cwd, ["rev-parse", "--git-dir"]));
+          assert.isNotEmpty(yield* runJj(cwd, ["workspace", "root"]));
         }).pipe(Effect.scoped),
       ),
   );
@@ -836,7 +836,7 @@ exec "$real_jj" "$@"
         yield* Fiber.join(interrupting);
         assert.isTrue(yield* fileSystem.exists(cwd));
         assert.isTrue((yield* driver.listWorkspaces(root)).some((entry) => entry.root === cwd));
-        assert.isNotEmpty(yield* runGit(cwd, ["rev-parse", "--git-dir"]));
+        assert.isNotEmpty(yield* runJj(cwd, ["workspace", "root"]));
       }).pipe(Effect.scoped),
     ),
   );

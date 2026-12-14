@@ -26,6 +26,7 @@ import * as SourceControlProviderRegistry from "../sourceControl/SourceControlPr
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as JjProcess from "../vcs/JjProcess.ts";
+import * as JjRevset from "../vcs/JjRevset.ts";
 import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
@@ -232,7 +233,21 @@ export const make = Effect.gen(function* () {
     const importedUpstream =
       refName === null ? null : yield* readImportedUpstream(process, paths, refName);
 
-    const rangeHead = refName ?? "HEAD";
+    // A non-colocated workspace exports no bookmark to Git refs, so ranges end at its commit.
+    const resolveRangeHead = (rangeCwd: string) =>
+      refName === null
+        ? Effect.succeed("HEAD")
+        : driver.changeAt(rangeCwd, JjRevset.localBookmarkRevset(refName)).pipe(
+            Effect.map((change) => change?.commitId ?? refName),
+            Effect.mapError((cause) =>
+              jjFailure(
+                "JjWorkflow.readRangeContext",
+                rangeCwd,
+                "Could not resolve the bookmark.",
+                cause,
+              ),
+            ),
+          );
     const readRange = (
       operation: string,
       rangeCwd: string,
@@ -257,34 +272,36 @@ export const make = Effect.gen(function* () {
             ? `${upstream.primaryRemote}/${refName}`
             : null,
       readRangeContext: (rangeCwd, baseRef) =>
-        Effect.all(
-          [
-            readRange(
-              "JjWorkflow.readRangeContext.log",
-              rangeCwd,
-              ["log", "--oneline", `${baseRef}..${rangeHead}`],
-              RANGE_COMMIT_SUMMARY_MAX_OUTPUT_BYTES,
-            ),
-            readRange(
-              "JjWorkflow.readRangeContext.diffStat",
-              rangeCwd,
-              ["diff", "--stat", `${baseRef}...${rangeHead}`],
-              RANGE_DIFF_SUMMARY_MAX_OUTPUT_BYTES,
-            ),
-            readRange(
-              "JjWorkflow.readRangeContext.diffPatch",
-              rangeCwd,
-              ["diff", "--no-ext-diff", "--patch", "--minimal", `${baseRef}...${rangeHead}`],
-              RANGE_DIFF_PATCH_MAX_OUTPUT_BYTES,
-            ),
-          ],
-          { concurrency: "unbounded" },
-        ).pipe(
-          Effect.map(([commitSummary, diffSummary, diffPatch]) => ({
-            commitSummary,
-            diffSummary,
-            diffPatch,
-          })),
+        Effect.flatMap(resolveRangeHead(rangeCwd), (rangeHead) =>
+          Effect.all(
+            [
+              readRange(
+                "JjWorkflow.readRangeContext.log",
+                rangeCwd,
+                ["log", "--oneline", `${baseRef}..${rangeHead}`],
+                RANGE_COMMIT_SUMMARY_MAX_OUTPUT_BYTES,
+              ),
+              readRange(
+                "JjWorkflow.readRangeContext.diffStat",
+                rangeCwd,
+                ["diff", "--stat", `${baseRef}...${rangeHead}`],
+                RANGE_DIFF_SUMMARY_MAX_OUTPUT_BYTES,
+              ),
+              readRange(
+                "JjWorkflow.readRangeContext.diffPatch",
+                rangeCwd,
+                ["diff", "--no-ext-diff", "--patch", "--minimal", `${baseRef}...${rangeHead}`],
+                RANGE_DIFF_PATCH_MAX_OUTPUT_BYTES,
+              ),
+            ],
+            { concurrency: "unbounded" },
+          ).pipe(
+            Effect.map(([commitSummary, diffSummary, diffPatch]) => ({
+              commitSummary,
+              diffSummary,
+              diffPatch,
+            })),
+          ),
         ),
       executeGit,
       providerCwd: paths.mainWorkspaceRoot,

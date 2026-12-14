@@ -312,7 +312,7 @@ describeJj("JjRemotes.publishRepository remote allocation", () => {
           yield* runJj(repo.root, [
             "workspace",
             "add",
-            "--colocate",
+            "--no-colocate",
             "--name",
             workspaceNameForRef(name),
             "-r",
@@ -1003,7 +1003,7 @@ describeJj("JjRemotes.pullCurrentBranch", () => {
         yield* runJj(repo.root, [
           "workspace",
           "add",
-          "--colocate",
+          "--no-colocate",
           "--name",
           workspaceNameForRef(name),
           "-r",

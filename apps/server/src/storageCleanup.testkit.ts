@@ -142,7 +142,7 @@ export const cleanupFixture = (
       yield* options.runJj(repo, [
         "workspace",
         "add",
-        "--colocate",
+        "--no-colocate",
         "--name",
         workspaceNameForRef("feature"),
         "-r",

@@ -110,8 +110,8 @@ describeJj("JjWorkspaces.createWorktree", () => {
     ),
   );
 
-  it.effect("creates a fresh working-copy change with an empty description", () =>
-    withRepo(({ ops, root }) =>
+  it.effect("creates a non-colocated workspace on a fresh, undescribed working-copy change", () =>
+    withRepo(({ ops, root, fileSystem }) =>
       Effect.gen(function* () {
         const base = yield* commitId(root, "main");
         const created = yield* ops.createWorktree({
@@ -120,6 +120,7 @@ describeJj("JjWorkspaces.createWorktree", () => {
           newRefName: "feat/empty-description",
           path: null,
         });
+        assert.isFalse(yield* fileSystem.exists(`${created.worktree.path}/.git`));
         assert.notEqual(yield* commitId(created.worktree.path, "@"), base);
         assert.equal(yield* commitId(created.worktree.path, "@-"), base);
         const description = yield* runJj(created.worktree.path, [
