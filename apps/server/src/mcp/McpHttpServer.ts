@@ -79,6 +79,8 @@ import {
   parseMcpToolExposureMode,
 } from "@t3tools/provider-core/server/mcpSession";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
+import * as AgentRoles from "../project/AgentRoles.ts";
+import { makeThreadRoleLookup } from "./threadRole.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
 import * as PreviewControlsHandlers from "./toolkits/previewControls/handlers.ts";
 import * as FeedbackHandlers from "./toolkits/feedback/handlers.ts";
@@ -350,6 +352,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
   const pullRequests = yield* Effect.serviceOption(PullRequestService.PullRequestService);
   const projections = yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2);
   const sessions = yield* Effect.serviceOption(SessionStore.SessionStore);
+  const lookupRole = yield* makeThreadRoleLookup;
   // Auth runs once per request, so a response that streams on ends when the outside client's
   // session is revoked or expires. `events/stream` ends itself first with
   // `notifications/events/terminated`, which cutting the body here would lose.
@@ -477,8 +480,13 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const forge =
       limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
+    const role =
+      limited.thread === undefined ? undefined : yield* lookupRole(limited.thread.threadId);
     return {
       ...limited,
+      ...(limited.thread === undefined || role === undefined
+        ? {}
+        : { thread: { ...limited.thread, role } }),
       questionCursor:
         limited.client?.linked === true
           ? request.headers[McpInvocationContext.QUESTION_CURSOR_HEADER]
@@ -520,7 +528,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
 
 const layerMcpAuthMiddleware = HttpRouter.middleware<{
   provides: McpInvocationContext.McpInvocationContext;
-}>()(makeMcpAuthMiddleware).layer;
+}>()(makeMcpAuthMiddleware).layer.pipe(Layer.provide(AgentRoles.layer));
 
 /** Claude Code spills oversized results to files, losing locators; bound both text and its preferred structuredContent. */
 export const MAX_SNAPSHOT_TEXT_BYTES = 20_000;
@@ -1627,7 +1635,11 @@ export const layerPreviewToolkit = Layer.mergeAll(
 export const layerOrchestratorToolkit = servedToolkitRegistration(
   OrchestratorToolkit,
   OrchestratorHandlers.layer,
-).pipe(Layer.provide(OrchestratorMcpService.layer), Layer.provide(ThreadMetadataMcpService.layer));
+).pipe(
+  Layer.provide(OrchestratorMcpService.layer),
+  Layer.provide(ThreadMetadataMcpService.layer),
+  Layer.provide(AgentRoles.layer),
+);
 
 export const layerThreadToolkit = servedToolkitRegistration(ThreadToolkit, ThreadHandlers.layer);
 const layerWorkflowToolkit = servedToolkitRegistration(WorkflowToolkit, WorkflowHandlers.layer);
@@ -1665,7 +1677,7 @@ const layerHomeWidgetToolkit = Layer.unwrap(
 export const layerProjectRegistration = servedToolkitRegistration(
   ProjectToolkit,
   ProjectHandlers.layer,
-);
+).pipe(Layer.provide(AgentRoles.layer));
 
 // Reports may name any tool this server advertises, read when a report arrives.
 const layerFeedbackToolkit = servedToolkitRegistration(
@@ -1778,6 +1790,15 @@ const isToolRegistrationEnabled = (
   return enabledWhen(client?.initializePayload ?? enabledWhenFallbackClient);
 };
 
+/** Whether the calling thread's role leaves a tool visible to it; reads the current request. */
+const roleSeesTool = (name: string): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber
+    ? Context.getOrUndefined(fiber.context, McpInvocationContext.McpInvocationContext)
+    : undefined;
+  return AgentRoles.roleToolAllowed(scope?.thread?.role?.tools, name);
+};
+
 const layerToolExposure = Layer.effect(
   McpToolExposure.McpToolExposure,
   Effect.gen(function* () {
@@ -1788,7 +1809,7 @@ const layerToolExposure = Layer.effect(
           name: tool.name,
           description: tool.description ?? "",
           inputSchema: tool.inputSchema,
-          isEnabled: () => isToolRegistrationEnabled(annotations),
+          isEnabled: () => isToolRegistrationEnabled(annotations) && roleSeesTool(tool.name),
         })),
       () => server.notifications["notifications/tools/list_changed"]({}),
     );
@@ -1947,16 +1968,26 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
 /**
  * A provider session sending `MCP_TOOL_EXPOSURE_HEADER` (`deferred` or `deferred-proxy`)
  * lists only its core set (plus any tools dynamically loaded in `deferred` mode).
- * Calls are never gated, and every other client lists everything except `tool_search`/`tool_call`.
+ * Calls are never gated by that, and every other client lists everything except
+ * `tool_search`/`tool_call`. A thread role's `tools` also gates its lists and calls.
  */
 const layerDeferredListing = McpServer.visibility(
   Effect.gen(function* () {
     const exposure = yield* McpToolExposure.McpToolExposure;
     // Untraced: it runs once per tool on every list request.
     return Effect.fnUntraced(function* ({ method, target, headers }: McpServer.MiddlewareOptions) {
-      if (method !== "tools/list") return true;
       const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
-      const providerSessionId = Option.getOrUndefined(scope)?.thread?.providerSessionId;
+      const thread = Option.getOrUndefined(scope)?.thread;
+      if (
+        method.startsWith("tools/") &&
+        target !== McpToolExposure.TOOL_SEARCH &&
+        target !== McpToolExposure.TOOL_CALL &&
+        !AgentRoles.roleToolAllowed(thread?.role?.tools, target)
+      ) {
+        return false;
+      }
+      if (method !== "tools/list") return true;
+      const providerSessionId = thread?.providerSessionId;
       if (
         providerSessionId !== undefined &&
         headers[MCP_DIRECT_TOOLS_HEADER]?.trim() === "1" &&

@@ -10,6 +10,7 @@ import {
   type ModelSelection,
   NodeId,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
+  ORCHESTRATOR_MCP_TASK_KINDS,
   TurnItemId,
   type OrchestrationV2ForceStopThreadResult,
   type OrchestrationV2Run,
@@ -131,6 +132,8 @@ import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
+import * as AgentRoles from "../project/AgentRoles.ts";
+import { tagThreadWithRole } from "./threadRole.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -1603,6 +1606,7 @@ const make = Effect.gen(function* () {
   const gitDriver = yield* GitVcsDriver.GitVcsDriver;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;
+  const agentRoles = yield* AgentRoles.AgentRoles;
 
   const requireProject = (projectId: ProjectId) =>
     projects.getById(projectId).pipe(
@@ -1892,6 +1896,24 @@ const make = Effect.gen(function* () {
           ),
           Effect.orElseSucceed(() => undefined),
         );
+
+  /** A delegate_task `role` that names a project role, checked against the caller's reach. */
+  const resolveDelegateRole = Effect.fn("OrchestratorMcpService.resolveDelegateRole")(function* (
+    parent: Pick<OrchestrationV2ThreadProjection, "thread">,
+    caller: AgentRoles.AgentRole | undefined,
+    name: string,
+  ) {
+    const cwd = yield* parentWorkspaceCwd(parent);
+    const { roles } = cwd === undefined ? { roles: [] } : yield* agentRoles.list(cwd);
+    if (
+      (ORCHESTRATOR_MCP_TASK_KINDS as ReadonlyArray<string>).includes(name) &&
+      !roles.some((role) => role.name === name)
+    ) {
+      return undefined;
+    }
+    const resolved = AgentRoles.resolveRequestedRole({ roles, caller, requested: name });
+    return "role" in resolved ? resolved.role : yield* failure("invalid_request", resolved.problem);
+  });
 
   const scanWorkspace = (instanceId: ServerProvider["instanceId"], cwd: string, fresh = false) =>
     projects
@@ -3252,8 +3274,23 @@ const make = Effect.gen(function* () {
       const inherited = parent?.thread.modelSelection;
       const searchTerms =
         input.search?.normalize("NFD").toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+      const callerRole = scope.thread?.role;
+      const parentCwd = parent === undefined ? undefined : yield* parentWorkspaceCwd(parent);
+      const delegableRoles = (
+        parentCwd === undefined ? [] : (yield* agentRoles.list(parentCwd)).roles
+      ).filter((role) => AgentRoles.roleMayDelegateTo(callerRole, role.name));
       return {
         parentThreadId: parent?.thread.id ?? null,
+        ...(callerRole === undefined ? {} : { role: callerRole.name }),
+        ...(delegableRoles.length === 0
+          ? {}
+          : {
+              roles: delegableRoles.map((role) => ({
+                name: role.name,
+                ...(role.title === role.name ? {} : { title: role.title }),
+                ...(role.description === undefined ? {} : { description: role.description }),
+              })),
+            }),
         inheritedProviderInstanceId: inherited?.instanceId ?? null,
         inheritedModel: inherited?.model ?? null,
         inheritedOptions:
@@ -3367,6 +3404,39 @@ const make = Effect.gen(function* () {
         );
       }
       const providers = yield* loadProviders;
+      const projectRole =
+        input.role === undefined
+          ? undefined
+          : yield* resolveDelegateRole(parent, scope.thread.role, input.role);
+      const roleProvider =
+        projectRole?.provider === undefined
+          ? undefined
+          : providers.find(
+              (provider) =>
+                provider.instanceId === projectRole.provider ||
+                provider.driver === projectRole.provider,
+            );
+      if (projectRole?.provider !== undefined && roleProvider === undefined) {
+        return yield* failure(
+          "invalid_request",
+          `Role @${projectRole.name} runs on provider "${projectRole.provider}", which is not configured here. Pass target.providerInstanceId to override it.`,
+        );
+      }
+      // The caller's explicit target wins over the role's defaults.
+      const callerChoseTarget =
+        input.target?.providerInstanceId !== undefined ||
+        input.target?.driverKind !== undefined ||
+        input.target?.model !== undefined;
+      const requestedTarget =
+        projectRole === undefined || callerChoseTarget
+          ? input.target
+          : {
+              ...input.target,
+              ...(roleProvider === undefined
+                ? {}
+                : { providerInstanceId: roleProvider.instanceId }),
+              ...(projectRole.model === undefined ? {} : { model: projectRole.model }),
+            };
       const key = yield* requestKey(input.clientRequestId);
       const commandId = stableCommandId({
         scope,
@@ -3376,15 +3446,21 @@ const make = Effect.gen(function* () {
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
       const target = yield* resolveTargetRechecking({
         parent,
-        target: input.target,
+        target: requestedTarget,
         providers,
         cwd: yield* parentWorkspaceCwd(parent),
         skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
         skipAgentModeRefusal: isRetryOfAcceptedDelegation,
       });
+      // A role's runtime mode is a default, so it narrows to the caller's instead of failing.
+      const roleRuntimeMode =
+        projectRole?.runtimeMode !== undefined &&
+        runtimeModeRank(projectRole.runtimeMode) <= runtimeModeRank(parent.thread.runtimeMode)
+          ? projectRole.runtimeMode
+          : undefined;
       const runtimeMode = yield* resolveRuntimeMode(
         parent.thread.runtimeMode,
-        input.runtimeMode,
+        input.runtimeMode ?? roleRuntimeMode,
         target,
       );
       const interactionMode = yield* resolveInteractionMode(
@@ -3490,7 +3566,7 @@ const make = Effect.gen(function* () {
               parentThreadId: scope.thread.threadId,
               parentRunId: parentRun.id,
               parentNodeId,
-              task: taskPrompt(input),
+              task: taskPrompt(input, projectRole),
               ...(title === undefined ? {} : { title }),
               modelSelection: target.modelSelection,
               runtimeMode,
@@ -3524,6 +3600,9 @@ const make = Effect.gen(function* () {
           }
           const taskId = taskEvent.event.payload.id;
           const childThreadId = taskEvent.event.payload.childThreadId;
+          if (projectRole !== undefined && childThreadId !== null) {
+            yield* tagThreadWithRole(threadManagement, childThreadId, projectRole.name);
+          }
           const childRunEvent = result.storedEvents.find(
             (stored) =>
               stored.event.type === "run.created" && stored.event.threadId === childThreadId,
@@ -4516,4 +4595,5 @@ export const layer: Layer.Layer<
   | SecretRequests.SecretRequests
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
+  | AgentRoles.AgentRoles
 > = Layer.effect(OrchestratorMcpService, make);

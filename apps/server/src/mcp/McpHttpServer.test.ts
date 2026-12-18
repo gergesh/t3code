@@ -2114,3 +2114,163 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+it.effect(
+  "shows a thread in a role only the tools its role lists, to lists, searches and calls",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-role-test-" });
+        yield* fileSystem.makeDirectory(`${cwd}/.agents/roles`, { recursive: true });
+        yield* fileSystem.writeFileString(
+          `${cwd}/.agents/roles/locked.md`,
+          "---\ntools: [delegate_task, 'preview_*']\n---\nStay on task.",
+        );
+        const registryContext = yield* Layer.build(layerSessionRegistry);
+        const registry = Context.get(registryContext, McpSessionRegistry.McpSessionRegistry);
+        const tokenFor = (name: string) =>
+          registry
+            .issue({
+              threadId: ThreadId.make(name),
+              providerInstanceId: ProviderInstanceId.make("copilot"),
+              capabilities: new Set(["orchestration"]),
+            })
+            .pipe(
+              Effect.map((issued) => issued.config.authorizationHeader.slice("Bearer ".length)),
+            );
+        const tool = (name: string, description: string) =>
+          Tool.make(name, {
+            description,
+            success: Schema.Struct({ ok: Schema.Boolean }),
+            failure: OrchestratorMcpFailure,
+            failureMode: "return",
+          });
+        const RoleToolkit = Toolkit.make(
+          tool("delegate_task", "Delegates a task."),
+          tool("preview_open", "Opens a browser preview."),
+          tool("schedule_task", "Schedules a task."),
+        );
+        const reads = McpToolAccess.reads(() => Effect.succeed({ ok: true }));
+        // Only the thread tagged with the role's tag acts as that role.
+        const layerRoleThreadShell = Layer.effect(
+          ThreadManagementService.ThreadManagementService,
+          Effect.map(ThreadManagementService.ThreadManagementService, (real) =>
+            ThreadManagementService.ThreadManagementService.of({
+              ...real,
+              getThreadShell: (id) =>
+                Effect.succeed({
+                  ...McpToolAccessTestkit.liveThreadShell(id),
+                  ...(id.startsWith("locked")
+                    ? { tags: ["role:locked"], worktreePath: cwd }
+                    : { tags: ["role:missing"], worktreePath: cwd }),
+                }),
+            }),
+          ),
+        );
+        const serverLayer = McpHttpServer.layerMcpTransport(
+          Layer.mergeAll(
+            McpHttpServer.toolkitRegistration(
+              RoleToolkit,
+              McpToolAccess.toLayer(RoleToolkit, {
+                delegate_task: reads,
+                preview_open: reads,
+                schedule_task: reads,
+              }),
+            ),
+            McpHttpServer.layerToolSearch,
+          ),
+        ).pipe(
+          Layer.provide(layerRoleThreadShell),
+          Layer.provide(makeLayerMcpSupport("t3-mcp-role-test-")),
+          Layer.provide(Layer.succeedContext(registryContext)),
+        );
+        yield* HttpRouter.serve(serverLayer, { disableListenLog: true, disableLogger: true }).pipe(
+          Layer.build,
+        );
+        const httpClient = yield* HttpClient.HttpClient;
+        const session = (token: string, exposure?: "deferred" | "deferred-proxy") =>
+          Effect.gen(function* () {
+            const headers = {
+              accept: "application/json, text/event-stream",
+              authorization: `Bearer ${token}`,
+              ...(exposure === undefined ? {} : { "t3-tool-exposure": exposure }),
+            };
+            const post = (id: number, method: string, params: object, sessionId?: string) =>
+              httpClient
+                .post("/mcp", {
+                  headers:
+                    sessionId === undefined
+                      ? headers
+                      : {
+                          ...headers,
+                          "mcp-session-id": sessionId,
+                          "mcp-protocol-version": "2025-06-18",
+                        },
+                  body: HttpBody.text(
+                    JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+                    "application/json",
+                  ),
+                })
+                .pipe(Effect.map((response) => response));
+            const initialize = yield* post(1, "initialize", {
+              protocolVersion: "2025-06-18",
+              capabilities: {},
+              clientInfo: { name: "probe", version: "1.0.0" },
+            });
+            const rpc = (method: string, params: object) =>
+              post(2, method, params, initialize.headers["mcp-session-id"]!).pipe(
+                Effect.flatMap((response) => response.text),
+                Effect.map(
+                  (text) =>
+                    text
+                      .split("\n")
+                      .filter((line) => line.startsWith("data: ") || line.startsWith("{"))
+                      .map((line) => JSON.parse(line.replace(/^data: /u, "")) as { id?: number })
+                      .find((message) => message.id === 2) as {
+                      readonly result?: {
+                        readonly tools?: ReadonlyArray<{ readonly name: string }>;
+                        readonly structuredContent?: unknown;
+                      };
+                      readonly error?: { readonly message: string };
+                    },
+                ),
+              );
+            return {
+              listed: rpc("tools/list", {}).pipe(
+                Effect.map((body) =>
+                  (body.result?.tools ?? []).map((listed) => listed.name).sort(),
+                ),
+              ),
+              call: (name: string, args: object) => rpc("tools/call", { name, arguments: args }),
+            };
+          });
+
+        const locked = yield* session(yield* tokenFor("locked-plain"));
+        const lockedDeferring = yield* session(yield* tokenFor("locked-deferring"), "deferred");
+        const lockedProxy = yield* session(yield* tokenFor("locked-proxy"), "deferred-proxy");
+        const unlocked = yield* session(yield* tokenFor("plain"));
+
+        expect(yield* locked.listed).toEqual(["delegate_task", "preview_open"]);
+        expect((yield* locked.call("preview_open", {})).result?.structuredContent).toEqual({
+          ok: true,
+        });
+        expect((yield* locked.call("schedule_task", {})).error?.message).toContain(
+          "Tool 'schedule_task' not found",
+        );
+        // A role file that no longer exists leaves the thread with every tool.
+        expect(yield* unlocked.listed).toEqual(["delegate_task", "preview_open", "schedule_task"]);
+
+        expect(
+          (yield* lockedDeferring.call("tool_search", { query: "task" })).result?.structuredContent,
+        ).toEqual({ tools: [{ name: "delegate_task", description: "Delegates a task." }] });
+        const proxied = yield* lockedProxy.call("tool_search", { query: "schedule" });
+        expect(proxied.result?.structuredContent).toEqual({ tools: [] });
+        expect(
+          JSON.stringify(
+            yield* lockedProxy.call("tool_call", { name: "schedule_task", arguments: {} }),
+          ),
+        ).toContain("Tool 'schedule_task' not found");
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);

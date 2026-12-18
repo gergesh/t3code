@@ -505,6 +505,74 @@ it.effect("a worker launched by a thread starts with that thread's tool override
   ),
 );
 
+it.effect(
+  "a launch in a project role starts with its brief, model and mode, and tags the thread",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const workspaceRoot = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "t3-launch-role-",
+        });
+        yield* fileSystem.makeDirectory(`${workspaceRoot}/.agents/roles`, { recursive: true });
+        yield* fileSystem.writeFileString(
+          `${workspaceRoot}/.agents/roles/reviewer.md`,
+          "---\nprovider: claudeAgent\nmodel: claude-sonnet\nruntime_mode: approval-required\n---\nReview with care.",
+        );
+        const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+        const { projectId, call } = yield* clientLaunchHarness({
+          runtimeModeCeiling: "full-access",
+          launched,
+          workspaceRoot,
+          providers: [
+            {
+              instanceId: ProviderInstanceId.make("claudeAgent"),
+              driver: ProviderDriverKind.make("claudeAgent"),
+              enabled: true,
+              installed: true,
+              status: "ready",
+              version: null,
+              auth: { status: "authenticated" },
+              checkedAt: "2026-01-01T00:00:00Z",
+              models: [
+                { slug: "claude-opus", name: "Opus", isCustom: false, capabilities: null },
+                { slug: "claude-sonnet", name: "Sonnet", isCustom: false, capabilities: null },
+              ],
+              slashCommands: [],
+              skills: [],
+            },
+          ],
+        });
+
+        yield* call("t3_thread_launch", {
+          projectId,
+          title: "Review",
+          message: "Check it.",
+          role: "reviewer",
+        });
+
+        const launch = launched[0];
+        expect(launch?.modelSelection?.model).toBe("claude-sonnet");
+        expect(launch?.runtimeMode).toBe("approval-required");
+        expect(launch?.initialMessage?.text).toMatch(
+          /^## Your role: @reviewer[\s\S]*Review with care\.[\s\S]*Check it\.$/,
+        );
+
+        const refused = (yield* call("t3_thread_launch", {
+          projectId,
+          title: "Nobody",
+          message: "Hi",
+          role: "ghost",
+        })).at(-1);
+        expect(refused?.isFailure).toBe(true);
+        expect(JSON.stringify(refused?.encodedResult)).toContain(
+          'Role \\"ghost\\" is not defined in .agents/roles',
+        );
+        expect(launched).toHaveLength(1);
+      }),
+    ).pipe(Effect.provide(NodeServices.layer)),
+);
+
 it.effect("a launch with a model its provider does not advertise creates no thread", () =>
   Effect.scoped(
     Effect.gen(function* () {
