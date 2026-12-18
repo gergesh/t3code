@@ -62,7 +62,7 @@ When switching providers or resuming a fork without native history, repeat essen
 
 ## Activity log
 
-Expand a step to inspect commands and output or **Open diff**. Under **Settings → Chat → Tool calls in chat** (**Appearance** on mobile), hide successful calls or select **Zen** to hide intermediate messages too. Approvals, questions and errors remain visible.
+Expand a step to inspect commands and output or **Open diff**. With Claude, a running command has **Move to background**: it keeps running while the agent carries on with its turn, like pressing `Ctrl+B` in Claude Code. Under **Settings → Chat → Tool calls in chat** (**Appearance** on mobile), hide successful calls or select **Zen** to hide intermediate messages too. Approvals, questions and errors remain visible.
 
 On web and desktop, **Settings → Chat → Screen reader announcements** reads progress. **Screen reader window title** exposes thread and project names on shared screens.
 
