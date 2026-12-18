@@ -3088,15 +3088,22 @@ export default function ChatView(props: ChatViewProps) {
   const resumeCompactionAvailable = useDeadlinePassed(resumeCompactionDeadlineMs);
   const resumeCompactionTokens =
     activeContextWindow && resumeCompactionAvailable ? activeContextWindow.usedTokens : null;
-  const [fullHistoryThreadKeys, setFullHistoryThreadKeys] = useState<ReadonlySet<string>>(
+  const promptCache = activeContextWindow
+    ? {
+        provider: selectedProvider,
+        updatedAt: activeContextWindow.updatedAt,
+        promptCacheTtlMs: activeThreadLiveTokenUsage?.promptCacheTtlMs,
+      }
+    : null;
+  const [compactRequestedThreadKeys, setCompactRequestedThreadKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const keepFullHistory = fullHistoryThreadKeys.has(routeThreadKey);
-  const setKeepFullHistory = (threadKey: string, keep: boolean) => {
-    setFullHistoryThreadKeys((current) => {
-      if (current.has(threadKey) === keep) return current;
+  const compactRequested = compactRequestedThreadKeys.has(routeThreadKey);
+  const setCompactRequested = (threadKey: string, requested: boolean) => {
+    setCompactRequestedThreadKeys((current) => {
+      if (current.has(threadKey) === requested) return current;
       const next = new Set(current);
-      if (keep) next.add(threadKey);
+      if (requested) next.add(threadKey);
       else next.delete(threadKey);
       return next;
     });
@@ -3113,11 +3120,11 @@ export default function ChatView(props: ChatViewProps) {
     cancelHeldComposerSend(composerDraftTargetKey);
     focusComposerStable();
   });
-  const toggleKeepFullHistory = () => {
+  const toggleCompactRequested = () => {
     cancelHeldComposerSend(composerDraftTargetKey);
-    setKeepFullHistory(routeThreadKey, !keepFullHistory);
+    setCompactRequested(routeThreadKey, !compactRequested);
   };
-  const toggleKeepFullHistoryStable = useStableCallback(toggleKeepFullHistory);
+  const toggleCompactRequestedStable = useStableCallback(toggleCompactRequested);
   const armFreshSessionStable = useStableCallback(() => armFreshSession(routeThreadKey));
   const handleRestoreThreadBranch = () => {
     if (!canWriteSourceControl) return;
@@ -3632,7 +3639,7 @@ export default function ChatView(props: ChatViewProps) {
     isDraftHeroState,
     panelAnimationsActive,
     panelAnimationDurationMs,
-    keepFullHistory,
+    compactRequested,
     freshSessionAvailable: freshSessionCommandAvailable,
     resumeCompactionTokens,
     usageLimitsKey,
@@ -3661,7 +3668,7 @@ export default function ChatView(props: ChatViewProps) {
     },
     setFeedbackSubmissionsByThreadKey,
     setThreadError,
-    setKeepFullHistory,
+    setCompactRequested,
     anchorNewTurn,
     acknowledgeActiveThreadWoke,
     onSideChat: sideChat.available ? sendSideChatStable : undefined,
@@ -4506,10 +4513,11 @@ export default function ChatView(props: ChatViewProps) {
                                     : composerBannerItems
                                 }
                                 resumeCompactionTokens={resumeCompactionTokens}
-                                keepFullHistory={keepFullHistory}
-                                onToggleKeepFullHistory={toggleKeepFullHistoryStable}
+                                compactRequested={compactRequested}
+                                onToggleCompactRequested={toggleCompactRequestedStable}
                                 sideChatAvailable={sideChat.available}
                                 sideChatDisabledReason={sideChatDisabledReason}
+                                promptCache={promptCache}
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined
                                 }

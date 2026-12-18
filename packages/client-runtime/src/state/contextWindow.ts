@@ -395,3 +395,54 @@ export function compactBeforeSendTokens(input: {
     ? contextWindow.usedTokens
     : null;
 }
+
+/** When Claude's prompt cache for the latest request expires, or null when unknown. */
+function claudePromptCacheExpiry(input: {
+  readonly provider: string | null | undefined;
+  readonly updatedAt: string | null | undefined;
+  readonly promptCacheTtlMs?: number | undefined;
+}): { readonly expiresAtMs: number; readonly estimated: boolean } | null {
+  if (input.provider !== "claudeAgent") return null;
+  const updatedAt = Date.parse(input.updatedAt ?? "");
+  if (!Number.isFinite(updatedAt)) return null;
+  return {
+    expiresAtMs: updatedAt + (input.promptCacheTtlMs ?? CLAUDE_RESUME_COMPACTION_FALLBACK_MS),
+    // A request served fully from cache reports no TTL, so the fallback is a guess.
+    estimated: input.promptCacheTtlMs === undefined,
+  };
+}
+
+function formatMinutes(ms: number, estimated: boolean): string {
+  const minutes = Math.floor(ms / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const text =
+    minutes < 1
+      ? "<1m"
+      : hours === 0
+        ? `${minutes}m`
+        : minutes % 60 === 0
+          ? `${hours}h`
+          : `${hours}h ${minutes % 60}m`;
+  return estimated ? `~${text}` : text;
+}
+
+/** Whether the prompt cache is still warm, and how long until or since it expires. */
+export interface PromptCacheInput {
+  readonly provider: string | null | undefined;
+  readonly updatedAt: string | null | undefined;
+  readonly promptCacheTtlMs?: number | undefined;
+}
+
+export function describePromptCache(
+  input: PromptCacheInput & { readonly now: string },
+): { readonly warm: boolean; readonly duration: string } | null {
+  const expiry = claudePromptCacheExpiry(input);
+  const now = Date.parse(input.now);
+  if (expiry === null || !Number.isFinite(now)) return null;
+  const remainingMs = expiry.expiresAtMs - now;
+  // The UI phrases it: how long until a warm cache expires, or since a cold one did.
+  return {
+    warm: remainingMs > 0,
+    duration: formatMinutes(Math.abs(remainingMs), expiry.estimated),
+  };
+}

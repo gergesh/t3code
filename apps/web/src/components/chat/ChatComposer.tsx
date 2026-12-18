@@ -1,3 +1,4 @@
+import type { PromptCacheInput } from "@t3tools/client-runtime/state/context-window";
 import { copySnapshot } from "./copySnapshot";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { recordingFile } from "../files/voiceWaveform";
@@ -125,7 +126,11 @@ import {
   replaceTextRange,
 } from "../../composer-logic";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
-import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
+import {
+  compactBeforeSendSkipReason,
+  deriveComposerSendState,
+  getAntigravitySendBlockReason,
+} from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
 import {
   dataTransferHasComposerMention,
@@ -526,8 +531,9 @@ export interface ChatComposerProps {
   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
   scrollToEndShown?: boolean;
   resumeCompactionTokens: number | null;
-  keepFullHistory: boolean;
-  onToggleKeepFullHistory: () => void;
+  promptCache: PromptCacheInput | null;
+  compactRequested: boolean;
+  onToggleCompactRequested: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
@@ -1622,11 +1628,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     projectSelectionRequired ||
     environmentUnavailable !== null ||
     (!hasMessageToSend && !showResumeAction);
+  const compactSkipReason = compactBeforeSendSkipReason(prompt);
+  const compactsBeforeSend =
+    props.resumeCompactionTokens !== null && props.compactRequested && compactSkipReason === null;
   const collapsedComposerPrimaryActionLabel = composerSendHeld
     ? gt`Sending when ready`
     : showResumeAction
       ? gt`Resume thread`
-      : props.resumeCompactionTokens !== null && !props.keepFullHistory
+      : compactsBeforeSend
         ? gt`Open composer to compact and send`
         : gt`Send message`;
   const showMobilePendingAnswerActions =
@@ -4993,8 +5002,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onClick={(event) => {
                       event.stopPropagation();
                       if (showResumeAction) onResume();
-                      else if (props.resumeCompactionTokens !== null && !props.keepFullHistory)
-                        expandMobileComposer();
+                      else if (compactsBeforeSend) expandMobileComposer();
                       else submitComposer();
                     }}
                   >
@@ -5327,8 +5335,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     stopRef={footerStopRef}
                     compactBeforeSendTokens={props.resumeCompactionTokens}
                     hideCompactToggle={false}
-                    keepFullHistory={props.keepFullHistory}
-                    onToggleKeepFullHistory={props.onToggleKeepFullHistory}
+                    promptCache={props.promptCache}
+                    compactSkipReason={compactSkipReason}
+                    compactRequested={props.compactRequested}
+                    onToggleCompactRequested={props.onToggleCompactRequested}
                   >
                     {speechControls}
                     <VoiceInputSetup
