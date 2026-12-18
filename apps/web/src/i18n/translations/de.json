@@ -18469,6 +18469,8 @@
   "5c1087e4c251fd0e": "CURSOR_API_KEY wird verwendet. Entferne ihn aus der Umgebung dieses Anbieters, um die Browser-Anmeldung zu nutzen.",
   "8692642720160391": ["Anbietereinstellungen für ", ["provider"], " auf Standard zurücksetzen"],
   "1a0c999db1e9896a": "Anbieter hinzufügen",
+  "36489afa722e05a9": "Could not move the command to the background",
+  "f9cc358de0f1e2bd": "Move to background",
   "5f4280344b1853ea": "Anbieterstatus aktualisieren",
   "2aa206bd0360e04e": [["name"], "-Einrichtung"],
   "adee23dfba3ea5b5": "Gerät, das diesen Anbieter ausführt.",

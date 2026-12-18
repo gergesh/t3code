@@ -19851,6 +19851,8 @@
   "5c1087e4c251fd0e": "Używa CURSOR_API_KEY. Usuń go ze środowiska tego dostawcy, aby użyć logowania przez przeglądarkę.",
   "8692642720160391": ["Przywróć domyślne ustawienia dostawcy ", ["provider"]],
   "1a0c999db1e9896a": "Dodaj dostawcę",
+  "36489afa722e05a9": "Could not move the command to the background",
+  "f9cc358de0f1e2bd": "Move to background",
   "5f4280344b1853ea": "Odśwież status dostawcy",
   "2aa206bd0360e04e": ["Konfiguracja ", ["name"]],
   "adee23dfba3ea5b5": "Urządzenie, na którym działa ten dostawca.",

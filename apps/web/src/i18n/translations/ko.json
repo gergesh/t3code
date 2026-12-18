@@ -17410,6 +17410,8 @@
   "5c1087e4c251fd0e": "CURSOR_API_KEY를 사용 중입니다. 브라우저 로그인을 사용하려면 이 제공자의 환경에서 제거하세요.",
   "8692642720160391": [["provider"], " 제공자 설정 기본값으로 재설정"],
   "1a0c999db1e9896a": "제공자 추가",
+  "36489afa722e05a9": "Could not move the command to the background",
+  "f9cc358de0f1e2bd": "Move to background",
   "5f4280344b1853ea": "제공자 상태 새로 고침",
   "2aa206bd0360e04e": [["name"], " 설정"],
   "adee23dfba3ea5b5": "이 제공자를 실행하는 기기입니다.",

@@ -37,6 +37,7 @@ import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { FileReadResult } from "./FileReadResult";
 import { FileSearchResults } from "./FileSearchResults";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
+import { MoveCommandToBackgroundButton } from "./MoveCommandToBackgroundButton";
 import { resolveExternalWebLinkHref } from "./externalLinkContextMenu";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ShellCommandBlock } from "./ShellCommandBlock";
@@ -438,6 +439,17 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
             <ToolOutput {...outputState} />
           )}
         </ShellCommandBlock>
+      ) : null}
+
+      {item.type === "command_execution" &&
+      item.status === "running" &&
+      item.monitor !== true &&
+      props.source === undefined ? (
+        <MoveCommandToBackgroundButton
+          environmentId={props.environmentId}
+          threadId={props.projectedItem.sourceThreadId}
+          itemId={props.projectedItem.sourceItemId}
+        />
       ) : null}
 
       {item.type === "file_change" && filePaths ? (

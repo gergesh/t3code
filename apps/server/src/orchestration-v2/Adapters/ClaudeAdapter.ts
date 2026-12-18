@@ -17571,6 +17571,22 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 );
             }),
           },
+          moveCommandToBackground: Effect.fn("ClaudeAdapter.moveCommandToBackground")(function* ({
+            providerThread,
+            toolUseId,
+          }) {
+            const liveQuery = yield* liveQueryForThread(providerThread);
+            return yield* liveQuery.query.backgroundTasks(toolUseId).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterProtocolError({
+                    driver: CLAUDE_PROVIDER,
+                    detail: "Moving the command to the background failed",
+                    cause,
+                  }),
+              ),
+            );
+          }),
           stopTask: Effect.fn("ClaudeAdapter.stopTask")(function* ({ providerThread, taskId }) {
             const liveQuery = Option.getOrUndefined(
               yield* liveQueryForThread(providerThread).pipe(Effect.option),

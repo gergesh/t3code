@@ -17112,6 +17112,8 @@
   "5c1087e4c251fd0e": "正在使用 CURSOR_API_KEY。若要用浏览器登录，请从此提供方的环境中移除该变量。",
   "8692642720160391": ["重置 ", ["provider"], " 提供方设置为默认值"],
   "1a0c999db1e9896a": "添加提供方",
+  "36489afa722e05a9": "Could not move the command to the background",
+  "f9cc358de0f1e2bd": "Move to background",
   "5f4280344b1853ea": "刷新提供方状态",
   "2aa206bd0360e04e": [["name"], " 设置"],
   "adee23dfba3ea5b5": "运行此提供方的设备。",
