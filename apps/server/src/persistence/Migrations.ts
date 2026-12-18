@@ -550,6 +550,7 @@ const migrationEntries = [
   [190, "LaunchNotices", () => import("./Migrations/190_LaunchNotices.ts")],
   [191, "SubagentThreadIndex", () => import("./Migrations/191_SubagentThreadIndex.ts")],
   [192, "RunInstanceExecutionOrder", () => import("./Migrations/192_RunInstanceExecutionOrder.ts")],
+  [193, "MediaComments", () => import("./Migrations/193_MediaComments.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -633,6 +634,31 @@ const manifestNames = new Map<number, string>(migrationManifest);
 export const BUILD_MIGRATION_HEAD = Math.max(...migrationManifest.map(([id]) => id));
 type MigrationRow = { readonly id: number; readonly name: string };
 
+// Fork-only migrations move past upstream's whenever the fork is rebased. Their statements are
+// idempotent, so a row recorded at an old id is forgotten and the migration runs again at its new
+// id; otherwise the old row would hide upstream's migrations that took that id.
+const FORK_MIGRATION_NAMES: ReadonlySet<string> = new Set(["MediaComments"]);
+const forkMigrationIds = new Map<string, number>(
+  migrationManifest.flatMap(([id, name]) => (FORK_MIGRATION_NAMES.has(name) ? [[name, id]] : [])),
+);
+const isMovedForkMigration = ({ id, name }: MigrationRow) =>
+  forkMigrationIds.has(name) && forkMigrationIds.get(name) !== id;
+
+const forgetMovedForkMigrations = Effect.fn("forgetMovedForkMigrations")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const tables = yield* sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
+  `;
+  if (tables.length === 0) return;
+  const recorded = yield* sql<MigrationRow>`
+    SELECT migration_id AS id, name FROM effect_sql_migrations ORDER BY migration_id
+  `;
+  // Only a moved row writes, so a current database can still be checked read-only.
+  for (const { id, name } of recorded.filter(isMovedForkMigration)) {
+    yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${id} AND name = ${name}`;
+  }
+});
+
 // A track switch is safe only when this build knows the recorded V2 history. Older
 // databases can have site-local migrations before V2, so those remain warnings.
 export function checkMigrationHistory(
@@ -687,9 +713,9 @@ export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
   if (tables.length === 0) return { latest: 0, preview: false };
-  const recorded = yield* sql<MigrationRow>`
+  const recorded = (yield* sql<MigrationRow>`
     SELECT migration_id AS id, name FROM effect_sql_migrations ORDER BY migration_id
-  `;
+  `).filter((row) => !isMovedForkMigration(row));
   const result = checkMigrationHistory(recorded, throughId);
   if (result.reason !== undefined) {
     return yield* new UnsupportedMigrationHistoryError({
@@ -742,6 +768,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   toMigrationInclusive,
 }: RunMigrationsOptions = {}) {
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
+  yield* forgetMovedForkMigrations();
   const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
   // The desktop waits past its readiness budget until the finished line follows this one.
   if (preview || latestRecordedId < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {
