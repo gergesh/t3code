@@ -583,11 +583,11 @@ describe("Working shelf (beta)", () => {
     const items: readonly SidebarListItem[] = [
       marker("pinned-header"),
       row("p1", "pinned"),
+      marker("working-header"),
+      row("w1", "working"),
       marker("pinned-divider"),
       row("a1", "active"),
       row("a2", "active"),
-      marker("working-header"),
-      row("w1", "working"),
       marker("settled-header"),
       row("s1", "settled"),
     ];
@@ -600,6 +600,32 @@ describe("Working shelf (beta)", () => {
         activeOrder: ["a1", "a2", "p1"],
       });
       expect(resolveSidebarDropVerb("active", "working")).toBeNull();
+    });
+
+    it("leaves Active unordered when it is sorted by latest message", () => {
+      const items: readonly SidebarListItem[] = [
+        marker("pinned-header"),
+        row("p1", "pinned"),
+        marker("pinned-divider"),
+        row("a1", "active"),
+        row("a2", "active"),
+        marker("settled-header"),
+        row("s1", "settled"),
+      ];
+      const plan = (activeKey: string, activeSection: "active" | "settled", over: string) =>
+        planSidebarThreadDrop({
+          activeKey,
+          activeSection,
+          target: resolveSidebarDropTarget(items, activeKey, over)!,
+          pinnedOrder: ["p1"],
+          pinnedKeysById: new Map(),
+          activeOrder: ["a1", "a2"],
+          activeKeysById: new Map(),
+          reorderableKeys: new Set(),
+          activeArranged: false,
+        });
+      expect(plan("a2", "active", "a1")).toEqual({ kind: "none" });
+      expect(plan("s1", "settled", "a1")).toMatchObject({ kind: "move-active", assignments: [] });
     });
 
     describe("thread groups", () => {

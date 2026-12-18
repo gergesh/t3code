@@ -456,7 +456,7 @@ function ThreadListSection(props: {
   );
 }
 
-const ThreadListSectionDivider = memo(function ThreadListSectionDivider(props: {
+export const ThreadListSectionDivider = memo(function ThreadListSectionDivider(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
 }) {
