@@ -19,7 +19,7 @@ import {
   RELAY_LINK_PROOF_TYP,
   verifyRelayJwt,
 } from "@t3tools/shared/relayJwt";
-import { and, eq, gt, inArray, lt, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, lte, notInArray, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -308,14 +308,8 @@ export const layerStore = Layer.effect(
                 eq(t.status, "pending"),
                 gt(t.expiresAt, now),
               );
-              // Two keys can swap recipients. Lock both sets in the same order before changing
-              // either one, including expired rows still covered by the active-key index.
-              yield* db
-                .select({ requestId: t.requestId })
-                .from(t)
-                .where(or(forKey, pendingForAddress))
-                .orderBy(t.requestId)
-                .for("update");
+              // Upstream locks both keys' rows here with `for update`; the relay's Durable Object
+              // runs one transaction at a time, so they cannot change underneath this one.
               // Frees the active-key unique index from rows that expired before the cron ran.
               yield* db
                 .update(t)

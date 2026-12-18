@@ -26,6 +26,7 @@ import * as ClerkHttpClient from "../auth/ClerkHttpClient.ts";
 import * as IdentityProvider from "../auth/IdentityProvider.ts";
 import * as RelayConfiguration from "../Config.ts";
 import * as RelayDb from "../db.ts";
+import * as EnvironmentConnector from "../environments/EnvironmentConnector.ts";
 import * as HostRequests from "../environments/HostRequests.ts";
 import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
 import * as ManagedEndpointReleaseQueue from "../environments/ManagedEndpointReleaseQueue.ts";
@@ -41,6 +42,7 @@ import {
   RelayTunnelReleaseQueue,
 } from "../queues.ts";
 import * as RelayRuntime from "../runtime.ts";
+import * as SharedCache from "../SharedCache.ts";
 import { ManagedEndpointZone, RelayDeploymentConfig } from "../zone.ts";
 import * as ApiPause from "./apiPause.ts";
 import { withExecute } from "./relayDb.ts";
@@ -92,6 +94,10 @@ const CloudMintKeyPair = Alchemy.KeyPair("CloudMintKeyPair").pipe(
 const ApnsDeliveryJobSigningSecret = Alchemy.makeRandom("ApnsDeliveryJobSigningSecret", {
   bytes: 32,
 });
+// The same resource as the Worker's, so both sign and check connector tokens with one key.
+const ManagedEndpointConnectorTokenKey = Alchemy.makeRandom("ManagedEndpointConnectorTokenKey", {
+  bytes: 32,
+});
 
 export const layer = RelayObject.make(
   Effect.gen(function* () {
@@ -102,6 +108,7 @@ export const layer = RelayObject.make(
     const cloudMintKeyPair = yield* CloudMintKeyPair;
     const managedEndpointZone = yield* ManagedEndpointZone;
     const randomApnsDeliveryJobSigningSecret = yield* ApnsDeliveryJobSigningSecret;
+    const randomConnectorTokenKey = yield* ManagedEndpointConnectorTokenKey;
     const observability = yield* SelfHosting.SelfHostedObservability;
     const migrations = yield* Cloudflare.SqlMigrations(RELAY_MIGRATIONS_DIR);
     // HttpApiBuilder declares these for multipart uploads; Alchemy's platform services supply them.
@@ -125,6 +132,7 @@ export const layer = RelayObject.make(
       ),
     );
     const apnsDeliveryJobSigningSecret = yield* randomApnsDeliveryJobSigningSecret;
+    const connectorTokenKey = yield* randomConnectorTokenKey;
     const apnsDeliveryQueueSender = yield* Cloudflare.Queues.WriteQueue(apnsDeliveryQueue);
     const fcmDeliveryQueueSender = yield* Cloudflare.Queues.WriteQueue(fcmDeliveryQueue);
     const tunnelReleaseQueueSender = yield* Cloudflare.Queues.WriteQueue(tunnelReleaseQueue);
@@ -203,6 +211,13 @@ export const layer = RelayObject.make(
         },
       },
     );
+    const connectProofRateLimit = yield* Cloudflare.RateLimit("CONNECT_PROOF_RATE_LIMIT", {
+      namespaceId: 1006,
+      simple: {
+        limit: EnvironmentConnector.CONNECT_PROOF_RATE_LIMIT.limit,
+        period: EnvironmentConnector.CONNECT_PROOF_RATE_LIMIT.periodSeconds,
+      },
+    });
     const mobileSourceMaps = yield* Cloudflare.R2.ReadBucket(observability.mobileSourceMaps);
     const mobileTelemetryAxiom = Option.isNone(observability.axiom)
       ? Option.none()
@@ -248,6 +263,7 @@ export const layer = RelayObject.make(
           managedEndpointCleanupMode,
           legacyManagedEndpointCleanupMode,
           ...(legacyTunnelGraceMinutes === undefined ? {} : { legacyTunnelGraceMinutes }),
+          managedEndpointConnectorTokenKey: yield* connectorTokenKey,
           ...(t3ChatLinkSecret
             ? { t3Chat: { baseUrl: t3ChatBaseUrl, linkSecret: t3ChatLinkSecret } }
             : {}),
@@ -351,6 +367,7 @@ export const layer = RelayObject.make(
             layerApnsQueueSender,
             layerFcmQueueSender,
             layerTunnelReleaseQueueSender,
+            SharedCache.layerCloudflare(relayPublicOrigin),
           ),
         ),
         Layer.provideMerge(
@@ -401,6 +418,11 @@ export const layer = RelayObject.make(
             "relay.agent_activity.rate_limiter_failed_open",
           ),
         },
+      );
+
+      const layerConnectProofRateLimiter = Layer.succeed(
+        EnvironmentConnector.ConnectProofRateLimiter,
+        { allow: allowWith(connectProofRateLimit, "relay.connect.rate_limiter_failed_open") },
       );
 
       const mobileSourceMapLookups = yield* MobileTelemetry.SourceMaps.pipe(
@@ -468,6 +490,7 @@ export const layer = RelayObject.make(
           Layer.mergeAll(
             layerHostRequestRateLimiter,
             layerAgentActivityPublishRateLimiter,
+            layerConnectProofRateLimiter,
             layerHookRateLimiter,
             layerMobileTelemetry,
           ),

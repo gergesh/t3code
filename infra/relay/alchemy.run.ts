@@ -1,4 +1,3 @@
-import * as AWS from "@alchemy.run/aws";
 // oxlint-disable effecttsgo/layer-merge-all-with-dependencies -- Alchemy provider helpers expose framework-owned any requirements.
 import * as Alchemy from "alchemy";
 import * as Output from "alchemy/Output";
@@ -26,10 +25,9 @@ export default Alchemy.Stack(
       Cloudflare.providers(),
       PreviewTunnelSweepProvider(),
     ),
-    // Secrets are sealed client-side under infra/state-key's KMS key before they reach the store.
-    state: Cloudflare.state().pipe(
-      Layer.provide(AWS.stateEncryption({ kmsKeyId: "alias/t3code-alchemy-state" })),
-    ),
+    // Self-hosted stages keep Alchemy state unsealed in Cloudflare, as the first deploy did; sealing
+    // needs infra/state-key's AWS KMS key.
+    state: Cloudflare.state(),
   },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;

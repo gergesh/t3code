@@ -9,6 +9,7 @@ import * as ApnsDeliveries from "../src/agentActivity/ApnsDeliveries.ts";
 import * as DeliveryAttempts from "../src/agentActivity/DeliveryAttempts.ts";
 import * as RelaySchema from "../src/persistence/schema.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
+import * as SqliteRelayDb from "../testkit/SqliteRelayDb.ts";
 import * as Story from "../testkit/story/Story.ts";
 
 const decodeJson = (text: string) => JSON.parse(text) as Record<string, unknown>;
@@ -649,15 +650,15 @@ describe("Spec: Agent Activity, Mobile Devices, APNs, FCM, and Pruning", () => {
       Story.ok(),
       Story.do("give the link a new key after the job lists activity", ({ ctx }) =>
         Effect.sync(() => {
-          const query = ctx.pg.query.bind(ctx.pg);
-          ctx.pg.query = async (text, ...rest) => {
-            const result = await query<never>(text, ...rest);
-            if (text.includes("relay_agent_activity_rows") && text.startsWith("select")) {
-              ctx.pg.query = query;
-              await query("update relay_environment_links set environment_public_key = 'new key'");
-            }
-            return result;
-          };
+          let relinked = false;
+          SqliteRelayDb.afterStatement(ctx.sqlite, (text) => {
+            if (relinked || !text.startsWith("select")) return;
+            if (!text.includes("relay_agent_activity_rows")) return;
+            relinked = true;
+            ctx.sqlite.exec(
+              "update relay_environment_links set environment_public_key = 'new key'",
+            );
+          });
         }),
       ),
       Story.drainFcm({ processed: 1, acked: 1, retried: 0 }),

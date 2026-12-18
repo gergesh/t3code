@@ -8,10 +8,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
-import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import * as RelayDb from "../db.ts";
-import { PLAN_SEPARATELY } from "../persistence/planSeparately.ts";
 import { relayAgentActivityRows, relayEnvironmentLinks } from "../persistence/schema.ts";
 import { MAX_AGENT_ACTIVITY_ROW_TTL_MS } from "./agentActivityPayloads.ts";
 
@@ -95,21 +93,10 @@ const encodeRelayAgentActivityStateJson = Schema.encodeEffect(
 
 const decodeRelayAgentActivityState = Schema.decodeUnknownOption(RelayAgentActivityStateSchema);
 
-// Takes its table's name, so callers select from `relayAgentActivityRows`. Narrow by thread here:
-// Postgres cannot push an outer filter into a separately planned subquery.
-const rowsOfLinkedEnvironment = (threadId?: string) =>
-  new QueryBuilder()
-    .select()
-    .from(relayAgentActivityRows)
-    .where(
-      and(
-        eq(relayAgentActivityRows.environmentId, relayEnvironmentLinks.environmentId),
-        eq(relayAgentActivityRows.environmentPublicKey, relayEnvironmentLinks.environmentPublicKey),
-        threadId === undefined ? undefined : eq(relayAgentActivityRows.threadId, threadId),
-      ),
-    )
-    .offset(PLAN_SEPARATELY)
-    .as("relay_agent_activity_rows");
+const rowOfLinkedEnvironment = and(
+  eq(relayAgentActivityRows.environmentId, relayEnvironmentLinks.environmentId),
+  eq(relayAgentActivityRows.environmentPublicKey, relayEnvironmentLinks.environmentPublicKey),
+);
 
 const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
@@ -129,13 +116,16 @@ const make = Effect.gen(function* () {
       const now = yield* DateTime.now;
       const stateJson =
         input.state === null
-          ? sql`'null'::jsonb`
+          ? sql`'null'`
           : yield* encodeRelayAgentActivityStateJson(input.state).pipe(
               Effect.flatMap(decodeJsonString),
               Effect.map(Function.cast<unknown, RelayAgentActivityState>),
               Effect.mapError(persistenceError),
             );
       const row = relayAgentActivityRows;
+      // Postgres `stored @> excluded.proof_jtis` on JSON arrays: every new jti is already stored.
+      const containsAll = (stored: typeof row.proofJtis) =>
+        sql`(${stored} is not null and not exists (select 1 from json_each(excluded.proof_jtis) as e where e.value not in (select value from json_each(${stored}))))`;
       const inWindow = sql`${row.proofWindowStart} > excluded.proof_window_start - ${sql.raw(String(PROOF_WINDOW_SECONDS))}`;
       const written = yield* (
         db
@@ -158,10 +148,11 @@ const make = Effect.gen(function* () {
               stateJson: sql`excluded.state_json`,
               updatedAt: sql`excluded.updated_at`,
               proofWindowStart: sql`case when ${inWindow} then ${row.proofWindowStart} else excluded.proof_window_start end`,
-              proofJtis: sql`case when ${inWindow} then ${row.proofJtis} || excluded.proof_jtis else excluded.proof_jtis end`,
+              // SQLite stores the jti arrays as JSON text; this concatenates them.
+              proofJtis: sql`case when ${inWindow} then (select json_group_array(value) from (select value from json_each(${row.proofJtis}) union all select value from json_each(excluded.proof_jtis))) else excluded.proof_jtis end`,
               previousProofJtis: sql`case when ${inWindow} then ${row.previousProofJtis} else ${row.proofJtis} end`,
             },
-            setWhere: sql`not coalesce(${row.proofJtis} @> excluded.proof_jtis, false) and not coalesce(${row.previousProofJtis} @> excluded.proof_jtis, false)`,
+            setWhere: sql`not ${containsAll(row.proofJtis)} and not ${containsAll(row.previousProofJtis)}`,
           })
           .returning({ threadId: row.threadId })
           .pipe(Effect.mapError(persistenceError))
@@ -186,7 +177,7 @@ const make = Effect.gen(function* () {
         and(
           or(
             and(
-              sql`(${relayAgentActivityRows.stateJson} ->> 'phase' IN ('completed', 'failed') or jsonb_typeof(${relayAgentActivityRows.stateJson}) = 'null')`,
+              sql`(${relayAgentActivityRows.stateJson} ->> 'phase' IN ('completed', 'failed') or json_type(${relayAgentActivityRows.stateJson}) = 'null')`,
               lt(relayAgentActivityRows.updatedAt, terminalBefore),
             ),
             lt(relayAgentActivityRows.updatedAt, expiredBefore),
@@ -211,7 +202,7 @@ const make = Effect.gen(function* () {
       return yield* db
         .select({ stateJson: relayAgentActivityRows.stateJson })
         .from(relayEnvironmentLinks)
-        .crossJoinLateral(rowsOfLinkedEnvironment())
+        .innerJoin(relayAgentActivityRows, rowOfLinkedEnvironment)
         .where(
           and(
             eq(relayEnvironmentLinks.userId, input.userId),
@@ -238,7 +229,10 @@ const make = Effect.gen(function* () {
       return yield* db
         .select({ stateJson: relayAgentActivityRows.stateJson })
         .from(relayEnvironmentLinks)
-        .crossJoinLateral(rowsOfLinkedEnvironment(input.threadId))
+        .innerJoin(
+          relayAgentActivityRows,
+          and(rowOfLinkedEnvironment, eq(relayAgentActivityRows.threadId, input.threadId)),
+        )
         .where(
           and(
             eq(relayEnvironmentLinks.userId, input.userId),

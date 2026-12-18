@@ -61,7 +61,6 @@ import { refreshDeliveryProof } from "../../src/hooks/deliveryProof.ts";
 import * as MobileTelemetry from "../../src/mobileTelemetry/MobileTelemetry.ts";
 import * as RelayRuntime from "../../src/runtime.ts";
 import * as SharedCache from "../../src/SharedCache.ts";
-import * as PGliteRelayDb from "../PGliteRelayDb.ts";
 import * as SqliteRelayDb from "../SqliteRelayDb.ts";
 import * as Crypto from "./Crypto.ts";
 

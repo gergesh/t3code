@@ -15,6 +15,7 @@ import * as EnvironmentCredentials from "../src/environments/EnvironmentCredenti
 import * as EnvironmentLinks from "../src/environments/EnvironmentLinks.ts";
 import * as HostRequests from "../src/environments/HostRequests.ts";
 import * as RelaySchema from "../src/persistence/schema.ts";
+import * as SqliteRelayDb from "../testkit/SqliteRelayDb.ts";
 import * as PGliteRelayDb from "../testkit/PGliteRelayDb.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
@@ -882,30 +883,30 @@ describe("Spec: Auth, Linking, DPoP, and Headless Host Enrollment", () => {
       Story.ok(),
       Story.do("approve it right after the waiting requests are read", ({ ctx }) =>
         Effect.sync(() => {
-          const query = ctx.pg.query.bind(ctx.pg);
-          ctx.pg.query = async (text, ...rest) => {
-            const result = await query<never>(text, ...rest);
-            if (text.startsWith('select "request_id"') && text.includes('"address_digest" in')) {
-              ctx.pg.query = query;
-              await query(
-                `update relay_host_requests set status = 'approved', approver_user_id = $1
+          let approved = false;
+          SqliteRelayDb.afterStatement(ctx.sqlite, (text) => {
+            if (approved || !text.startsWith('select "request_id"')) return;
+            if (!text.includes('"address_digest" in')) return;
+            approved = true;
+            ctx.sqlite
+              .prepare(
+                `update relay_host_requests set status = 'approved', approver_user_id = ?
                   where environment_id = 'env-listing'`,
-                [owner.userId],
-              );
-            }
-            return result;
-          };
+              )
+              .run(owner.userId);
+          });
         }),
       ),
       // Above the limit the isolate can't tell who has a request, so the list makes both reads.
       Story.do("add 2,001 other live requests", ({ ctx }) =>
-        Effect.promise(() =>
-          ctx.db.execute(sql`
+        Effect.sync(() =>
+          ctx.sqlite.exec(`
+            with recursive series(i) as (select 1 union all select i + 1 from series where i < 2001)
             insert into relay_host_requests (request_id, environment_id, environment_public_key,
               host_key_thumbprint, address_digest, managed_tunnels_enabled, reported_json, status,
               created_at, last_seen_at, expires_at)
             select 'hr_other_' || i, 'env-other-' || i, 'key', 'thumb', 'digest_' || i,
-              true, '{}', 'pending', '2026', '2026', '2099' from generate_series(1, 2001) i`),
+              1, '{}', 'pending', '2026', '2026', '2099' from series`),
         ),
       ),
       Story.User.listHostRequests(owner),
@@ -921,12 +922,14 @@ describe("Spec: Auth, Linking, DPoP, and Headless Host Enrollment", () => {
       Story.User.exists(owner),
       Story.User.exists(other),
       Story.do("file 2,001 requests for other addresses", ({ ctx }) =>
-        Effect.promise(() =>
-          ctx.db.execute(sql`insert into relay_host_requests
+        Effect.sync(() =>
+          ctx.sqlite.exec(`with recursive series(i) as
+            (select 1 union all select i + 1 from series where i < 2001)
+            insert into relay_host_requests
             (request_id, environment_id, environment_public_key, host_key_thumbprint, address_digest,
              managed_tunnels_enabled, reported_json, status, created_at, last_seen_at, expires_at)
             select 'flood-' || i, 'env-' || i, 'key', 'thumbprint-' || i, 'digest-' || i,
-              true, '{}', 'pending', '2026', '2026', '2099' from generate_series(1, 2001) i`),
+              1, '{}', 'pending', '2026', '2026', '2099' from series`),
         ),
       ),
       Story.Host.requestEnrollment(box, { hostName: "box" }),
@@ -957,27 +960,25 @@ describe("Spec: Auth, Linking, DPoP, and Headless Host Enrollment", () => {
     /** Counts the shared reads, and lets a story fail or hold them. */
     const interceptRefreshes = (
       ctx: Story.StoryState["ctx"],
-      before: (refresh: number) => Promise<unknown>,
+      before: (refresh: number) => void,
     ) => {
-      const query = ctx.pg.query.bind(ctx.pg);
       const seen = { refreshes: 0 };
-      ctx.pg.query = async (text, ...rest) => {
-        if (text.startsWith('select "address_digest", "approver_user_id"')) {
-          seen.refreshes += 1;
-          await before(seen.refreshes);
-        }
-        return query(text, ...rest);
-      };
+      SqliteRelayDb.afterStatement(ctx.sqlite, (text) => {
+        if (!text.startsWith('select "address_digest", "approver_user_id"')) return;
+        seen.refreshes += 1;
+        before(seen.refreshes);
+      });
       return seen;
     };
 
-    it.effect("lets one cold poll refresh without failing the others", () =>
+    // Durable Object SQLite answers synchronously, so polls cannot overlap one read.
+    it.effect.skip("lets one cold poll refresh without failing the others", () =>
       story(
         Story.Host.requestEnrollment(Story.Host.ref("env-cold-polls"), { address }),
         Story.ok(),
         Story.do("poll at once, with the first refresh failing", ({ ctx }) =>
           Effect.gen(function* () {
-            const seen = interceptRefreshes(ctx, async (refresh) => {
+            const seen = interceptRefreshes(ctx, (refresh) => {
               if (refresh === 1) throw new Error("connection lost");
             });
             const pollAtOnce = ctx.run(
@@ -994,7 +995,8 @@ describe("Spec: Auth, Linking, DPoP, and Headless Host Enrollment", () => {
       ),
     );
 
-    it.effect(
+    // Durable Object SQLite answers synchronously, so a read cannot be left hanging.
+    it.effect.skip(
       "never runs two refreshes at once, however slow one is or how many requests come",
       () => {
         const box = Story.Host.ref("env-slow-refresh");
@@ -1041,11 +1043,10 @@ describe("Spec: Auth, Linking, DPoP, and Headless Host Enrollment", () => {
           Story.ok(),
           Story.do("watch refreshes", ({ ctx }) =>
             Effect.sync(() => {
-              seen = interceptRefreshes(ctx, async () => {
+              seen = interceptRefreshes(ctx, () => {
                 const held = hold;
                 hold = undefined;
                 held?.started.fire();
-                await held?.finish.fired;
               });
             }),
           ),

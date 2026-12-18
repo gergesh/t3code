@@ -5,8 +5,8 @@ import * as Effect from "effect/Effect";
 import * as SqliteRelayDb from "../../testkit/SqliteRelayDb.ts";
 import * as RelaySchema from "../persistence/schema.ts";
 
-// Upstream edits schema.ts with a Postgres migration; this fails until `drizzle-kit generate`
-// (see the relay README) adds the matching SQLite one.
+// Replays the full history from the deployed baseline. Upstream edits schema.ts with a Postgres
+// migration; this fails until `drizzle-kit generate` (see SELF_HOSTED.md) adds the SQLite one.
 describe("SQLite migrations", () => {
   it.effect("create every table, column, and index in schema.ts", () =>
     Effect.gen(function* () {
@@ -18,17 +18,26 @@ describe("SQLite migrations", () => {
       for (const table of tables) {
         const config = getTableConfig(table);
         const columns = query(`pragma table_info(${config.name})`);
+        // `add column` appends, so a column upstream adds mid-table lands last; order is unused.
+        const byName = (a: { name: unknown }, b: { name: unknown }) =>
+          String(a.name).localeCompare(String(b.name));
         expect(
-          columns.map((column) => ({
-            name: column.name,
-            notNull: column.notnull === 1 || Number(column.pk) > 0,
-          })),
+          columns
+            .map((column) => ({
+              name: column.name,
+              type: String(column.type).toLowerCase(),
+              notNull: column.notnull === 1 || Number(column.pk) > 0,
+            }))
+            .toSorted(byName),
           config.name,
         ).toEqual(
-          config.columns.map((column) => ({
-            name: column.name,
-            notNull: column.notNull || column.primary,
-          })),
+          config.columns
+            .map((column) => ({
+              name: column.name,
+              type: column.getSQLType().toLowerCase(),
+              notNull: column.notNull || column.primary,
+            }))
+            .toSorted(byName),
         );
         const indexes = query(`pragma index_list(${config.name})`).filter(
           (index) => index.origin === "c",
