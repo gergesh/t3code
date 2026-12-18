@@ -56,8 +56,9 @@ for (const args of [
   ["thread", "--help"],
   ["thread", "start", "--help"],
   ["workflow", "--help"],
-  // Last, because project commands load auth up front.
+  // Last, because project and tui commands load auth up front.
   ["project", "--help"],
+  ["tui", "--help"],
 ]) {
   if (args[0] === "project") deferred.delete(authUrl);
   await Effect.runPromise(runCliWith(args, { version: "0.0.0" }).pipe(Effect.provide(layer)));
