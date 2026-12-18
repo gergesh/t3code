@@ -19,7 +19,7 @@ import {
   text,
   uniqueIndex,
   varchar,
-} from "drizzle-orm/pg-core";
+} from "./sqliteCore.ts";
 
 export const relayMobileDevices = pgTable(
   "relay_mobile_devices",

@@ -63,7 +63,7 @@ const make = Effect.gen(function* () {
         .onConflictDoUpdate({
           target: relayUpstreamApiPauses.api,
           set: {
-            pausedUntilMs: sql`greatest(${relayUpstreamApiPauses.pausedUntilMs}, excluded.paused_until_ms)`,
+            pausedUntilMs: sql`max(${relayUpstreamApiPauses.pausedUntilMs}, excluded.paused_until_ms)`,
           },
         })
         .pipe(

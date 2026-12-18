@@ -1,3 +1,4 @@
+import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import type {
   RelayClientEnvironmentRecord,
   RelayEnvironmentLinkProofPayload,

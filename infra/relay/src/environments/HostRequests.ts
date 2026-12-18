@@ -338,7 +338,7 @@ export const layerStore = Layer.effect(
                 return { _tag: "reused", row: reused! } satisfies HostRequestCreateResult;
               }
               const [recent] = yield* db
-                .select({ count: sql<number>`count(*)::int` })
+                .select({ count: sql<number>`cast(count(*) as integer)` })
                 .from(t)
                 .where(
                   and(
