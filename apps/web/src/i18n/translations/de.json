@@ -6747,6 +6747,8 @@
   "5c9546c1890c92e4": "Einstellungen",
   "12f9d264060c664a": "In Nachrichten",
   "f201ccf0028e4ba8": "Verzeichnisse",
+  "a929214e6a82581e": ["Browse ", ["path"]],
+  "afb784f162ffb9d8": "Recent directories",
   "21909c9df33e218b": "Aktionen",
   "3ec25100b0f3be83": "Letzte Threads",
   "44f7c61f6dae5296": "Befehle, Projekte und Threads durchsuchen...",

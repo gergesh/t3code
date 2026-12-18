@@ -35,6 +35,7 @@ Select **Cancel** during **Push** or **Commit & push** to stop the action. This 
 ## Start, clone, or publish a project
 
 - **New project**: Run **New project** from the command palette (`Cmd/Ctrl+K`) or **Add Project** to initialize a new Git repo in `~/.t3/projects/<slug>` with a README, icon, and first commit (optionally creating a private GitHub repo).
+- **Add a local folder**: Choose **Add Project** and type or browse to its path. If that machine uses [zoxide](https://github.com/ajeetdsouza/zoxide), fasd, or z, the path starts empty and **Recent directories** lists the folders you visit most there. Type words, like `t3`, to search them anywhere on the machine, or start a path, like `~/code/t3`, to browse. **Browse ~/** starts from your home folder.
 - **Clone**: Use **Add Project** to pick a host (enable non-GitHub hosts in **Settings → Source control & issues**) or paste a Git URL or web page URL. Cloning runs in the background so you can draft your first prompt immediately; falls back to HTTPS if SSH auth fails, and to SSH if GitHub HTTPS auth fails. Enable **Clone into host folders** (**Settings → Threads**, or **Source control** on mobile) for `ghq`-style `<host>/<owner>/<repo>` paths.
 - **Publish**: For a local repo without a remote, choose **Publish Repository** in [Git actions](#show-git-actions) to create the remote, add `origin`, and push commits.
 
