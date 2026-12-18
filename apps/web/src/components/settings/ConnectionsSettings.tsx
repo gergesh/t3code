@@ -48,6 +48,7 @@ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsL
 import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
 import { useSearchableSetting } from "./settingsSearch";
+import { FolderSharesSettings } from "../folders/FolderSharesSettings";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
@@ -1550,6 +1551,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               canWrite={canWriteAccess}
               requestRevoke={requestConnectRevoke}
             />
+          ) : null}
+          {canWriteAccess ? (
+            <FolderSharesSettings environmentId={accessEnvironmentId} canWrite={canWriteAccess} />
           ) : null}
           <RevokeConnectDeviceDialog
             request={pendingConnectRevoke}

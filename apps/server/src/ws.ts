@@ -174,6 +174,7 @@ import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
+import * as FolderShareService from "./folderShare/FolderShareService.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
   SHELL_EVENT_BATCH_SIZE,
@@ -3386,6 +3387,7 @@ const layerWsRpc = (
         const secretRequests = yield* SecretRequests.SecretRequests;
         const feedbackStore = yield* FeedbackStore.FeedbackStore;
         const guestShares = yield* GuestShareService.GuestShareService;
+        const folderShares = yield* FolderShareService.FolderShareService;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -4001,6 +4003,11 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(guestShares.create(input)),
             ),
+          [WS_METHODS.foldersList]: (input) => folderShares.browse(input),
+          [WS_METHODS.folderSharesCreate]: (input) => folderShares.create(input),
+          [WS_METHODS.folderSharesList]: () =>
+            folderShares.list.pipe(Effect.map((shares) => ({ shares }))),
+          [WS_METHODS.folderSharesRevoke]: ({ id }) => folderShares.revoke(id),
           [WS_METHODS.secretsAnswerRequest]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(secretRequests.answer(input)),

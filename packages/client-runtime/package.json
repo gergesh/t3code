@@ -328,6 +328,10 @@
       "types": "./src/state/filesystem.ts",
       "default": "./src/state/filesystem.ts"
     },
+    "./state/folders": {
+      "types": "./src/state/folders.ts",
+      "default": "./src/state/folders.ts"
+    },
     "./state/git": {
       "types": "./src/state/git.ts",
       "default": "./src/state/git.ts"

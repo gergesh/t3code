@@ -9905,6 +9905,50 @@
       }
     ]
   ],
+  "49dc40e7a978756a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Managed folder shares ",
+          [
+            "count"
+          ],
+          " time"
+        ],
+        "other": [
+          "Managed folder shares ",
+          [
+            "count"
+          ],
+          " times"
+        ]
+      }
+    ]
+  ],
+  "44b55a63450fa5af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Tried to manage folder shares ",
+          [
+            "count"
+          ],
+          " time"
+        ],
+        "other": [
+          "Tried to manage folder shares ",
+          [
+            "count"
+          ],
+          " times"
+        ]
+      }
+    ]
+  ],
   "aef5df95b3f3c660": [
     [
       "count",

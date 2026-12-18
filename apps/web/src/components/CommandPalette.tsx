@@ -2101,6 +2101,17 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push({
     kind: "action",
+    value: "action:browse-folders",
+    searchTerms: ["folders", "files", "browse", "share", "link", "directory", "host"],
+    title: gt`Browse folders`,
+    icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/folders", search: {} });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
     value: "action:use-in-another-app",
     searchTerms: [
       "mcp",
