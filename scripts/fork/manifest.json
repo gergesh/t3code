@@ -1,0 +1,196 @@
+{
+  "upstreamRemote": "upstream",
+  "originRemote": "origin",
+  "upstreamBranch": "main",
+  "upstreamRepo": "pingdotgg/t3code",
+  "integrationBranch": "yoav/integration",
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "formatCommand": "pnpm run fmt",
+  "checkCommand": "pnpm run check",
+  "testCommands": [],
+  "branches": [
+    {
+      "name": "yoav/jj",
+      "note": "Jujutsu support (Jacob Sanderson stack plus fork fixes; absorbs the old jj-worktree-features and jj-list-every-bookmark)."
+    },
+    {
+      "name": "yoav/agent-roles-v2"
+    },
+    {
+      "name": "yoav/relay"
+    },
+    {
+      "name": "yoav/media"
+    },
+    {
+      "name": "yoav/hub"
+    },
+    {
+      "name": "yoav/command-detail"
+    },
+    {
+      "name": "yoav/quote-line-breaks"
+    },
+    {
+      "name": "yoav/io-pressure-gate"
+    },
+    {
+      "name": "yoav/thread-tags"
+    },
+    {
+      "name": "yoav/command-to-background"
+    },
+    {
+      "name": "yoav/frecent-directories"
+    },
+    {
+      "name": "yoav/tui"
+    },
+    {
+      "name": "yoav/mobile-filters"
+    },
+    {
+      "name": "yoav/compaction"
+    },
+    {
+      "name": "yoav/sidebar"
+    },
+    {
+      "name": "yoav/fork-tools"
+    },
+    {
+      "name": "yoav/android-carry",
+      "note": "One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
+      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
+    },
+    {
+      "name": "yoav/folder-share",
+      "note": "Browse host folders and share read-only folder links."
+    },
+    {
+      "name": "yoav/integration-fixes",
+      "note": "Code only the integration needs. Currently: allowlists three carried Android tests that use vi.mock."
+    },
+    {
+      "name": "yoav/background-shells",
+      "enabled": false,
+      "note": "Replaced by yoav/command-to-background."
+    },
+    {
+      "name": "yoav/agent-roles",
+      "note": "Replaced by yoav/agent-roles-v2. A rebuild (t3/agent-roles-v2-rebase, yoav/agent-roles-v2) may replace this branch.",
+      "enabled": false
+    },
+    {
+      "name": "yoav/media-links",
+      "enabled": false,
+      "note": "Replaced by yoav/media."
+    },
+    {
+      "name": "yoav/hub-routing",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/hub-reauth",
+      "parent": "yoav/hub-routing",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/hub-account-routing",
+      "parent": "yoav/hub-reauth",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/worktree-commands",
+      "enabled": false,
+      "note": "Superseded by yoav/jj."
+    },
+    {
+      "name": "yoav/jj-worktree-features",
+      "parent": "yoav/jj",
+      "note": "Superseded by yoav/jj. Contains a merge of yoav/jj and yoav/worktree-commands; sync keeps it with --rebase-merges.",
+      "enabled": false
+    },
+    {
+      "name": "yoav/jj-list-every-bookmark",
+      "parent": "yoav/jj",
+      "enabled": false,
+      "note": "Superseded by yoav/jj."
+    },
+    {
+      "name": "yoav/self-hosted-relay",
+      "note": "Replaced by yoav/relay. Also touches infra/relay; drop from here if upstream takes it.",
+      "enabled": false
+    },
+    {
+      "name": "yoav/relay-sqlite-do",
+      "enabled": false,
+      "note": "Based on a very old upstream commit and being rebuilt (t3/relay-durable-object-storage). Enable once it is rebased."
+    },
+    {
+      "name": "yoav/alchemy-beta-88",
+      "enabled": false,
+      "note": "Not part of the v2 set."
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 49206,
+      "title": "fix(mobile): Android diff viewer tests compile again"
+    },
+    {
+      "number": 48400,
+      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera"
+    },
+    {
+      "number": 28586,
+      "title": "fix(mobile): polish Android toast styling and text scaling"
+    },
+    {
+      "number": 36988,
+      "title": "fix(mobile): show Android live activity on the lock screen"
+    },
+    {
+      "number": 37450,
+      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one"
+    },
+    {
+      "number": 39524,
+      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling"
+    },
+    {
+      "number": 43454,
+      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack"
+    },
+    {
+      "number": 44718,
+      "title": "fix(mobile): keep the Android split thread list above the keyboard"
+    },
+    {
+      "number": 45498,
+      "title": "fix(mobile): Android Git overview sheet drags from its rows"
+    },
+    {
+      "number": 35722,
+      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text"
+    },
+    {
+      "number": 36593,
+      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide"
+    },
+    {
+      "number": 51913,
+      "title": "fix(mobile): align Android custom snooze controls",
+      "note": "Successor of #45292, which was closed."
+    },
+    {
+      "number": 46961,
+      "title": "fix(composer): steady Android composer, matching ease on web and desktop",
+      "enabled": false,
+      "note": "Open but its composer animation rewrite conflicts with upstream's own rework (ComposerSurface, ThreadComposer, ThreadDetailScreen); not ported. Enable when the author rebases."
+    }
+  ]
+}
