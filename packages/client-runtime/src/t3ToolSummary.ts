@@ -1689,6 +1689,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "folder-share": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Managed folder shares ${{ count }} time`,
+                other: part`Managed folder shares ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to manage folder shares ${{ count }} time`,
+                other: part`Tried to manage folder shares ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "mcp-server-list": {
       const count = selected.length;
       label = done

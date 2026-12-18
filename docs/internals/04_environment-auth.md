@@ -50,6 +50,19 @@ model.
   RPC, WebSocket, or MCP route can accept one. Closing, replacing, or archiving the share revokes
   every token. Guest routes also require T3 Connect to still serve the link's hostname (never rely
   on the request `Host` header alone).
+- **Folder links are bearer URLs for one host folder.**
+  [FolderShareService](../../apps/server/src/folderShare/FolderShareService.ts) stores only a hash of
+  each random token, so no read of its file or of the access listing can open a link; the creation
+  response is the only place the token appears. Creating one needs `access:write` and
+  `filesystem:read` (it hands a credential that reads host files), revoking needs `access:write`,
+  and an agent must be in full access. A link is a path under `/api/share/<token>/`, never a session: no
+  RPC, WebSocket or MCP route accepts it, and it needs no T3 Connect hostname, so it works at
+  whatever address the host is reached on. Every request is resolved again from the folder's own
+  realpath: names with `..`, backslashes, NUL or a leading dot are refused, a link that leaves the
+  folder or leads to a hidden name is refused (and left out of listings), and files are opened
+  without following links and read from that descriptor. Files that could run script open only as
+  downloads or relabelled text, since the origin also serves the app. Revoking deletes the record,
+  so it takes effect on the next request, unlike signed asset URLs.
 - **MCP clients (`mcp-client`) are a separate audience.** Outside agents authenticate on `/mcp` via
   PKCE OAuth ([McpOAuth](../../apps/server/src/auth/McpOAuth.ts)), with stateless client
   registration so unauthenticated callers cannot grow server state. Users grant read-only access or
