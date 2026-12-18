@@ -1728,6 +1728,26 @@
       }
     ]
   ],
+  "49dc40e7a978756a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Managed folder shares ", ["count"], " time"],
+        "other": ["Managed folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
+  "44b55a63450fa5af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to manage folder shares ", ["count"], " time"],
+        "other": ["Tried to manage folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
   "aef5df95b3f3c660": [
     [
       "count",
@@ -6728,6 +6748,7 @@
   "5e80a98bcdfca4b7": "Abrir pasta do WSL",
   "62b66356b58cb841": "Abrir pull requests",
   "6e63446be265174c": "Abrir issues",
+  "48340d313b1ee61e": "Browse folders",
   "c239ef746faef305": "Usar o T3 Code em outro app (MCP)",
   "c4a57796810f295b": "Abrir workflows",
   "cb786d50180baabf": "Abrir uso",
@@ -8432,7 +8453,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8441,7 +8466,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9168,6 +9197,7 @@
   "32f0bf2767460473": "Recarregar o app",
   "636ff2633ab8e813": "Usar o frontend incluído",
   "e1ee7933d7e81c9e": "Relatório de erro",
+  "d19851bfc37024a5": "Connect to an environment to browse its folders.",
   "dc51ec5b41e61ba0": "Início",
   "a1c2e064ead9e88d": "Não foi possível iniciar uma nova thread",
   "c9f0735ef91f895b": "O projeto continua disponível. Tente abrir o rascunho novamente.",
@@ -12775,6 +12805,8 @@
   "ba30c99f384b47e2": ["'", ["path"], "' não existe."],
   "889dc706634b035f": "Não foi possível carregar a pasta.",
   "5b1c5de444b1e917": "Não foi possível baixar o arquivo",
+  "31508bb572ccc651": "Home folder",
+  "3b89afbe41e33667": "Folder path",
   "d498e8e9a32fe62b": "Não foi possível acessar o servidor.",
   "0f6d03b1323bca27": "Algo deu errado. Tente novamente.",
   "7227c80299491e90": "Enviada",
@@ -12952,6 +12984,10 @@
   "952ef13679903db1": "Nada corresponde a isso.",
   "50d0eefcbc70f840": "Nenhuma issue com esses filtros.",
   "c9cae7bac5f42342": "Carregar mais",
+  "4ed4f6f3063392ac": "This folder is too large to sort by size or date, so it is listed by name.",
+  "0bf4e1de7a8666bf": "Could not revoke the link",
+  "25b35084075fd21d": "Shared folders",
+  "db8b7d3091f04929": "Folders anyone with a link can browse and download, read-only. Hidden files are never served.",
   "54f59582f641cbaf": "Issues",
   "5e187b57c02408b8": "Issues atribuídas a mim",
   "d10b9053652c352a": "App",
@@ -13664,7 +13700,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15323,7 +15369,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15356,10 +15409,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -15975,6 +16042,32 @@
   "e3b779ad4005fa71": "Link de pareamento. Escaneie para abrir em outro dispositivo",
   "0f789aa53e979191": "Revogando…",
   "c3634a39f8c033a6": "Revogar",
+  "c560a72510d9539a": "No folders are shared. Open a folder in Browse folders and choose Share folder.",
+  "e82241402ee77dc8": [
+    "Shared ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "39ee05286a29618f": "Never expires",
+  "893f9cf8e723223e": [
+    "Expired ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5827fc8628c435a6": [
+    "Expires ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "7577e150a2ccaba3": "Until I revoke it",
+  "51bc0e376d49308f": "1 hour",
+  "e2eda3619661f16f": "1 day",
   "09ba343962484e0f": "Endpoint usado pelo QR code e pela URL de pareamento",
   "dd89d1ad1667ec1e": ["Conectado há ", ["duration"]],
   "4c036a30f07c7caf": ["Última conexão às ", ["time"]],
@@ -15992,6 +16085,11 @@
   "b9a29a7513949379": "Os comandos do terminal podem ler ou alterar arquivos conforme as permissões da conta do servidor.",
   "cd904b1454c70227": "Este cliente pode alterar quem pode emitir credenciais de pareamento.",
   "83415d81aad5dbb9": "Criando…",
+  "49bb7f81c1487d65": "Share this folder",
+  "6367e11f587e06bb": "Anyone with the link can browse and download this folder and its subfolders, with no account. Hidden files stay private, and guests can only read. You can revoke the link in Settings, under Sharing & access.",
+  "2bc9ae08490babe2": "Link ready. This is the only time it is shown.",
+  "9ddf5f6cd7127434": "This address only works on this computer. Pick one your guests can reach, such as your Tailscale or T3 Connect address.",
+  "090a0335f6c10d6a": "Link works for",
   "d15bc134303f23f2": "Padrão",
   "814f90c6276141ed": "Configurar",
   "deac3ea8d60804a3": "Desativar",
@@ -16052,7 +16150,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -18072,6 +18179,8 @@
   "93b7ec1b229a1891": "As configurações compartilhadas exigem permissão para alterar todos os checkouts deste grupo.",
   "89d42b4f72b4fa15": "Esta conexão não pode alterar este projeto.",
   "1381f649a54865d2": "Nome",
+  "7c4bc288cfb8e392": "Size",
+  "d1358a12d37ed061": "Modified",
   "82b10d50406f35b8": "O nome compartilhado deste grupo de projetos na barra lateral e nas listas de threads.",
   "5c0bce378e4ca231": "Redefinir o nome do projeto para o padrão",
   "6776ca527dd2a19f": "Redefinir o ícone do projeto para o padrão",
@@ -19071,6 +19180,8 @@
       }
     ]
   ],
+  "7452dcfdeb2a40cb": "Hidden files",
+  "6290309ab782ed98": "Share folder",
   "d75009ff8e9d41d5": "Personalizado",
   "636bd8a40cf879c5": "Herda",
   "3c99f6570374198e": "Padrão",
@@ -22431,6 +22542,13 @@
   "d62deebbf56a21aa": "Últimas 24 h",
   "31d67745f32ff01e": "7 dias",
   "034099202926ab1d": "30 dias",
+  "f98de901dc2aa1a0": "Clipboard API is unavailable while copying the folder link.",
+  "6e6ea7b51b9eb88e": "Failed to copy the folder link to the clipboard.",
+  "768fb13495c5d8eb": "Address this app is connected through",
+  "1e73da30a922cc33": "Could not share this folder.",
+  "85a52700c61c0ced": "Address",
+  "87985179ed88dc56": "Folder link",
+  "80a7f06f8ece7a72": "Link duration",
   "c641e18bae73f231": "90 dias",
   "ce090394867122c2": "Sair sem salvar? Suas alterações neste arquivo serão perdidas.",
   "b2b0196ed100a298": "Alterações não salvas",
@@ -23732,8 +23850,21 @@
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "c626556267b04869": "O ditado não foi enviado. Proteja ou remova as chaves do rascunho original e envie novamente.",

@@ -1728,6 +1728,26 @@
       }
     ]
   ],
+  "49dc40e7a978756a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Managed folder shares ", ["count"], " time"],
+        "other": ["Managed folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
+  "44b55a63450fa5af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to manage folder shares ", ["count"], " time"],
+        "other": ["Tried to manage folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
   "aef5df95b3f3c660": [
     [
       "count",
@@ -6721,6 +6741,7 @@
   "5e80a98bcdfca4b7": "Abrir carpeta de WSL",
   "62b66356b58cb841": "Abrir pull requests",
   "6e63446be265174c": "Abrir issues",
+  "48340d313b1ee61e": "Browse folders",
   "c239ef746faef305": "Usar T3 Code en otra app (MCP)",
   "c4a57796810f295b": "Abrir flujos de trabajo",
   "cb786d50180baabf": "Abrir uso",
@@ -8400,7 +8421,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8409,7 +8434,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9128,6 +9157,7 @@
   "32f0bf2767460473": "Recargar app",
   "636ff2633ab8e813": "Usar el frontend incluido",
   "e1ee7933d7e81c9e": "Informe de error",
+  "d19851bfc37024a5": "Connect to an environment to browse its folders.",
   "dc51ec5b41e61ba0": "Inicio",
   "a1c2e064ead9e88d": "No se pudo iniciar un hilo nuevo",
   "c9f0735ef91f895b": "El proyecto sigue disponible. Vuelve a intentar abrir el borrador.",
@@ -12733,6 +12763,8 @@
   "ba30c99f384b47e2": ["'", ["path"], "' no existe."],
   "889dc706634b035f": "No se puede cargar la carpeta.",
   "5b1c5de444b1e917": "No se pudo descargar el archivo",
+  "31508bb572ccc651": "Home folder",
+  "3b89afbe41e33667": "Folder path",
   "d498e8e9a32fe62b": "No se pudo acceder al servidor.",
   "0f6d03b1323bca27": "Algo salió mal. Vuelve a intentarlo.",
   "7227c80299491e90": "Enviado",
@@ -12910,6 +12942,10 @@
   "952ef13679903db1": "Nada coincide con eso.",
   "50d0eefcbc70f840": "No hay issues con estos filtros.",
   "c9cae7bac5f42342": "Cargar más",
+  "4ed4f6f3063392ac": "This folder is too large to sort by size or date, so it is listed by name.",
+  "0bf4e1de7a8666bf": "Could not revoke the link",
+  "25b35084075fd21d": "Shared folders",
+  "db8b7d3091f04929": "Folders anyone with a link can browse and download, read-only. Hidden files are never served.",
   "54f59582f641cbaf": "Issues",
   "5e187b57c02408b8": "Issues asignadas a mí",
   "d10b9053652c352a": "App",
@@ -13626,7 +13662,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15283,7 +15329,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15316,10 +15369,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -15935,6 +16002,32 @@
   "e3b779ad4005fa71": "Enlace de emparejamiento. Escanéalo para abrirlo en otro dispositivo",
   "0f789aa53e979191": "Revocando…",
   "c3634a39f8c033a6": "Revocar",
+  "c560a72510d9539a": "No folders are shared. Open a folder in Browse folders and choose Share folder.",
+  "e82241402ee77dc8": [
+    "Shared ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "39ee05286a29618f": "Never expires",
+  "893f9cf8e723223e": [
+    "Expired ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5827fc8628c435a6": [
+    "Expires ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "7577e150a2ccaba3": "Until I revoke it",
+  "51bc0e376d49308f": "1 hour",
+  "e2eda3619661f16f": "1 day",
   "09ba343962484e0f": "Endpoint que usan el código QR y la URL de emparejamiento",
   "dd89d1ad1667ec1e": ["Conectado durante ", ["duration"]],
   "4c036a30f07c7caf": ["Última conexión a las ", ["time"]],
@@ -15952,6 +16045,11 @@
   "b9a29a7513949379": "Los comandos de terminal pueden leer o modificar archivos según los permisos de la cuenta del servidor.",
   "cd904b1454c70227": "Este cliente puede cambiar quién puede emitir credenciales de emparejamiento.",
   "83415d81aad5dbb9": "Creando…",
+  "49bb7f81c1487d65": "Share this folder",
+  "6367e11f587e06bb": "Anyone with the link can browse and download this folder and its subfolders, with no account. Hidden files stay private, and guests can only read. You can revoke the link in Settings, under Sharing & access.",
+  "2bc9ae08490babe2": "Link ready. This is the only time it is shown.",
+  "9ddf5f6cd7127434": "This address only works on this computer. Pick one your guests can reach, such as your Tailscale or T3 Connect address.",
+  "090a0335f6c10d6a": "Link works for",
   "d15bc134303f23f2": "Predeterminado",
   "814f90c6276141ed": "Configurar",
   "deac3ea8d60804a3": "Desactivar",
@@ -16012,7 +16110,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -18033,6 +18140,8 @@
   "93b7ec1b229a1891": "Los ajustes compartidos requieren permiso para cambiar todos los checkouts de este grupo.",
   "89d42b4f72b4fa15": "Esta conexión no puede cambiar este proyecto.",
   "1381f649a54865d2": "Nombre",
+  "7c4bc288cfb8e392": "Size",
+  "d1358a12d37ed061": "Modified",
   "82b10d50406f35b8": "El nombre compartido de este grupo de proyectos en la barra lateral y en las listas de hilos.",
   "5c0bce378e4ca231": "Restablecer el nombre del proyecto al valor predeterminado",
   "6776ca527dd2a19f": "Restablecer el icono del proyecto al valor predeterminado",
@@ -19040,6 +19149,8 @@
       }
     ]
   ],
+  "7452dcfdeb2a40cb": "Hidden files",
+  "6290309ab782ed98": "Share folder",
   "d75009ff8e9d41d5": "Personalizado",
   "636bd8a40cf879c5": "Hereda",
   "3c99f6570374198e": "Predeterminado",
@@ -22410,6 +22521,13 @@
   "d62deebbf56a21aa": "Últimas 24 h",
   "31d67745f32ff01e": "7 días",
   "034099202926ab1d": "30 días",
+  "f98de901dc2aa1a0": "Clipboard API is unavailable while copying the folder link.",
+  "6e6ea7b51b9eb88e": "Failed to copy the folder link to the clipboard.",
+  "768fb13495c5d8eb": "Address this app is connected through",
+  "1e73da30a922cc33": "Could not share this folder.",
+  "85a52700c61c0ced": "Address",
+  "87985179ed88dc56": "Folder link",
+  "80a7f06f8ece7a72": "Link duration",
   "c641e18bae73f231": "90 días",
   "ce090394867122c2": "¿Salir sin guardar? Se perderán tus cambios en este archivo.",
   "b2b0196ed100a298": "Cambios sin guardar",
@@ -23723,8 +23841,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",

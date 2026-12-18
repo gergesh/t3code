@@ -1698,6 +1698,26 @@
       }
     ]
   ],
+  "49dc40e7a978756a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Managed folder shares ", ["count"], " time"],
+        "other": ["Managed folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
+  "44b55a63450fa5af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to manage folder shares ", ["count"], " time"],
+        "other": ["Tried to manage folder shares ", ["count"], " times"]
+      }
+    ]
+  ],
   "aef5df95b3f3c660": [
     [
       "count",
@@ -6592,6 +6612,7 @@
   "5e80a98bcdfca4b7": "Open WSL folder",
   "62b66356b58cb841": "Open pull requests",
   "6e63446be265174c": "Open issues",
+  "48340d313b1ee61e": "Browse folders",
   "c239ef746faef305": "Use T3 Code in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
   "cb786d50180baabf": "Open usage",
@@ -8261,7 +8282,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8270,7 +8295,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8985,6 +9014,7 @@
   "32f0bf2767460473": "Reload app",
   "636ff2633ab8e813": "Use bundled frontend",
   "e1ee7933d7e81c9e": "Error report",
+  "d19851bfc37024a5": "Connect to an environment to browse its folders.",
   "dc51ec5b41e61ba0": "Home",
   "a1c2e064ead9e88d": "Couldn’t start a new thread",
   "c9f0735ef91f895b": "The project is still available. Try opening the draft again.",
@@ -12540,6 +12570,8 @@
   "ba30c99f384b47e2": ["'", ["path"], "' does not exist."],
   "889dc706634b035f": "Unable to load folder.",
   "5b1c5de444b1e917": "Could not download file",
+  "31508bb572ccc651": "Home folder",
+  "3b89afbe41e33667": "Folder path",
   "d498e8e9a32fe62b": "Could not reach the server.",
   "0f6d03b1323bca27": "Something went wrong. Try again.",
   "7227c80299491e90": "Sent",
@@ -12717,6 +12749,10 @@
   "952ef13679903db1": "Nothing matches that.",
   "50d0eefcbc70f840": "No issues under these filters.",
   "c9cae7bac5f42342": "Load more",
+  "4ed4f6f3063392ac": "This folder is too large to sort by size or date, so it is listed by name.",
+  "0bf4e1de7a8666bf": "Could not revoke the link",
+  "25b35084075fd21d": "Shared folders",
+  "db8b7d3091f04929": "Folders anyone with a link can browse and download, read-only. Hidden files are never served.",
   "54f59582f641cbaf": "Issues",
   "5e187b57c02408b8": "Issues Assigned to Me",
   "d10b9053652c352a": "App",
@@ -13415,7 +13451,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15095,7 +15141,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15127,10 +15180,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15744,6 +15811,32 @@
   "e3b779ad4005fa71": "Pairing link. Scan to open on another device",
   "0f789aa53e979191": "Revoking…",
   "c3634a39f8c033a6": "Revoke",
+  "c560a72510d9539a": "No folders are shared. Open a folder in Browse folders and choose Share folder.",
+  "e82241402ee77dc8": [
+    "Shared ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "39ee05286a29618f": "Never expires",
+  "893f9cf8e723223e": [
+    "Expired ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5827fc8628c435a6": [
+    "Expires ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "7577e150a2ccaba3": "Until I revoke it",
+  "51bc0e376d49308f": "1 hour",
+  "e2eda3619661f16f": "1 day",
   "09ba343962484e0f": "Endpoint the pairing QR code and URL use",
   "dd89d1ad1667ec1e": ["Connected for ", ["duration"]],
   "4c036a30f07c7caf": ["Last connected at ", ["time"]],
@@ -15761,6 +15854,11 @@
   "b9a29a7513949379": "Terminal commands can read or change files within the server account’s permissions.",
   "cd904b1454c70227": "This client can change who can issue pairing credentials.",
   "83415d81aad5dbb9": "Creating…",
+  "49bb7f81c1487d65": "Share this folder",
+  "6367e11f587e06bb": "Anyone with the link can browse and download this folder and its subfolders, with no account. Hidden files stay private, and guests can only read. You can revoke the link in Settings, under Sharing & access.",
+  "2bc9ae08490babe2": "Link ready. This is the only time it is shown.",
+  "9ddf5f6cd7127434": "This address only works on this computer. Pick one your guests can reach, such as your Tailscale or T3 Connect address.",
+  "090a0335f6c10d6a": "Link works for",
   "d15bc134303f23f2": "Default",
   "814f90c6276141ed": "Setup",
   "deac3ea8d60804a3": "Disable",
@@ -15821,7 +15919,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -17818,6 +17925,8 @@
   "93b7ec1b229a1891": "Shared settings require permission to change every checkout in this group.",
   "89d42b4f72b4fa15": "This connection cannot change this project.",
   "1381f649a54865d2": "Name",
+  "7c4bc288cfb8e392": "Size",
+  "d1358a12d37ed061": "Modified",
   "82b10d50406f35b8": "The shared name for this project group in the sidebar and thread lists.",
   "5c0bce378e4ca231": "Reset project name to default",
   "6776ca527dd2a19f": "Reset project icon to default",
@@ -18817,6 +18926,8 @@
       }
     ]
   ],
+  "7452dcfdeb2a40cb": "Hidden files",
+  "6290309ab782ed98": "Share folder",
   "d75009ff8e9d41d5": "Custom",
   "636bd8a40cf879c5": "Inherits",
   "3c99f6570374198e": "Default",
@@ -22130,6 +22241,13 @@
   "d62deebbf56a21aa": "Past 24h",
   "31d67745f32ff01e": "7 days",
   "034099202926ab1d": "30 days",
+  "f98de901dc2aa1a0": "Clipboard API is unavailable while copying the folder link.",
+  "6e6ea7b51b9eb88e": "Failed to copy the folder link to the clipboard.",
+  "768fb13495c5d8eb": "Address this app is connected through",
+  "1e73da30a922cc33": "Could not share this folder.",
+  "85a52700c61c0ced": "Address",
+  "87985179ed88dc56": "Folder link",
+  "80a7f06f8ece7a72": "Link duration",
   "c641e18bae73f231": "90 days",
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
   "b2b0196ed100a298": "Unsaved changes",
@@ -23415,8 +23533,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
