@@ -1,22 +1,16 @@
-import type { PgClient } from "@effect/sql-pg/PgClient";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
 import * as Planetscale from "@alchemy.run/planetscale";
 import * as Alchemy from "alchemy";
 import * as RemovalPolicy from "alchemy/RemovalPolicy";
-import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { relayDatabaseMode } from "./dbConfig.ts";
+import type { RelayDatabase } from "./durable/relayDb.ts";
 
-export class RelayDb extends Context.Service<
-  RelayDb,
-  EffectPgDatabase & {
-    readonly $client: PgClient;
-  }
->()("t3code-relay/db/RelayDb") {}
+export class RelayDb extends Context.Service<RelayDb, RelayDatabase>()("t3code-relay/db/RelayDb") {}
 
 export class RelayTransactions extends Context.Service<
   RelayTransactions,

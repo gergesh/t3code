@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as PGliteRelayDb from "../../testkit/PGliteRelayDb.ts";
+import * as SqliteRelayDb from "../../testkit/SqliteRelayDb.ts";
 import * as RelaySchema from "../persistence/schema.ts";
 import * as RelayRuntime from "../runtime.ts";
 import * as CloudflareApiPause from "./CloudflareApiPause.ts";
@@ -23,11 +23,11 @@ describe("CloudflareApiPause and layerCloudflareClients gate", () => {
     () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(START_TIME);
-        const pglite = yield* PGliteRelayDb.makePgliteRelayDb;
+        const relayDb = yield* SqliteRelayDb.makeSqliteRelayDb;
         const baseLayer = Layer.mergeAll(
-          pglite.layer,
+          relayDb.layer,
           RelayRuntime.layerWebcrypto,
-          CloudflareApiPause.layer.pipe(Layer.provide(pglite.layer)),
+          CloudflareApiPause.layer.pipe(Layer.provide(relayDb.layer)),
         );
 
         let cloudflareHits = 0;
@@ -75,7 +75,7 @@ describe("CloudflareApiPause and layerCloudflareClients gate", () => {
         expect(cloudflareHits).toBe(1);
 
         const pauseRows = yield* Effect.promise(() =>
-          pglite.db.select().from(RelaySchema.relayUpstreamApiPauses),
+          relayDb.db.select().from(RelaySchema.relayUpstreamApiPauses),
         );
         expect(pauseRows).toEqual([{ api: "cloudflare", pausedUntilMs: START_TIME + 45_000 }]);
 

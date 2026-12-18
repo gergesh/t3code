@@ -3,6 +3,10 @@
 > [!NOTE]
 > Sign in to T3 Connect from the app under Settings > Sharing & access.
 
+> [!IMPORTANT]
+> This fork stores relay state in a Durable Object's SQLite instead of Postgres. See
+> [SELF_HOSTED.md](./SELF_HOSTED.md) for how that works, how to deploy it, and how to rebase it.
+
 The relay is the hosted control plane for T3 Connect. It helps clients discover and connect to
 remote environments, manages the cloud-side records needed for those connections, and delivers
 optional mobile notifications and Live Activities.
