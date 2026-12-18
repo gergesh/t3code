@@ -32,7 +32,6 @@ import * as CloudMintSigner from "./auth/CloudMintSigner.ts";
 import * as DpopProofs from "./auth/DpopProofs.ts";
 import * as RelayTokens from "./auth/RelayTokens.ts";
 import * as RelayDb from "./db.ts";
-import * as CloudflareApiPause from "./environments/CloudflareApiPause.ts";
 import * as EnvironmentConnector from "./environments/EnvironmentConnector.ts";
 import * as EnvironmentCredentials from "./environments/EnvironmentCredentials.ts";
 import * as EnvironmentLinker from "./environments/EnvironmentLinker.ts";
@@ -127,7 +126,6 @@ export const layerRelayRuntime = Layer.empty.pipe(
   Layer.provideMerge(EnvironmentCredentials.layer),
   Layer.provideMerge(
     Layer.mergeAll(
-      CloudflareApiPause.layer,
       EnvironmentLinks.layer,
       ManagedEndpointAllocations.layer,
       ManagedTunnelLimits.layer,

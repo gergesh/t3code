@@ -219,7 +219,7 @@ export const layerStore = Layer.effect(
                 return { _tag: "reused", row: reused! } satisfies HostRequestCreateResult;
               }
               const [pending] = yield* db
-                .select({ count: sql<number>`count(*)::int` })
+                .select({ count: sql<number>`cast(count(*) as integer)` })
                 .from(t)
                 .where(
                   and(

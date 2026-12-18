@@ -1,6 +1,6 @@
 import type { RelayManagedEndpoint, RelayManagedEndpointOrigin } from "@t3tools/contracts/relay";
 import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
-import { QueryBuilder } from "drizzle-orm/pg-core";
+import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -31,7 +31,8 @@ export interface ManagedEndpointTunnelAllocation extends ManagedEndpointAllocati
   readonly recoveryEnabled: boolean;
 }
 
-const MANAGED_ENDPOINT_ALLOCATION_LOOKUP_BATCH_SIZE = 500;
+// Durable Object SQLite binds at most 100 parameters per statement.
+const MANAGED_ENDPOINT_ALLOCATION_LOOKUP_BATCH_SIZE = 100;
 
 export function resolveReadyManagedEndpoint(input: {
   readonly allocation: ManagedEndpointAllocation;
@@ -418,8 +419,7 @@ const make = Effect.gen(function* () {
                     eq(relayEnvironmentLinks.endpointProviderKind, "cloudflare_tunnel"),
                     isNull(relayEnvironmentLinks.revokedAt),
                   ),
-                )
-                .for("update"),
+                ),
             ),
           ),
         )
@@ -568,7 +568,6 @@ const make = Effect.gen(function* () {
                 ),
               )
               .limit(1)
-              .for("update")
               .pipe(
                 Effect.mapError(lockError),
                 Effect.flatMap((rows) =>

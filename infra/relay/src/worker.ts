@@ -293,7 +293,7 @@ export const layer = Api.make(
     });
 
     const layerConfig = Layer.effect(RelayConfiguration.RelayConfiguration, loadSettings);
-    const layerDb = Layer.succeed(RelayDb.RelayDb, db);
+    const layerDb = Layer.succeed(RelayDb.RelayDb, db as never);
     const layerCloudflareClients = ManagedEndpointProvider.layerCloudflareClients(
       managedEndpointTunnelBinding,
       managedEndpointDnsBinding,

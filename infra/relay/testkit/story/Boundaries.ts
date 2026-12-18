@@ -43,6 +43,7 @@ import * as FcmDeliveryQueueSender from "../../src/agentActivity/FcmDeliveryQueu
 import * as IdentityProvider from "../../src/auth/IdentityProvider.ts";
 import * as RelayConfiguration from "../../src/Config.ts";
 import * as CloudflareApiPause from "../../src/environments/CloudflareApiPause.ts";
+import * as DurableApiPause from "../../src/durable/apiPause.ts";
 import * as EnvironmentCredentials from "../../src/environments/EnvironmentCredentials.ts";
 import * as HostRequests from "../../src/environments/HostRequests.ts";
 import * as ManagedEndpointProvider from "../../src/environments/ManagedEndpointProvider.ts";
@@ -53,7 +54,7 @@ import * as HookInboxStore from "../../src/hooks/HookInboxStore.ts";
 import * as Upstream from "../../src/hooks/upstream.ts";
 import * as MobileTelemetry from "../../src/mobileTelemetry/MobileTelemetry.ts";
 import * as RelayRuntime from "../../src/runtime.ts";
-import * as PGliteRelayDb from "../PGliteRelayDb.ts";
+import * as SqliteRelayDb from "../SqliteRelayDb.ts";
 import * as Crypto from "./Crypto.ts";
 
 const UNREACHABLE_HOOK_STATUSES = new Set([502, 503, 504, Upstream.TUNNEL_OFFLINE_STATUS]);
@@ -902,7 +903,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     ...options.config,
   };
 
-  const pglite = yield* PGliteRelayDb.makePgliteRelayDb;
+  const relayDb = yield* SqliteRelayDb.makeSqliteRelayDb;
   const identity = makeFakeIdentityProvider();
   const cloudflare = makeFakeCloudflare(logBoundaryCall);
   const http = makeFakeExternalHttp(config.cloudMintPublicKey, logBoundaryCall);
@@ -968,11 +969,11 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   );
 
   const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
-    Layer.provideMerge(cloudflare.layer.pipe(Layer.provide(CloudflareApiPause.layer))),
+    Layer.provideMerge(cloudflare.layer.pipe(Layer.provideMerge(DurableApiPause.layer))),
     Layer.provideMerge(Layer.mergeAll(hookInbox.layer, layerAccountEmails, layerQueues)),
     Layer.provideMerge(identity.layer),
     Layer.provideMerge(http.layer),
-    Layer.provideMerge(pglite.layer),
+    Layer.provideMerge(relayDb.layer),
     Layer.provideMerge(Layer.succeed(RelayConfiguration.RelayConfiguration, config)),
   );
 
@@ -1136,8 +1137,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
 
   return {
     config,
-    db: pglite.db,
-    pg: pglite.pg,
+    db: relayDb.db,
+    sqlite: relayDb.sqlite,
     identity,
     cloudflare: cloudflare.state,
     http,
