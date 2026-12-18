@@ -70,6 +70,7 @@ import {
   removeLinkedWorktree,
   WORKTREE_REMOVE_TIMEOUT_MS,
 } from "./vcs/worktreeRemoval.ts";
+import { sweepJjWorkspace } from "./jj/JjStorageSweep.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import { withWorkspaceLease } from "./workspace/workspaceLease.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -2133,6 +2134,32 @@ const make = Effect.gen(function* () {
         if (taskFolder !== null && !taskFolder.projectIsWorktree) return keep(notDueReason);
         // Only the task folder's root was checked above; its checkout may already be gone.
         if (taskFolder !== null && !(yield* fs.exists(worktreePath))) return;
+        // A jj workspace has no Git worktree to inspect; jj decides with the same rules.
+        if (
+          taskFolder === null &&
+          (yield* sweepJjWorkspace({
+            worktreePath,
+            bookmark: thread.branch,
+            keepWhen: settings.worktreeKeepWhen,
+            onMerge: settings.worktreeOnMerge,
+            eligible,
+            removalReason,
+            unchangedApplies,
+            notDueReason,
+            manual: trigger === "manual",
+            defaultBranches,
+            branchPullRequest: gitManager.branchPullRequest,
+            pullRequestMerged: storageCleanupPullRequestMerged,
+            blockedSinceCheck,
+            settingsChangedSinceCheck,
+            measure: (target) => measureWorktree(target, true),
+            keep,
+            removed: (reason, bytes) =>
+              entries.push({ ...entry, outcome: "removed", reason: sentence(reason), bytes }),
+            invalidateStatus: gitManager.invalidateStatus(project.workspaceRoot),
+          }))
+        )
+          return;
         const checkoutKey = `${thread.projectId}\0${thread.branch}\0${worktreeKey}`;
         const dirtyReason = dirtyWorktrees.get(checkoutKey);
         if (dirtyReason !== undefined) return keep(dirtyReason);

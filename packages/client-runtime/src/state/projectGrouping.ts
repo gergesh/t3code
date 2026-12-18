@@ -147,12 +147,15 @@ export function getProjectOrderKey(
 }
 
 function resolveProjectGroupingMode(
-  project: Pick<EnvironmentProject, "environmentId" | "workspaceRoot">,
+  project: Pick<EnvironmentProject, "environmentId" | "workspaceRoot" | "repositoryIdentity">,
   settings: ProjectGroupingSettings,
 ): SidebarProjectGroupingMode {
   return (
     settings.sidebarProjectGroupingOverrides?.[deriveProjectGroupingOverrideKey(project)] ??
-    settings.sidebarProjectGroupingMode
+    // A worktree added as its own project is usually its own line of work.
+    (project.repositoryIdentity?.linkedCheckout === true
+      ? "separate"
+      : settings.sidebarProjectGroupingMode)
   );
 }
 
