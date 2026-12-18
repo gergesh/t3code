@@ -80,6 +80,10 @@ export function assertClaudeBackgroundTaskWakeOutput(
       source: { kind: "command", commandCount: 1 },
     },
   ]);
+  assert.deepEqual(
+    projection.turnItems.flatMap((item) => (item.type === "notification" ? [item.detail] : [])),
+    ["sleep 8 && echo BG_DONE"],
+  );
 
   assert.lengthOf(projection.subagents, 0);
   assert.isFalse(projection.nodes.some((node) => node.kind === "subagent"));

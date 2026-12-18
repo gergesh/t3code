@@ -45,6 +45,22 @@ describe("backgroundWorkNotification", () => {
       ]).source,
       { kind: "command", commandCount: 2 },
     );
+    assert.deepEqual(
+      backgroundWorkNotification([
+        {
+          kind: "command",
+          label: "Build the release APK",
+          command: "cd android && ./gradlew assembleRelease",
+          outcome: "completed",
+        },
+      ]),
+      {
+        source: { kind: "command", commandCount: 1 },
+        outcome: "completed",
+        summary: 'Command "Build the release APK" finished',
+        detail: "cd android && ./gradlew assembleRelease",
+      },
+    );
     assert.equal(
       backgroundWorkNotification([{ kind: "monitor", label: "Three ticks", outcome: "updated" }])
         .summary,
