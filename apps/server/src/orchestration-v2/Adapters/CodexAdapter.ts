@@ -6756,22 +6756,20 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                       // Codex starts a new turn from this text, so nothing is buffered.
                       delivery: "message_text",
                       detail: codexBackgroundCommandDetail(item),
-                      notification: {
-                        ...backgroundWorkNotification([
-                          {
-                            kind: "command",
-                            label: item.command,
-                            outcome:
-                              item.exitCode === 0
-                                ? "completed"
-                                : item.exitCode == null
-                                  ? "unknown"
-                                  : "failed",
-                            exitCode: item.exitCode ?? undefined,
-                          },
-                        ]),
-                        detail: item.command,
-                      },
+                      notification: backgroundWorkNotification([
+                        {
+                          kind: "command",
+                          label: item.command,
+                          command: item.command,
+                          outcome:
+                            item.exitCode === 0
+                              ? "completed"
+                              : item.exitCode == null
+                                ? "unknown"
+                                : "failed",
+                          exitCode: item.exitCode ?? undefined,
+                        },
+                      ]),
                     });
                   }
                 }
