@@ -30,6 +30,14 @@ Upstream's Postgres files (`src/worker.ts`, `src/db.ts`'s PlanetScale and Hyperd
 `migrations/postgres`, `testkit/PGliteRelayDb.ts`) stay in the tree, unused, so rebases do not
 conflict on them. `src/databaseHealth.ts` (PlanetScale CPU and Hyperdrive sampling) is not wired.
 
+## Options
+
+- `RELAY_AXIOM_ENABLED=false` creates no Axiom datasets, tokens, monitors, or deploy markers. The
+  relay exports no traces, accepts and drops mobile telemetry, and deploy writes only
+  `T3CODE_RELAY_URL` into the repository `.env`.
+- `RELAY_ACCOUNT_EMAIL_ENABLED=false` skips the `mail.<RELAY_API_ZONE_NAME>` sending domain.
+  Account deletion still runs; the notice email is dropped.
+
 ## Deploying
 
 1. Fill `infra/relay/.env` from [`.env.example`](./.env.example). PlanetScale variables are not
