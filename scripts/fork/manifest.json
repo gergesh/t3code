@@ -9,36 +9,108 @@
   "checkCommand": "pnpm run check",
   "testCommands": [],
   "branches": [
-    { "name": "yoav/background-shells" },
-    { "name": "yoav/quote-line-breaks" },
-    { "name": "yoav/command-detail" },
-    { "name": "yoav/io-pressure-gate" },
-    { "name": "yoav/command-to-background" },
-    { "name": "yoav/tui" },
-    { "name": "yoav/compaction" },
-    { "name": "yoav/thread-tags" },
-    { "name": "yoav/mobile-filters" },
-    { "name": "yoav/sidebar" },
-    { "name": "yoav/frecent-directories" },
+    {
+      "name": "yoav/jj",
+      "note": "Jujutsu support (Jacob Sanderson stack plus fork fixes; absorbs the old jj-worktree-features and jj-list-every-bookmark)."
+    },
+    {
+      "name": "yoav/agent-roles-v2"
+    },
+    {
+      "name": "yoav/relay"
+    },
+    {
+      "name": "yoav/media"
+    },
+    {
+      "name": "yoav/hub"
+    },
+    {
+      "name": "yoav/command-detail"
+    },
+    {
+      "name": "yoav/quote-line-breaks"
+    },
+    {
+      "name": "yoav/io-pressure-gate"
+    },
+    {
+      "name": "yoav/thread-tags"
+    },
+    {
+      "name": "yoav/command-to-background"
+    },
+    {
+      "name": "yoav/frecent-directories"
+    },
+    {
+      "name": "yoav/tui"
+    },
+    {
+      "name": "yoav/mobile-filters"
+    },
+    {
+      "name": "yoav/compaction"
+    },
+    {
+      "name": "yoav/sidebar"
+    },
+    {
+      "name": "yoav/fork-tools"
+    },
+    {
+      "name": "yoav/background-shells",
+      "enabled": false,
+      "note": "Replaced by yoav/command-to-background."
+    },
     {
       "name": "yoav/agent-roles",
-      "note": "A rebuild (t3/agent-roles-v2-rebase, yoav/agent-roles-v2) may replace this branch."
+      "note": "Replaced by yoav/agent-roles-v2. A rebuild (t3/agent-roles-v2-rebase, yoav/agent-roles-v2) may replace this branch.",
+      "enabled": false
     },
-    { "name": "yoav/media-links" },
-    { "name": "yoav/hub-routing" },
-    { "name": "yoav/hub-reauth", "parent": "yoav/hub-routing" },
-    { "name": "yoav/hub-account-routing", "parent": "yoav/hub-reauth" },
-    { "name": "yoav/jj", "note": "Jujutsu support (Jacob Sanderson's stack plus fork fixes)." },
-    { "name": "yoav/worktree-commands" },
+    {
+      "name": "yoav/media-links",
+      "enabled": false,
+      "note": "Replaced by yoav/media."
+    },
+    {
+      "name": "yoav/hub-routing",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/hub-reauth",
+      "parent": "yoav/hub-routing",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/hub-account-routing",
+      "parent": "yoav/hub-reauth",
+      "enabled": false,
+      "note": "Replaced by yoav/hub."
+    },
+    {
+      "name": "yoav/worktree-commands",
+      "enabled": false,
+      "note": "Superseded by yoav/jj."
+    },
     {
       "name": "yoav/jj-worktree-features",
       "parent": "yoav/jj",
-      "note": "Contains a merge of yoav/jj and yoav/worktree-commands; sync keeps it with --rebase-merges."
+      "note": "Superseded by yoav/jj. Contains a merge of yoav/jj and yoav/worktree-commands; sync keeps it with --rebase-merges.",
+      "enabled": false
     },
-    { "name": "yoav/jj-list-every-bookmark", "parent": "yoav/jj" },
+    {
+      "name": "yoav/jj-list-every-bookmark",
+      "parent": "yoav/jj",
+      "enabled": false,
+      "note": "Superseded by yoav/jj."
+    },
     {
       "name": "yoav/self-hosted-relay",
-      "note": "Also touches infra/relay; drop from here if upstream takes it."
+      "note": "Replaced by yoav/relay. Also touches infra/relay; drop from here if upstream takes it.",
+      "enabled": false
     },
     {
       "name": "yoav/relay-sqlite-do",
@@ -47,52 +119,82 @@
     },
     {
       "name": "yoav/android-carry",
-      "note": "One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
-      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
+      "note": "Android PRs are being chosen individually; re-enable carried commits once decided. One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
+      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706],
+      "enabled": false
     },
     {
       "name": "yoav/integration-fixes",
       "enabled": false,
       "note": "Reserved for code only the integration needs. Create it off upstream main and enable it; never leave such code only in the merge."
+    },
+    {
+      "name": "yoav/alchemy-beta-88",
+      "enabled": false,
+      "note": "Not part of the v2 set."
     }
   ],
   "pullRequests": [
-    { "number": 49206, "title": "fix(mobile): Android diff viewer tests compile again" },
+    {
+      "number": 49206,
+      "title": "fix(mobile): Android diff viewer tests compile again",
+      "enabled": false
+    },
     {
       "number": 48400,
-      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera"
+      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera",
+      "enabled": false
     },
-    { "number": 28586, "title": "fix(mobile): polish Android toast styling and text scaling" },
-    { "number": 36988, "title": "fix(mobile): show Android live activity on the lock screen" },
+    {
+      "number": 28586,
+      "title": "fix(mobile): polish Android toast styling and text scaling",
+      "enabled": false
+    },
+    {
+      "number": 36988,
+      "title": "fix(mobile): show Android live activity on the lock screen",
+      "enabled": false
+    },
     {
       "number": 37450,
-      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one"
+      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one",
+      "enabled": false
     },
     {
       "number": 39524,
-      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling"
+      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling",
+      "enabled": false
     },
     {
       "number": 43454,
-      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack"
+      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack",
+      "enabled": false
     },
     {
       "number": 44718,
-      "title": "fix(mobile): keep the Android split thread list above the keyboard"
+      "title": "fix(mobile): keep the Android split thread list above the keyboard",
+      "enabled": false
     },
-    { "number": 45498, "title": "fix(mobile): Android Git overview sheet drags from its rows" },
+    {
+      "number": 45498,
+      "title": "fix(mobile): Android Git overview sheet drags from its rows",
+      "enabled": false
+    },
     {
       "number": 35722,
-      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text"
+      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text",
+      "enabled": false
     },
     {
       "number": 36593,
-      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide"
+      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide",
+      "enabled": false
     },
     {
       "number": 51913,
       "title": "fix(mobile): align Android custom snooze controls",
-      "note": "Successor of #45292, which was closed."
+      "note": "Successor of #45292, which was closed.",
+      "enabled": false
     },
     {
       "number": 46961,
