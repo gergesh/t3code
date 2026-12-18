@@ -39,6 +39,8 @@ On web and desktop enable **Settings → Appearance → Thread details → Git a
 
 Choose **Add Project** to select a host or paste a Git URL. **New project** initializes a repository under `~/.t3/projects`. For a local repo without a remote, **Git actions → Publish Repository** adds `origin` and pushes your commits.
 
+To add a local folder, choose **Add Project** and type or browse to its path. If that machine uses [zoxide](https://github.com/ajeetdsouza/zoxide), fasd, or z, the path starts empty and **Recent directories** lists the folders you visit most there. Type words, like `t3`, to search them anywhere on the machine, or start a path, like `~/code/t3`, to browse. **Browse ~/** starts from your home folder.
+
 ## Review turn changes
 
 On web or desktop open **Diff** in the right panel. In the source picker choose **Latest turn** or **Turn** and a number. Select lines and leave comments, then send the collected feedback from the composer. These comments go to the agent.
