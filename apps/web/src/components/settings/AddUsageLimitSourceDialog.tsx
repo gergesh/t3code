@@ -5,6 +5,7 @@ import {
   usageSourceKeyNote,
   usageSourceKeyProblem,
   usageSourceName,
+  usageSourceRouting,
   usageSourceUrlProblem,
   usageSourceUrlTaken,
   usageSourceWithUrl,
@@ -100,6 +101,7 @@ export function UsageLimitSourceDialog({
       ...(label.trim() ? { label: label.trim() } : {}),
       url,
       managementKey: key.value,
+      ...usageSourceRouting(current),
       enabled: current?.enabled ?? true,
     };
     setSaving(true);
