@@ -58,6 +58,8 @@
       "entry": [
         "src/bin.ts!",
         "src/claude-history-worker.ts!",
+        // The standalone executable build aliases a package to this stand-in.
+        "src/cli/opentuiStandalone.ts!",
         "scripts/cli.ts",
         "scripts/fetch-expo-schema.ts",
         "scripts/probe-claude-fork-local-rollback-replay.ts",
@@ -76,12 +78,15 @@
       "ignoreDependencies": [
         "@effect/platform-node-shared",
         "@t3tools/web",
+        "@opentui/core",
         "ffi-rs",
         "koffi",
         "speech-rule-engine",
+        "get-east-asian-width",
         "transcribe-cpp",
         // Required by name inside the cleanup tagger's inline worker.
         "onnxruntime-node",
+        "web-tree-sitter",
       ],
     },
     "apps/desktop": {
