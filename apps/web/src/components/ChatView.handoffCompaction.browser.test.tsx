@@ -91,6 +91,8 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
     router: false,
   });
   await expect.element(page.getByText(`Answer 2 for ${thread.id}.`)).toBeVisible();
+  // Compacting first is opt-in, so the thread starts out sending its full history.
+  await page.getByRole("button", { name: /Compact .* tokens of history before sending/ }).click();
   const compactAndSend = page.getByRole("button", { name: "Compact and send" });
   await expect.element(compactAndSend).toBeVisible();
 

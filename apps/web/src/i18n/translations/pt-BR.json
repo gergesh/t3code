@@ -17125,6 +17125,19 @@
   "5df4ae7aee07f400": "Próxima pergunta",
   "3e6dabf84db3ba18": "Enviar respostas",
   "2e34de0062311a6e": "Enviar resposta",
+  "1333ed3e20396e22": [
+    "Cache warm, expires in ",
+    [
+      "duration"
+    ]
+  ],
+  "e0dfbcad5b5b83af": [
+    "Cache expired ",
+    [
+      "duration"
+    ],
+    " ago"
+  ],
   "3f3fb47cac945d51": "Parando",
   "e7bc4bcbd3a22324": "Parar a geração",
   "5274e0fdc6fa45c5": "Parando…",
@@ -17189,6 +17202,8 @@
     ],
     " tokens do histórico antes de enviar"
   ],
+  "d92726dc0f8fa15a": "/compact already compacts the history.",
+  "484c05da66e86b3e": "/clear drops the history, so there is nothing to compact.",
   "5f76b92791b4a117": [
     "O próximo envio mantém todos os ",
     [
@@ -17205,7 +17220,6 @@
   ],
   "cd47d1c21cf0e7be": "Clique para compactar antes",
   "71469d9788f25f92": "Clique para manter o histórico completo",
-  "5ee0a4ddf93a60c6": "Manter",
   "5f99025eb98f010d": "Compactar",
   "10365074973908d6": "Falha na entrada de voz",
   "0c9a4cf1a81a384e": [

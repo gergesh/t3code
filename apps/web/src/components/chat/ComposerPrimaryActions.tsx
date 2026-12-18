@@ -1,4 +1,8 @@
 import {
+  describePromptCache,
+  type PromptCacheInput,
+} from "@t3tools/client-runtime/state/context-window";
+import {
   memo,
   useEffect,
   useImperativeHandle,
@@ -17,6 +21,7 @@ import {
   CornerUpRightIcon,
   ListPlusIcon,
 } from "lucide-react";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import type { MessageResolver } from "~/i18n/messages";
@@ -73,8 +78,26 @@ interface ComposerPrimaryActionsProps {
   stopRef?: Ref<ComposerStopHandle | null>;
   compactBeforeSendTokens?: number | null;
   hideCompactToggle?: boolean;
-  keepFullHistory?: boolean;
-  onToggleKeepFullHistory?: () => void;
+  promptCache?: PromptCacheInput | null;
+  compactSkipReason?: "compact" | "clear" | null;
+  compactRequested?: boolean;
+  onToggleCompactRequested?: () => void;
+}
+
+// Its own component so only the open tooltip ticks each minute, not the composer.
+function PromptCacheLine({ input }: { input: PromptCacheInput }) {
+  const gt = useGT();
+  const nowMinute = useNowMinute();
+  const cache = describePromptCache({ ...input, now: `${nowMinute}:00.000Z` });
+  if (!cache) return null;
+  const { duration } = cache;
+  return (
+    <div>
+      {cache.warm
+        ? gt`Cache warm, expires in ${{ duration }}`
+        : gt`Cache expired ${{ duration }} ago`}
+    </div>
+  );
 }
 
 const formatPendingPrimaryActionLabel = (
@@ -297,8 +320,10 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   stopRef,
   compactBeforeSendTokens = null,
   hideCompactToggle = false,
-  keepFullHistory = false,
-  onToggleKeepFullHistory,
+  promptCache = null,
+  compactSkipReason = null,
+  compactRequested = false,
+  onToggleCompactRequested,
 }: ComposerPrimaryActionsProps) {
   const gt = useGT();
   const m = useMessages();
@@ -434,7 +459,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
       ? formatContextWindowTokens(compactBeforeSendTokens, formattingLocale)
       : null;
-  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
+  const compactsBeforeSend =
+    compactTokens !== null && compactRequested && compactSkipReason === null;
 
   const submitLabel = showResume
     ? gt`Resume thread`
@@ -554,32 +580,42 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         render={
           <button
             type="button"
-            className="flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-(--control-radius) px-2 font-medium text-base text-foreground/80 tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 sm:text-sm aria-pressed:bg-accent/60 aria-pressed:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:text-muted-foreground"
+            className={cn(
+              "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-(--control-radius) px-2 font-medium text-base text-foreground/80 tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 sm:text-sm aria-pressed:bg-accent/60 aria-pressed:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:text-muted-foreground",
+              compactSkipReason !== null && "cursor-default opacity-64",
+            )}
             {...pointerFocusProps}
-            aria-pressed={!keepFullHistory}
+            aria-pressed={compactsBeforeSend}
+            // Not `disabled`, so the tooltip still explains why.
+            aria-disabled={compactSkipReason !== null}
             aria-label={gt`Compact ${{ tokens: compactTokens }} tokens of history before sending`}
             disabled={!canOperateThread}
-            onClick={onToggleKeepFullHistory}
+            onClick={compactSkipReason === null ? onToggleCompactRequested : undefined}
           />
         }
         label={
           <>
             <div>
-              {keepFullHistory
-                ? gt`Next send keeps all ${{ tokens: compactTokens }} tokens.`
-                : gt`Next send compacts ${{ tokens: compactTokens }} tokens first.`}
+              {compactSkipReason === "compact"
+                ? gt`/compact already compacts the history.`
+                : compactSkipReason === "clear"
+                  ? gt`/clear drops the history, so there is nothing to compact.`
+                  : compactRequested
+                    ? gt`Next send compacts ${{ tokens: compactTokens }} tokens first.`
+                    : gt`Next send keeps all ${{ tokens: compactTokens }} tokens.`}
             </div>
-            <div>
-              {keepFullHistory ? gt`Click to compact first` : gt`Click to keep full history`}
-            </div>
+            {promptCache ? <PromptCacheLine input={promptCache} /> : null}
+            {compactSkipReason === null ? (
+              <div>
+                {compactRequested ? gt`Click to keep full history` : gt`Click to compact first`}
+              </div>
+            ) : null}
           </>
         }
       >
         <Minimize2Icon aria-hidden="true" />
         <span className="@max-[480px]/composer-surface:hidden">
-          {keepFullHistory
-            ? gt({ context: "keep full history instead of compacting" })`Keep`
-            : gt({ context: "verb, compact history before sending" })`Compact`}
+          {gt({ context: "verb, compact history before sending" })`Compact`}
         </span>
         <span className="text-muted-foreground">{compactTokens}</span>
       </SharedTooltipTrigger>
