@@ -12,6 +12,8 @@ import {
 import { ACP_SESSION_MODE_OPTION_ID } from "@t3tools/provider-acp/server/sessionConfig";
 import * as Effect from "effect/Effect";
 
+import { type AgentRole, withRoleBrief } from "../project/AgentRoles.ts";
+
 /** How much a runtime mode allows, narrowest first. */
 export function runtimeModeRank(mode: RuntimeMode): number {
   switch (mode) {
@@ -148,8 +150,15 @@ export const providerOptionDescriptors = (
 ): ReadonlyArray<ProviderOptionDescriptor> =>
   provider?.models.flatMap((model) => model.capabilities?.optionDescriptors ?? []) ?? [];
 
-/** The task as its child receives it, with the role the caller asked for. */
-export function taskPrompt(input: OrchestratorMcpDelegateTaskInput): string {
+/**
+ * The task as its child receives it. A project role arrives as its brief; a generic kind of
+ * work becomes a hint.
+ */
+export function taskPrompt(
+  input: OrchestratorMcpDelegateTaskInput,
+  projectRole?: AgentRole,
+): string {
+  if (projectRole !== undefined) return withRoleBrief(projectRole, input.task);
   return input.role === undefined || input.role === "general"
     ? input.task
     : `Act as the ${input.role} sub-agent for this task.\n\n${input.task}`;

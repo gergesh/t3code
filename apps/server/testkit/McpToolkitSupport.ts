@@ -48,6 +48,7 @@ import * as RemoteDelegation from "../src/peer/RemoteDelegation.ts";
 import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import * as ManagedPolicy from "../src/policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../src/processRunner.ts";
+import * as AgentRoles from "../src/project/AgentRoles.ts";
 import * as ManagedProjectFolders from "../src/project/ManagedProjectFolders.ts";
 import * as ProjectCloneTracker from "../src/project/ProjectCloneTracker.ts";
 import * as ProjectEnrichmentService from "../src/project/ProjectEnrichmentService.ts";
@@ -143,6 +144,7 @@ const layerProjectAndGit = Layer.mergeAll(
 
 const layerWorkspaceServices = Layer.mergeAll(
   ProjectService.layer,
+  AgentRoles.layer,
   SourceControlRepositoryService.layer,
   TextGeneration.layer,
   Layer.fresh(TaskFolders.layer),

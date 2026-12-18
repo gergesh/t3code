@@ -3048,6 +3048,110 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
     }),
   );
 
+  it.effect("starts a delegated child in a project role: brief, defaults, and its own tag", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-delegate-role-" });
+      yield* fileSystem.makeDirectory(`${cwd}/.agents/roles`, { recursive: true });
+      yield* fileSystem.writeFileString(
+        `${cwd}/.agents/roles/reviewer.md`,
+        "---\ntitle: Reviewer\nmodel: gpt-5.4\nruntime_mode: auto-accept-edits\n---\nReview with care.",
+      );
+      yield* fileSystem.writeFileString(`${cwd}/.agents/roles/qa.md`, "Test it.");
+      const dispatched = yield* Ref.make<ReadonlyArray<OrchestrationV2ServerCommand>>([]);
+      const task = makeSubagent({
+        id: taskId,
+        threadId: parentThreadId,
+        runId: parentRunId,
+        parentNodeId,
+        providerInstanceId: codexInstanceId,
+        childThreadId,
+        prompt: "Check the diff.",
+        model: "gpt-5.4",
+        status: "running",
+      });
+      const parent = parentProjection([task]);
+      const inWorktree = { ...parent, thread: { ...parent.thread, worktreePath: cwd } };
+
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const result = yield* service.delegateTask(scope, {
+          task: "Check the diff.",
+          role: "reviewer",
+          mode: "async",
+          clientRequestId: "delegate-role-1",
+        });
+        assert.equal(result.status, "running");
+        const commands = yield* Ref.get(dispatched);
+        const request = commands.find((command) => command.type === "delegated_task.request");
+        assert.equal(request?.type, "delegated_task.request");
+        if (request?.type !== "delegated_task.request") return;
+        assert.isTrue(request.task.startsWith("## Your role: @reviewer (Reviewer)"));
+        assert.isTrue(request.task.endsWith("Check the diff."));
+        assert.include(request.task, "Review with care.");
+        assert.equal(request.runtimeMode, "auto-accept-edits");
+        assert.deepEqual(
+          commands.filter((command) => command.type === "thread.tag.set"),
+          [
+            {
+              type: "thread.tag.set",
+              commandId: `agent-role:${childThreadId}`,
+              threadId: childThreadId,
+              tag: "role:reviewer",
+              tagged: true,
+            },
+          ],
+        );
+
+        // A caller in a role reaches only the roles it allows, and sees only those.
+        const caller: McpInvocationScope = {
+          ...scope,
+          thread: {
+            ...scope.thread!,
+            role: { name: "lead", title: "lead", allow: ["qa"], instructions: "" },
+          },
+        };
+        const refused = yield* service
+          .delegateTask(caller, { task: "Check it.", role: "reviewer", mode: "async" })
+          .pipe(Effect.flip);
+        assert.include(refused.message, "@lead may hand work only to @qa, not @reviewer");
+        const capabilities = yield* service.capabilities(caller);
+        assert.equal(capabilities.role, "lead");
+        assert.deepEqual(capabilities.roles, [{ name: "qa" }]);
+      }).pipe(
+        Effect.provide(
+          layerOrchestratorMcp({
+            providers: [
+              providerSnapshot({
+                instanceId: codexInstanceId,
+                driver: ProviderDriverKind.make("codex"),
+                model: "gpt-5.4",
+              }),
+            ],
+            adapterInstanceIds: [codexInstanceId],
+            wrapThreads: (real) =>
+              ThreadManagementService.ThreadManagementService.of({
+                ...real,
+                hasReceipt: () => Effect.succeed(false),
+                getThreadRecords: (threadId) =>
+                  Effect.succeed(threadId === parentThreadId ? inWorktree : childProjection),
+                dispatch: (command) =>
+                  Ref.update(dispatched, (commands) => [...commands, command]).pipe(
+                    Effect.as({
+                      sequence: 1,
+                      storedEvents:
+                        command.type === "delegated_task.request"
+                          ? [subagentUpdatedEvent(1, task)]
+                          : [],
+                    }),
+                  ),
+              }),
+          }),
+        ),
+      );
+    }),
+  );
+
   it.effect.each(["async", "wait"] as const)(
     "prepares a delegated child whose %s caller goes away after its run commits",
     (mode) =>
