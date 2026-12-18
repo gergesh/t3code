@@ -32,6 +32,8 @@ import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import { resolveTarget } from "../../../pullRequest/pullRequestTarget.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
+import { tagThreadWithRole } from "../../threadRole.ts";
+import * as AgentRoles from "../../../project/AgentRoles.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import { mutateProjectWithClone } from "../../../project/ProjectMutation.ts";
@@ -281,6 +283,48 @@ const withOutsideNext = (
         }),
       };
 
+/** The role a launch asks for, which the caller's own role must allow and a message must start. */
+const resolveLaunchRole = Effect.fn("ProjectToolkit.resolveLaunchRole")(function* (input: {
+  readonly role: string;
+  readonly message: string | undefined;
+  readonly workspaceRoot: string;
+  readonly caller: AgentRoles.AgentRole | undefined;
+}) {
+  if (!input.message?.trim()) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "A role reaches the thread with its first message: pass `message` with `role`.",
+    });
+  }
+  const { roles } = yield* (yield* AgentRoles.AgentRoles).list(input.workspaceRoot);
+  const resolved = AgentRoles.resolveRequestedRole({
+    roles,
+    caller: input.caller,
+    requested: input.role,
+  });
+  return "role" in resolved
+    ? resolved.role
+    : yield* new OrchestratorMcpFailure({ code: "invalid_request", message: resolved.problem });
+});
+
+/** The model a role starts on, on its own provider or else the caller's. */
+const roleModelSelectionFor = Effect.fn("ProjectToolkit.roleModelSelectionFor")(function* (
+  role: AgentRoles.AgentRole,
+  callerInstanceId: ModelSelection["instanceId"] | undefined,
+) {
+  if (role.model === undefined) return undefined;
+  const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
+  const instanceId =
+    role.provider === undefined
+      ? callerInstanceId
+      : providers.find(
+          (provider) => provider.instanceId === role.provider || provider.driver === role.provider,
+        )?.instanceId;
+  const selection: ModelSelection | undefined =
+    instanceId === undefined ? undefined : { instanceId, model: role.model };
+  return selection;
+});
+
 const launchesThread = McpToolAccess.startsThreads(
   (input: Tool.Parameters<typeof ProjectToolkit.tools.t3_thread_launch>) => input,
   (input, { runtimeMode, interactionMode, linkOrigin }) =>
@@ -462,9 +506,24 @@ const launchesThread = McpToolAccess.startsThreads(
         workspaceStrategy?.type === "existing_worktree"
           ? workspaceStrategy.worktreePath
           : project?.workspaceRoot;
-      let validatedModelSelection = input.modelSelection;
-      if (!replaying && input.modelSelection !== undefined) {
-        const requestedSelection = input.modelSelection;
+      const launchRole =
+        input.role === undefined || project === undefined || replaying
+          ? undefined
+          : yield* resolveLaunchRole({
+              role: input.role,
+              message: input.message,
+              workspaceRoot: project.workspaceRoot,
+              caller: scope.thread?.role,
+            });
+      const roleModelSelection =
+        launchRole === undefined || input.modelSelection !== undefined
+          ? undefined
+          : yield* roleModelSelectionFor(launchRole, caller?.modelSelection.instanceId);
+      // A role's model is checked like one the caller passed.
+      const requestedModelSelection = input.modelSelection ?? roleModelSelection;
+      let validatedModelSelection = requestedModelSelection;
+      if (!replaying && requestedModelSelection !== undefined) {
+        const requestedSelection = requestedModelSelection;
         const { instanceId, model } = requestedSelection;
         const registry = yield* ProviderRegistry.ProviderRegistry;
         const validateSelection = Effect.fn("mcp.validateLaunchModelSelection")(function* (
@@ -609,9 +668,11 @@ const launchesThread = McpToolAccess.startsThreads(
               cwd,
             )
           : resolvedSelection;
+      const defaultRuntimeMode =
+        launchRole?.runtimeMode ?? projectDefaults?.defaultRuntimeMode ?? undefined;
       let startedRuntimeMode =
-        projectDefaults !== undefined && input.runtimeMode === undefined
-          ? yield* resolveRuntimeMode(runtimeMode, projectDefaults.defaultRuntimeMode).pipe(
+        defaultRuntimeMode !== undefined && input.runtimeMode === undefined
+          ? yield* resolveRuntimeMode(runtimeMode, defaultRuntimeMode).pipe(
               Effect.orElseSucceed(() => runtimeMode),
             )
           : runtimeMode;
@@ -650,7 +711,10 @@ const launchesThread = McpToolAccess.startsThreads(
                 ...(caller === undefined && scope.client?.senderThread !== undefined
                   ? { linkedSender: scope.client.senderThread }
                   : {}),
-                text: input.message ?? "",
+                text:
+                  launchRole === undefined
+                    ? (input.message ?? "")
+                    : AgentRoles.withRoleBrief(launchRole, input.message ?? ""),
                 attachments,
                 ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
               },
@@ -701,6 +765,8 @@ const launchesThread = McpToolAccess.startsThreads(
       );
       const thread = result.projection.thread;
       const run = result.projection.runs.find((run) => run.userMessageId === messageId);
+      if (launchRole !== undefined && !result.resumed)
+        yield* tagThreadWithRole(context.threads, thread.id, launchRole.name);
       const link = McpInvocationContext.threadLinkFor(scope, thread.id, thread.title);
       if (input.notifyOnCompletion === true && caller !== undefined && run !== undefined)
         yield* (yield* LaunchNotices.LaunchNotices).watch({
