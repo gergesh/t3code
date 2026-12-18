@@ -1,3 +1,4 @@
+import { ThreadTag } from "@t3tools/contracts/threadTags";
 import { McpAttachmentInput } from "../attachment/input.ts";
 import {
   GitRefName,
@@ -237,6 +238,11 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
       Schema.Record(Schema.String, Schema.Json).annotate({
         description: "As in `t3_thread_send`. Needs `message`.",
       }),
+    ),
+    tags: Schema.optional(
+      Schema.Array(ThreadTag)
+        .check(Schema.isMaxLength(8))
+        .annotate({ description: "Only tags the user asks for." }),
     ),
     clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
     notifyOnCompletion: Schema.optional(
