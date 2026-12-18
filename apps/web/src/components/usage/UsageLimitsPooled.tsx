@@ -1,6 +1,8 @@
 import {
   CHATGPT_USAGE_URL,
   collectHttpQuotaSources,
+  collectHubAccountsNeedingSignIn,
+  collectHubAccountControls,
   collectLimitAccounts,
   collectLimitPools,
   displayLimitWindows,
@@ -38,6 +40,8 @@ import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
 import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
+import { HubAccountControls } from "./HubAccountControls";
+import { HubAccountReauth } from "./HubAccountReauth";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
 import {
@@ -815,6 +819,7 @@ export function UsageLimitsPooled({
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
+  const needsSignIn = collectHubAccountsNeedingSignIn(presentations);
   const externalLinks = collectExternalUsageLinks(presentations, m);
   const unplacedLinks = externalLinks.filter(
     (link) => !pools.some((pool) => pool.driver === link.driver),
@@ -823,6 +828,7 @@ export function UsageLimitsPooled({
     <div className="flex flex-col gap-8">
       {pools.length === 0 &&
       notices.length === 0 &&
+      needsSignIn.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -904,6 +910,12 @@ export function UsageLimitsPooled({
         </section>
       ))}
       <LimitNotices notices={notices} />
+      {needsSignIn.map((account) => (
+        <HubAccountReauth key={account.key} account={account} />
+      ))}
+      {collectHubAccountControls(presentations).map((target) => (
+        <HubAccountControls key={target.key} target={target} now={now} />
+      ))}
     </div>
   );
 }
