@@ -141,6 +141,19 @@ export const T3ProjectFile = Schema.Struct({
       T3_PROJECT_FILE_PATH_MAX_LENGTH,
     ),
   ),
+  mediaFolders: Schema.optionalKey(
+    Schema.Array(
+      trimmedNonEmpty(
+        { description: "Workspace-relative folder." },
+        T3_PROJECT_FILE_PATH_MAX_LENGTH,
+      ),
+    )
+      .annotate({
+        description:
+          'Workspace-relative folders where generated video, image and audio files appear, listed in the Media library. Defaults to "out", "renders" and "output".',
+      })
+      .check(Schema.isMaxLength(16)),
+  ),
   scripts: Schema.optionalKey(
     Schema.Array(T3ProjectFileScript)
       .annotate({

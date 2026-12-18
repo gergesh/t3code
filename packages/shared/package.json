@@ -434,6 +434,10 @@
       "types": "./src/imageDimensions.ts",
       "import": "./src/imageDimensions.ts"
     },
+    "./mediaLibrary": {
+      "types": "./src/mediaLibrary.ts",
+      "import": "./src/mediaLibrary.ts"
+    },
     "./video": {
       "types": "./src/video.ts",
       "import": "./src/video.ts"

@@ -509,6 +509,21 @@ import {
 } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
+  MediaCommentsAck,
+  MediaCommentsDeleteInput,
+  MediaCommentsListInput,
+  MediaCommentsListResult,
+  MediaCommentsMarkSentInput,
+  MediaCommentsSaveInput,
+  MediaLibraryError,
+  MediaLibrarySnapshot,
+  MediaLibrarySubscribeInput,
+  MediaProbeInput,
+  MediaProbeResult,
+  MediaThumbnailsInput,
+  MediaThumbnailsResult,
+} from "./mediaLibrary.ts";
+import {
   ProjectCloneActionInput,
   ProjectCloneActionResult,
   ProjectCloneListEvent,
@@ -801,6 +816,13 @@ export const WS_METHODS = {
   projectCloneCancel: "projectClone.cancel",
   projectCloneRetry: "projectClone.retry",
   subscribeProjectClones: "subscribeProjectClones",
+  subscribeMediaLibrary: "subscribeMediaLibrary",
+  mediaLibraryThumbnails: "mediaLibrary.thumbnails",
+  mediaLibraryProbe: "mediaLibrary.probe",
+  mediaCommentsList: "mediaComments.list",
+  mediaCommentsSave: "mediaComments.save",
+  mediaCommentsDelete: "mediaComments.delete",
+  mediaCommentsMarkSent: "mediaComments.markSent",
 
   subscribeVcsStatus: "subscribeVcsStatus",
   subscribeVcsBranch: "subscribeVcsBranch",
@@ -1808,6 +1830,49 @@ const WsSourceControlPublishHostRpc = Rpc.make(WS_METHODS.sourceControlPublishHo
   payload: SourceControlPublishHostInput,
   success: SourceControlPublishHostResult,
   error: Schema.Union([SourceControlRepositoryError, EnvironmentAuthorizationError]),
+});
+
+const WsSubscribeMediaLibraryRpc = Rpc.make(WS_METHODS.subscribeMediaLibrary, {
+  payload: MediaLibrarySubscribeInput,
+  success: MediaLibrarySnapshot,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsMediaLibraryThumbnailsRpc = Rpc.make(WS_METHODS.mediaLibraryThumbnails, {
+  payload: MediaThumbnailsInput,
+  success: MediaThumbnailsResult,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+});
+
+const WsMediaLibraryProbeRpc = Rpc.make(WS_METHODS.mediaLibraryProbe, {
+  payload: MediaProbeInput,
+  success: MediaProbeResult,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+});
+
+const WsMediaCommentsListRpc = Rpc.make(WS_METHODS.mediaCommentsList, {
+  payload: MediaCommentsListInput,
+  success: MediaCommentsListResult,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+});
+
+const WsMediaCommentsSaveRpc = Rpc.make(WS_METHODS.mediaCommentsSave, {
+  payload: MediaCommentsSaveInput,
+  success: MediaCommentsAck,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+});
+
+const WsMediaCommentsDeleteRpc = Rpc.make(WS_METHODS.mediaCommentsDelete, {
+  payload: MediaCommentsDeleteInput,
+  success: MediaCommentsAck,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
+});
+
+const WsMediaCommentsMarkSentRpc = Rpc.make(WS_METHODS.mediaCommentsMarkSent, {
+  payload: MediaCommentsMarkSentInput,
+  success: MediaCommentsAck,
+  error: Schema.Union([MediaLibraryError, EnvironmentAuthorizationError]),
 });
 
 const WsProjectsSearchEntriesRpc = Rpc.make(WS_METHODS.projectsSearchEntries, {
@@ -2934,6 +2999,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectCloneCancelRpc,
   WsProjectCloneRetryRpc,
   WsSubscribeProjectClonesRpc,
+  WsSubscribeMediaLibraryRpc,
+  WsMediaLibraryThumbnailsRpc,
+  WsMediaLibraryProbeRpc,
+  WsMediaCommentsListRpc,
+  WsMediaCommentsSaveRpc,
+  WsMediaCommentsDeleteRpc,
+  WsMediaCommentsMarkSentRpc,
   WsProjectsListEntriesRpc,
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,

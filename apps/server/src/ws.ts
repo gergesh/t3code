@@ -105,6 +105,7 @@ import {
   ProjectListEntriesError,
   ProjectReadFileError,
   ProjectSearchContentsError,
+  MediaLibraryError,
   ProjectSearchEntriesError,
   ProjectWriteFileError,
   ProjectMutationError,
@@ -270,6 +271,8 @@ import { parseBase64DataUrl } from "./imageMime.ts";
 import { deletePendingAttachment, issueAttachmentUploadUrl } from "./assets/AttachmentUpload.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
+import * as MediaLibrary from "./media/MediaLibrary.ts";
+import * as MediaComments from "./persistence/MediaComments.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
@@ -3444,6 +3447,8 @@ const layerWsRpc = (
         const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
         const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
         const workspaceEntries = yield* WorkspaceEntries.WorkspaceEntries;
+        const mediaLibrary = yield* MediaLibrary.MediaLibrary;
+        const mediaComments = yield* MediaComments.MediaCommentRepository;
         const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
         const taskFolders = yield* TaskFolders.TaskFolders;
         const layoutCommandApprovalWrites =
@@ -4606,6 +4611,44 @@ const layerWsRpc = (
                 repositoryIdentityResolver
                   .resolve(input.cwd, { refresh: true })
                   .pipe(Effect.ignore, Effect.andThen(refreshStatusForCwd(input.cwd))),
+              ),
+            ),
+          [WS_METHODS.subscribeMediaLibrary]: (input) => mediaLibrary.changes(input.cwd),
+          [WS_METHODS.mediaLibraryThumbnails]: (input) => mediaLibrary.thumbnails(input),
+          [WS_METHODS.mediaLibraryProbe]: (input) => mediaLibrary.probe(input),
+          [WS_METHODS.mediaCommentsList]: (input) =>
+            mediaComments.list(input).pipe(
+              Effect.map((comments) => ({ comments })),
+              Effect.mapError(
+                (cause) => new MediaLibraryError({ message: "Failed to load comments.", cause }),
+              ),
+            ),
+          [WS_METHODS.mediaCommentsSave]: (input) =>
+            DateTime.now.pipe(
+              Effect.flatMap((now) =>
+                mediaComments.save({ ...input, createdAt: DateTime.formatIso(now) }),
+              ),
+              Effect.as({}),
+              Effect.mapError(
+                (cause) => new MediaLibraryError({ message: "Failed to save the comment.", cause }),
+              ),
+            ),
+          [WS_METHODS.mediaCommentsDelete]: (input) =>
+            mediaComments.delete(input).pipe(
+              Effect.as({}),
+              Effect.mapError(
+                (cause) =>
+                  new MediaLibraryError({ message: "Failed to delete the comment.", cause }),
+              ),
+            ),
+          [WS_METHODS.mediaCommentsMarkSent]: (input) =>
+            DateTime.now.pipe(
+              Effect.flatMap((now) =>
+                mediaComments.markSent({ ...input, sentAt: DateTime.formatIso(now) }),
+              ),
+              Effect.as({}),
+              Effect.mapError(
+                (cause) => new MediaLibraryError({ message: "Failed to update comments.", cause }),
               ),
             ),
           [WS_METHODS.projectsSearchEntries]: (input) =>
