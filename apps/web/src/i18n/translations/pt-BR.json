@@ -15275,6 +15275,13 @@
   "a63790d180d14271": "Gerar título novamente",
   "9d28d58651b90271": "Marcar como não lida",
   "37217296b2d03faf": "Mover para projeto…",
+  "c3f232dde5df8094": "Show all projects",
+  "67e4f470a455ad23": [
+    "Filter by ",
+    [
+      "project"
+    ]
+  ],
   "73b1134b02efda15": "Continuar em outra máquina…",
   "be9c6f9e4e9bd781": "Transformar em projeto",
   "662e3aee2fab6995": "Comportamento da conclusão automática",
@@ -32109,6 +32116,7 @@
   "34e6a30e96e3a25c": "Agrupamento de projetos",
   "c1ad7ceaf68ebad5": "Ordem dos projetos",
   "557a6e22489fb58d": "Seção Trabalhando",
+  "9e73a818e5311445": "Sort Active by latest message",
   "2cbe9321e5d8acd4": "Concluir automaticamente threads inativas",
   "388f38e8ab00ab3f": "Manter threads com PR",
   "b30df6c651944a20": "Concluir automaticamente threads mescladas",
@@ -32160,6 +32168,7 @@
   "dc07aa37cbf0c321": "Agrupamento de projetos",
   "2d56fec612cd7754": "Redefinir a ordem dos projetos para o padrão",
   "a5169b903d6a9126": "Redefinir a seção Trabalhando para o padrão",
+  "9b7de01a924c4a9b": "Reset Active sort to default",
   "3ab816eed991790d": "Confirmações",
   "4eb6ec087020ac5a": "Redefinir a confirmação ao desafixar para o padrão",
   "9bbc5272ef9e9c14": "Confirmar ao desafixar threads",
@@ -32323,6 +32332,7 @@
   "83ca942c7163904f": "Combina repositórios correspondentes entre ambientes.",
   "609da998ca13521e": "Ordem dos projetos no seletor da barra lateral e na paleta de comandos.",
   "b4c541137a76b351": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da caixa de entrada quando precisam de você. A barra lateral sem graça do Labs não tem seção Trabalhando.",
+  "5dd63b7859273e86": "Order Active by the last message you sent instead of a position you drag. Applies while the Working section is off.",
   "e815f49e5abedcfd": "Pergunta antes de desafixar uma thread da seção de fixadas.",
   "41210f99adeeba78": "Exige um segundo clique para confirmar antes de arquivar uma thread.",
   "84f3d2cefc8d2a74": "Pergunta antes de excluir uma thread e o histórico dela.",
@@ -35281,6 +35291,7 @@
   "79cc709a153be9b7": "uso cota limite de taxa redefinir despertar recuperar continuar",
   "97159b8f9c3349a4": "uso cota limite de taxa redefinir recuperar continuar",
   "cac7d70a0cd22347": "ocultar agrupar em execução monitoramento threads caixa de entrada barra lateral prateleira",
+  "fc73223aa90af687": "order inbox sidebar threads last message sent drag reorder",
   "743dda5e37bdd614": "beta pastas projeto árvore barra lateral clássica",
   "43eeee8c6cc810b8": "beta barra lateral sem graça pasta linhas várias linhas branch pull request detalhes",
   "87826b0c9c56666e": "ocultar chamadas de ferramentas comandos edições pesquisas registro de trabalho atividade chat silencioso zen só respostas finais",

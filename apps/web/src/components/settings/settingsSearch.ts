@@ -561,6 +561,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
+    id: "active-latest-message",
+    title: msg("Sort Active by latest message"),
+    to: "/settings/general",
+    searchTerms: [msg("order inbox sidebar threads last message sent drag reorder")],
+  },
+  {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),
     to: "/settings/labs",

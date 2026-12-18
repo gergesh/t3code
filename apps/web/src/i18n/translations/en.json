@@ -15268,6 +15268,13 @@
   "a63790d180d14271": "Regenerate title",
   "9d28d58651b90271": "Mark unread",
   "37217296b2d03faf": "Move to project…",
+  "c3f232dde5df8094": "Show all projects",
+  "67e4f470a455ad23": [
+    "Filter by ",
+    [
+      "project"
+    ]
+  ],
   "73b1134b02efda15": "Continue on another machine…",
   "be9c6f9e4e9bd781": "Turn into project",
   "662e3aee2fab6995": "Auto-settle behavior",
@@ -32144,6 +32151,7 @@
   "34e6a30e96e3a25c": "Project Grouping",
   "c1ad7ceaf68ebad5": "Project order",
   "557a6e22489fb58d": "Working section",
+  "9e73a818e5311445": "Sort Active by latest message",
   "2cbe9321e5d8acd4": "Auto-settle inactive threads",
   "388f38e8ab00ab3f": "Keep threads with a PR",
   "b30df6c651944a20": "Auto-settle merged threads",
@@ -32195,6 +32203,7 @@
   "dc07aa37cbf0c321": "Project grouping",
   "2d56fec612cd7754": "Reset project order to default",
   "a5169b903d6a9126": "Reset working section to default",
+  "9b7de01a924c4a9b": "Reset Active sort to default",
   "3ab816eed991790d": "Confirmations",
   "4eb6ec087020ac5a": "Reset unpin confirmation to default",
   "9bbc5272ef9e9c14": "Confirm thread unpinning",
@@ -32358,6 +32367,7 @@
   "83ca942c7163904f": "Combine matching repositories across environments.",
   "609da998ca13521e": "Order of projects in the sidebar project picker and command palette.",
   "b4c541137a76b351": "Fold working and monitoring threads into a Working section. They return to the top of the inbox when they need you. The boring sidebar in Labs has no Working section.",
+  "5dd63b7859273e86": "Order Active by the last message you sent instead of a position you drag. Applies while the Working section is off.",
   "e815f49e5abedcfd": "Ask before unpinning a thread from the pinned section.",
   "41210f99adeeba78": "Require a second click on the inline archive action before a thread is archived.",
   "84f3d2cefc8d2a74": "Ask before deleting a thread and its chat history.",
@@ -35332,6 +35342,7 @@
   "79cc709a153be9b7": "usage quota rate limit reset wake recover continue",
   "97159b8f9c3349a4": "usage quota rate limit reset recover continue",
   "cac7d70a0cd22347": "hide fold running monitoring threads inbox sidebar shelf",
+  "fc73223aa90af687": "order inbox sidebar threads last message sent drag reorder",
   "743dda5e37bdd614": "beta folders project tree classic sidebar",
   "43eeee8c6cc810b8": "beta boring sidebar folder rows multiline branch pull request details",
   "87826b0c9c56666e": "hide tool calls commands edits searches work log activity quiet chat zen final answers only",

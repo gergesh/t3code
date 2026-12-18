@@ -342,14 +342,11 @@ export function resolveSidebarDropTarget(
   for (const item of moved) {
     if (item.kind === "marker") {
       if (item.marker === "pinned-divider") currentSection = "active";
-      else if (
-        item.marker === "working-header" ||
-        item.marker === "snoozed-header" ||
-        item.marker === "settled-header"
-      )
-        break;
+      else if (item.marker === "working-header") currentSection = "working";
+      else if (item.marker === "snoozed-header" || item.marker === "settled-header") break;
       continue;
     }
+    if (currentSection === "working") continue;
     (currentSection === "pinned" ? pinnedRows : activeRows).push(item.key);
     if (item.kind === "thread")
       (currentSection === "pinned" ? pinnedOrder : activeOrder).push(item.key);
@@ -586,6 +583,8 @@ export function planSidebarThreadDrop(input: {
   readonly reorderableKeys: ReadonlySet<string>;
   readonly activeOrder: readonly string[];
   readonly activeKeysById: ReadonlyMap<string, string | null | undefined>;
+  /** False when Active is sorted by latest message, so a drop there changes only the section. */
+  readonly activeArranged?: boolean;
 }): SidebarThreadDropPlan {
   const {
     activeKey,
@@ -598,6 +597,7 @@ export function planSidebarThreadDrop(input: {
     reorderableKeys: writable,
     activeOrder,
     activeKeysById,
+    activeArranged = true,
   } = input;
   // An unpinned member of a pinned group has a section other than its row's. Without this, a
   // drop back on its own place would pin it.
@@ -713,13 +713,14 @@ export function planSidebarThreadDrop(input: {
       const order = target.activeOrder;
       if (
         activeSection === "active" &&
-        target.heir === undefined &&
-        order.length === activeOrder.length &&
-        order.every((key, index) => key === activeOrder[index])
+        (!activeArranged ||
+          (target.heir === undefined &&
+            order.length === activeOrder.length &&
+            order.every((key, index) => key === activeOrder[index])))
       ) {
         return { kind: "none" };
       }
-      const assignments = arrange(order, activeKeysById);
+      const assignments = activeArranged ? arrange(order, activeKeysById) : [];
       if (assignments === null) return { kind: "none" };
       return {
         kind: "move-active",
