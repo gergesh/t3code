@@ -47,10 +47,8 @@
     },
     {
       "name": "yoav/android-carry",
-      "note": "Squashed, one commit per upstream PR (Upstream-PR trailer): Android PRs that were closed unmerged or no longer apply to main as they are. Drop a commit when its PR lands.",
-      "carries": [
-        40956, 49505, 49651, 45899, 48556, 34772, 37248, 39816, 43236, 41706, 39969, 42088
-      ]
+      "note": "One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
+      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
     },
     {
       "name": "yoav/integration-fixes",
@@ -100,7 +98,7 @@
       "number": 46961,
       "title": "fix(composer): steady Android composer, matching ease on web and desktop",
       "enabled": false,
-      "note": "Open but conflicts with upstream main in ComposerSurface, ThreadComposer and ThreadDetailScreen; could not be ported. Enable when the author rebases."
+      "note": "Open but its composer animation rewrite conflicts with upstream's own rework (ComposerSurface, ThreadComposer, ThreadDetailScreen); not ported. Enable when the author rebases."
     }
   ]
 }
