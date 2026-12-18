@@ -216,6 +216,10 @@
       "types": "./src/mediaReference.ts",
       "default": "./src/mediaReference.ts"
     },
+    "./thread-media-links": {
+      "types": "./src/threadMediaLinks.ts",
+      "default": "./src/threadMediaLinks.ts"
+    },
     "./media-source": {
       "types": "./src/mediaSource.ts",
       "default": "./src/mediaSource.ts"
@@ -475,6 +479,10 @@
     "./state/issue-trackers": {
       "types": "./src/state/issueTrackers.ts",
       "default": "./src/state/issueTrackers.ts"
+    },
+    "./state/media-library": {
+      "types": "./src/state/mediaLibrary.ts",
+      "default": "./src/state/mediaLibrary.ts"
     },
     "./state/source-control": {
       "types": "./src/state/sourceControl.ts",

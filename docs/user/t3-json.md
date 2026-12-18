@@ -23,6 +23,7 @@ Add `"$schema": "https://t3.codes/schema/t3.json"` for editor autocomplete and v
   "worktreeSubmodules": "top-level",
   "worktreeSparsePatternsPath": ".t3/sparse-checkout",
   "ignoreRepositories": ["vendor/big"],
+  "mediaFolders": ["out", "renders"],
   "scripts": [
     {
       "name": "Setup",
@@ -58,6 +59,7 @@ Add `"$schema": "https://t3.codes/schema/t3.json"` for editor autocomplete and v
 | `worktreeSubmodules`         | `"recursive"` (default), `"top-level"`, or `"none"`.                                                                                                                                          |
 | `worktreeSparsePatternsPath` | Repo-relative path to a Git sparse-checkout pattern file (non-cone syntax; Git 2.35+).                                                                                                        |
 | `ignoreRepositories`         | Repo-relative paths to exclude in [multi-repo projects](./multi-repo-projects.md).                                                                                                            |
+| `mediaFolders`               | Workspace-relative folders the [media library](./media-library.md) lists renders from. Defaults to `out`, `renders` and `output`.                                                             |
 | `worktreeLayout`             | Custom `{ "create": "...", "remove": "..." }` commands for multi-repo or custom worktrees (requires approval; see [Custom worktree layout](./multi-repo-projects.md#custom-worktree-layout)). |
 | `scripts`                    | Up to 50 project actions (see below).                                                                                                                                                         |
 
