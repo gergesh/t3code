@@ -60,6 +60,7 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 - [Context in portable handoffs](./portable-handoffs.md) — How conversation context transfers across provider switches and forks.
 - [Files in question answers](./question-attachments.md) — Attaching files and images when answering agent questions.
 - [Terminal](./terminal.md) — Integrated host terminals, scrollback limits, custom shells, and fish config.
+- [Chat from the terminal](./terminal-chat.md) — `t3 tui` chats with an agent in the current folder without opening the app.
 
 ### Workspace tools & media
 

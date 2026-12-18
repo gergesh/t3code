@@ -36,6 +36,7 @@ import type { themeCommand } from "./cli/theme.ts";
 import type { threadCommand } from "./cli/thread.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
+import type { tuiCommand } from "./cli/tui.ts";
 import type { uninstallCommand } from "./cli/uninstall.ts";
 import type { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
 import type { updateCommand } from "./cli/update.ts";
@@ -126,6 +127,7 @@ type LoadedCliSubcommand =
   | typeof threadCommand
   | typeof feedbackCommand
   | typeof workflowCommand
+  | typeof tuiCommand
   | typeof upCommand
   | typeof statusCommand
   | typeof serviceCommand
@@ -236,6 +238,11 @@ function makeSubcommandEntries(
       name: "workflow",
       description: "Start, inspect and steer durable workflow runs on the running server.",
       load: () => import("./cli/workflow.ts").then((m) => m.workflowCommand),
+    },
+    {
+      name: "tui",
+      description: "Chat with an agent in this directory, in the terminal.",
+      load: () => import("./cli/tui.ts").then((m) => m.tuiCommand),
     },
     {
       name: "up",
