@@ -187,6 +187,7 @@ import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
 import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as JjLayers from "./jj/JjLayers.ts";
+import { makeMarkLinkedCheckout } from "./project/linkedCheckout.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
 import * as PullRequestReadCache from "./pullRequest/PullRequestReadCache.ts";
@@ -479,8 +480,10 @@ const layerRepositoryIdentityResolver = Layer.effect(
   RepositoryIdentityResolver.RepositoryIdentityResolver,
   Effect.gen(function* () {
     const registry = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+    const markLinkedCheckout = yield* makeMarkLinkedCheckout;
     return yield* RepositoryIdentityResolver.make({
-      refine: Effect.fn(function* (identity: RepositoryIdentity) {
+      refine: Effect.fn(function* (resolved: RepositoryIdentity) {
+        const identity = yield* markLinkedCheckout(resolved);
         const claimed = identity.provider !== undefined && identity.provider !== "unknown";
         for (const { kind } of sourceControlDefinitions.definitions) {
           // A host refines only identities it claimed or no host did, so others stay unloaded.
