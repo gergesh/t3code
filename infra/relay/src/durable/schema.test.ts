@@ -5,8 +5,8 @@ import * as Effect from "effect/Effect";
 import * as SqliteRelayDb from "../../testkit/SqliteRelayDb.ts";
 import * as RelaySchema from "../persistence/schema.ts";
 
-// Upstream edits schema.ts with a Postgres migration; this fails until `drizzle-kit generate`
-// (see the relay README) adds the matching SQLite one.
+// Replays the full history from the deployed baseline. Upstream edits schema.ts with a Postgres
+// migration; this fails until `drizzle-kit generate` (see SELF_HOSTED.md) adds the SQLite one.
 describe("SQLite migrations", () => {
   it.effect("create every table, column, and index in schema.ts", () =>
     Effect.gen(function* () {
@@ -21,12 +21,14 @@ describe("SQLite migrations", () => {
         expect(
           columns.map((column) => ({
             name: column.name,
+            type: String(column.type).toLowerCase(),
             notNull: column.notnull === 1 || Number(column.pk) > 0,
           })),
           config.name,
         ).toEqual(
           config.columns.map((column) => ({
             name: column.name,
+            type: column.getSQLType().toLowerCase(),
             notNull: column.notNull || column.primary,
           })),
         );

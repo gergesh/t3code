@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "4b76dca2-af61-44bd-ac66-2cc3612e2bee",
-  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "id": "f491f0f3-9c74-4eec-a729-bb21cb8227f5",
+  "prevIds": ["eab0bcb9-375b-4449-b678-99f46d386613"],
   "ddl": [
     {
       "name": "relay_account_deletions",
@@ -55,7 +55,7 @@
     {
       "table": "relay_account_deletions",
       "name": "user_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -65,7 +65,7 @@
     {
       "table": "relay_account_deletions",
       "name": "requested_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -85,7 +85,7 @@
     {
       "table": "relay_account_deletions",
       "name": "completed_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -95,7 +95,7 @@
     {
       "table": "relay_account_deletions",
       "name": "notify_email",
-      "type": "text",
+      "type": "text(320)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -105,7 +105,7 @@
     {
       "table": "relay_account_deletions",
       "name": "notify_failed_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -115,7 +115,7 @@
     {
       "table": "relay_agent_activity_rows",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -135,7 +135,7 @@
     {
       "table": "relay_agent_activity_rows",
       "name": "thread_id",
-      "type": "text",
+      "type": "text(512)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -155,7 +155,7 @@
     {
       "table": "relay_agent_activity_rows",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -165,7 +165,7 @@
     {
       "table": "relay_agent_activity_rows",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -175,7 +175,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "id",
-      "type": "text",
+      "type": "text(36)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -185,7 +185,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -195,7 +195,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "user_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -205,7 +205,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -215,7 +215,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "thread_id",
-      "type": "text",
+      "type": "text(512)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -225,7 +225,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "device_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -235,7 +235,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "kind",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -245,7 +245,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "source_job_id",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -255,7 +255,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "token_suffix",
-      "type": "text",
+      "type": "text(16)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -285,7 +285,7 @@
     {
       "table": "relay_delivery_attempts",
       "name": "apns_id",
-      "type": "text",
+      "type": "text(128)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -305,7 +305,7 @@
     {
       "table": "relay_dpop_proofs",
       "name": "thumbprint",
-      "type": "text",
+      "type": "text(128)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -315,7 +315,7 @@
     {
       "table": "relay_dpop_proofs",
       "name": "jti",
-      "type": "text",
+      "type": "text(255)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -335,7 +335,7 @@
     {
       "table": "relay_dpop_proofs",
       "name": "expires_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -345,7 +345,7 @@
     {
       "table": "relay_dpop_proofs",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -355,7 +355,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "credential_id",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -365,7 +365,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -385,7 +385,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "credential_hash",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -395,7 +395,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "revoked_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -405,7 +405,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -415,7 +415,7 @@
     {
       "table": "relay_environment_credentials",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -425,7 +425,7 @@
     {
       "table": "relay_environment_links",
       "name": "user_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -435,7 +435,7 @@
     {
       "table": "relay_environment_links",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -485,7 +485,7 @@
     {
       "table": "relay_environment_links",
       "name": "endpoint_provider_kind",
-      "type": "text",
+      "type": "text(32)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -535,7 +535,7 @@
     {
       "table": "relay_environment_links",
       "name": "created_by_device_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -545,7 +545,7 @@
     {
       "table": "relay_environment_links",
       "name": "revoked_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -555,7 +555,7 @@
     {
       "table": "relay_environment_links",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -565,7 +565,7 @@
     {
       "table": "relay_environment_links",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -575,7 +575,7 @@
     {
       "table": "relay_host_requests",
       "name": "request_id",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -585,7 +585,7 @@
     {
       "table": "relay_host_requests",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -605,7 +605,7 @@
     {
       "table": "relay_host_requests",
       "name": "host_key_thumbprint",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -615,7 +615,7 @@
     {
       "table": "relay_host_requests",
       "name": "address_digest",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -655,7 +655,7 @@
     {
       "table": "relay_host_requests",
       "name": "status",
-      "type": "text",
+      "type": "text(16)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -665,7 +665,7 @@
     {
       "table": "relay_host_requests",
       "name": "approver_user_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -675,7 +675,7 @@
     {
       "table": "relay_host_requests",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -685,7 +685,7 @@
     {
       "table": "relay_host_requests",
       "name": "last_seen_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -695,7 +695,7 @@
     {
       "table": "relay_host_requests",
       "name": "expires_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -705,7 +705,7 @@
     {
       "table": "relay_host_requests",
       "name": "decided_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -715,7 +715,7 @@
     {
       "table": "relay_live_activities",
       "name": "user_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -725,7 +725,7 @@
     {
       "table": "relay_live_activities",
       "name": "device_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -745,7 +745,7 @@
     {
       "table": "relay_live_activities",
       "name": "remote_start_queued_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -755,7 +755,7 @@
     {
       "table": "relay_live_activities",
       "name": "remote_started_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -765,7 +765,7 @@
     {
       "table": "relay_live_activities",
       "name": "ended_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -785,7 +785,7 @@
     {
       "table": "relay_live_activities",
       "name": "last_live_activity_delivery_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -795,7 +795,7 @@
     {
       "table": "relay_live_activities",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -805,7 +805,7 @@
     {
       "table": "relay_live_activities",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -815,7 +815,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "user_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -825,7 +825,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "environment_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -845,7 +845,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "tunnel_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -865,7 +865,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "dns_record_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -875,7 +875,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "ready_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -885,7 +885,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "recovery_enabled_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -905,7 +905,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "tunnel_released_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -935,7 +935,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -945,7 +945,7 @@
     {
       "table": "relay_managed_endpoint_allocations",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -955,7 +955,7 @@
     {
       "table": "relay_managed_tunnel_limits",
       "name": "user_id",
-      "type": "text",
+      "type": "text(191)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -975,7 +975,7 @@
     {
       "table": "relay_managed_tunnel_limits",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -985,7 +985,7 @@
     {
       "table": "relay_managed_tunnel_limits",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -995,7 +995,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "user_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -1005,7 +1005,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "device_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -1025,7 +1025,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "platform",
-      "type": "text",
+      "type": "text(16)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -1055,7 +1055,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "app_version",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -1065,7 +1065,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "bundle_id",
-      "type": "text",
+      "type": "text(255)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -1075,7 +1075,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "aps_environment",
-      "type": "text",
+      "type": "text(16)",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -1115,7 +1115,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "created_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -1125,7 +1125,7 @@
     {
       "table": "relay_mobile_devices",
       "name": "updated_at",
-      "type": "text",
+      "type": "text(64)",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -1135,7 +1135,7 @@
     {
       "table": "relay_upstream_api_pauses",
       "name": "api",
-      "type": "text",
+      "type": "text(64)",
       "notNull": false,
       "autoincrement": false,
       "default": null,

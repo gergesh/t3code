@@ -2,6 +2,7 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { DurableObjectState } from "@alchemy.run/cloudflare/Workers/DurableObjectState";
+import { applySqlMigrations } from "@alchemy.run/cloudflare/Workers/SqlMigrationsApply";
 import * as Drizzle from "@alchemy.run/drizzle/Cloudflare";
 import * as Alchemy from "alchemy";
 import type { DurableObjectStorage, DurableObjectTransaction } from "@cloudflare/workers-types";
@@ -77,20 +78,90 @@ const makeStorage = (database: NodeSqlite.DatabaseSync) => {
     }
   };
 
-  return { sql: { exec }, transaction } as unknown as DurableObjectStorage;
+  const transactionSync = <T>(closure: () => T) => {
+    const savepoint = `relay_txn_${depth++}`;
+    database.exec(`SAVEPOINT ${savepoint}`);
+    try {
+      const result = closure();
+      database.exec(`RELEASE ${savepoint}`);
+      return result;
+    } catch (error) {
+      database.exec(`ROLLBACK TO ${savepoint}`);
+      database.exec(`RELEASE ${savepoint}`);
+      throw error;
+    } finally {
+      depth -= 1;
+    }
+  };
+
+  return { sql: { exec }, transaction, transactionSync } as unknown as DurableObjectStorage;
 };
 
-const applyMigrations = (database: NodeSqlite.DatabaseSync) =>
+const sha256Hex = (text: string) =>
+  Effect.promise(() =>
+    globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+  ).pipe(Effect.map((digest) => Buffer.from(digest).toString("hex")));
+
+/** The last migration the first self-hosted Durable Object deploy shipped. */
+export const DEPLOYED_BASELINE = "20261213020708_baseline";
+
+const provideStorage = (storage: DurableObjectStorage) =>
+  Effect.provideService(DurableObjectState, {
+    raw: { storage },
+  } as unknown as DurableObjectState["Service"]);
+// Only Alchemy's deploy-time bindings read the runtime context.
+const provideRuntimeContext = Effect.provideService(
+  Alchemy.RuntimeContext,
+  {} as Alchemy.BaseRuntimeContext,
+);
+
+/**
+ * Applies `migrations/sqlite` the way a deployed object does: Alchemy's migrator, which records
+ * each applied directory by name in `__alchemy_migrations` and skips names already recorded.
+ */
+export const applyMigrations = (
+  sqlite: NodeSqlite.DatabaseSync,
+  options?: { readonly through?: string },
+) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const migrationsDir = yield* path.fromFileUrl(
       new URL("../migrations/sqlite/", import.meta.url),
     );
-    for (const name of (yield* fs.readDirectory(migrationsDir)).toSorted()) {
-      database.exec(yield* fs.readFileString(path.join(migrationsDir, name, "migration.sql")));
+    const names = (yield* fs.readDirectory(migrationsDir))
+      .toSorted()
+      .filter((name) => options?.through === undefined || name <= options.through);
+    const records = [];
+    for (const name of names) {
+      const sql = yield* fs.readFileString(path.join(migrationsDir, name, "migration.sql"));
+      records.push({
+        name,
+        hash: yield* sha256Hex(sql),
+        createdAtMillis: undefined,
+        sql,
+        statements: sql
+          .split("--> statement-breakpoint")
+          .map((statement) => statement.trim())
+          .filter((statement) => statement.length > 0),
+      });
     }
+    yield* applySqlMigrations({
+      _tag: "Cloudflare.SqlMigrations",
+      table: "__alchemy_migrations",
+      records,
+    }).pipe(provideStorage(makeStorage(sqlite)), provideRuntimeContext);
   }).pipe(Effect.provide(NodeServices.layer), Effect.orDie);
+
+let startAtDeployedBaseline = false;
+
+/**
+ * Databases this test file creates stop at {@link DEPLOYED_BASELINE}, like a Durable Object
+ * deployed before the later migrations; the test applies the rest with {@link applyMigrations}.
+ */
+export const useDeployedBaseline = () => {
+  startAtDeployedBaseline = true;
+};
 
 /**
  * The relay database as its Durable Object opens it, over migrated in-memory SQLite.
@@ -102,16 +173,13 @@ export const makeSqliteRelayDb = Effect.gen(function* () {
     Effect.sync(() => new NodeSqlite.DatabaseSync(":memory:")),
     (database) => Effect.sync(() => database.close()),
   );
-  yield* applyMigrations(sqlite);
+  yield* applyMigrations(
+    sqlite,
+    startAtDeployedBaseline ? { through: DEPLOYED_BASELINE } : undefined,
+  );
   const storage = makeStorage(sqlite);
   const effectDb = withExecute(
-    yield* Drizzle.DurableObject().pipe(
-      Effect.provideService(DurableObjectState, {
-        raw: { storage },
-      } as unknown as DurableObjectState["Service"]),
-      // Only migrations given through `Cloudflare.SqlMigrations` read the runtime context.
-      Effect.provideService(Alchemy.RuntimeContext, {} as Alchemy.BaseRuntimeContext),
-    ),
+    yield* Drizzle.DurableObject().pipe(provideStorage(storage), provideRuntimeContext),
   );
   const layerDb = Layer.succeed(RelayDb.RelayDb, effectDb);
   return {

@@ -9,7 +9,9 @@ export { index, integer, primaryKey, text, uniqueIndex } from "drizzle-orm/sqlit
 
 export const pgTable = sqliteTable;
 
-export const varchar = (name: string, _config?: { readonly length?: number }) => text(name);
+// Lengths only annotate the column type, as in the deployed baseline; SQLite does not enforce them.
+export const varchar = (name: string, config?: { readonly length?: number }) =>
+  text(name, config?.length === undefined ? {} : { length: config.length });
 
 export const boolean = (name: string) => integer(name, { mode: "boolean" });
 

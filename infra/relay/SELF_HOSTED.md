@@ -41,17 +41,25 @@ conflict on them. `src/databaseHealth.ts` (PlanetScale CPU and Hyperdrive sampli
 ## Deploying
 
 1. Fill `infra/relay/.env` from [`.env.example`](./.env.example). PlanetScale variables are not
-   needed. Cloudflare credentials come from your Alchemy profile or environment.
-2. The stack seals Alchemy state with the KMS key `alias/t3code-alchemy-state`
-   ([`infra/state-key`](../state-key/README.md)). Deploy that stack into your own AWS account, or
-   remove the `AWS.stateEncryption` layer from [`alchemy.run.ts`](./alchemy.run.ts).
-3. `vp run --filter t3code-relay deploy -- --stage <stage>`. The object applies
-   `migrations/sqlite` on its first request.
+   needed. Cloudflare credentials come from your Alchemy profile or environment. Alchemy state
+   stays unsealed in Cloudflare, as on the first Durable Object deploy, so no AWS key is needed.
+2. `vp run --filter t3code-relay deploy -- --stage <stage>`. The object applies pending
+   `migrations/sqlite` directories when it starts.
 
-Deploying over a stage that ran the Postgres stack removes its Hyperdrive config (and, outside
-`prod`, its PlanetScale branch and role). Alchemy refuses to delete `prod`'s protected PlanetScale
-database, so drop it from that stage's state yourself once its data is copied. The Worker, queues, mint key pair, and APNs job secret keep
-their logical ids, so tokens already issued stay valid.
+### Migration history
+
+`migrations/sqlite/20261213020708_baseline` is what the first Durable Object deploy shipped, byte
+for byte. Alchemy records each applied directory by name (with its hash) in the object's
+`__alchemy_migrations` table and applies only names it has not recorded, so a deployed object runs
+just the later migrations. Never edit, rename, or delete an applied directory; add a new one.
+[`stories/DeployedUpgrade.story.ts`](./stories/DeployedUpgrade.story.ts) writes data on the
+baseline, applies the rest, and checks links, tunnel recovery, devices, and pushes still work.
+
+The Worker, `RelayObject` and its `relay` instance, queues, rate limits, mint key pair, and APNs job
+secret keep the first deploy's logical ids, so state and issued tokens carry over. Deploying over a
+stage that ran the Postgres stack instead removes its Hyperdrive config (and, outside `prod`, its
+PlanetScale branch and role); Alchemy refuses to delete `prod`'s protected PlanetScale database, so
+drop it from that stage's state yourself once its data is copied.
 
 ## Copying data from an existing Postgres relay
 
@@ -68,7 +76,7 @@ job that is not implemented here, because the object has no write path from outs
 
 ## Rebasing onto upstream
 
-- `schema.ts` changes: regenerate the SQLite migration from `infra/relay`:
+- `schema.ts` changes: generate a new SQLite migration from `infra/relay`:
   `pnpm exec drizzle-kit generate --dialect sqlite --schema ./src/persistence/schema.ts --out ./migrations/sqlite`.
   [`src/durable/schema.test.ts`](./src/durable/schema.test.ts) fails until the migrations match.
 - `src/worker.ts` changes: port new bindings, layers, queues, and crons into
