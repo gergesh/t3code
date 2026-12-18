@@ -12,6 +12,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ServerConfig from "../config.ts";
 import { refreshPathFromLoginShell } from "../os-jank.ts";
+import * as JjAvailability from "../vcs/JjAvailability.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import {
   detailFromCause,
@@ -60,7 +61,7 @@ const VCS_PROBES: ReadonlyArray<VcsProbe> = [
     label: "Jujutsu",
     executable: "jj",
     versionArgs: ["--version"],
-    implemented: false,
+    implemented: true,
     installHint: "Install Jujutsu with `brew install jj` or from https://github.com/jj-vcs/jj.",
   },
 ];
@@ -138,7 +139,10 @@ export const make = Effect.gen(function* () {
 
   return SourceControlDiscovery.of({
     discover: Effect.andThen(
-      refreshPath,
+      // A rescan after installing jj must not wait out jj's cached "missing" answer.
+      refreshPath.pipe(
+        Effect.tap(() => Effect.sync(() => JjAvailability.invalidateJjAvailability(process))),
+      ),
       Effect.all(
         {
           versionControlSystems: Effect.all(

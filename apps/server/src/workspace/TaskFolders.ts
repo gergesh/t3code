@@ -54,6 +54,7 @@ import {
 } from "../vcs/removeEmptyDirectory.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import { isWithinRoot } from "./KnownWorkspaces.ts";
+import { adoptJjWorkspace } from "../jj/JjAdoption.ts";
 import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
 import * as TaskFolderStore from "./TaskFolderStore.ts";
 import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
@@ -1422,6 +1423,12 @@ const make = Effect.gen(function* () {
               branch,
             );
             if (reason !== null) refused.push(reason);
+          } else if (taskPlan.projectIsRepository) {
+            yield* adoptJjWorkspace(
+              { fileSystem, path, process: processes },
+              { repositoryPath: taskPlan.projectRoot, worktreePath: empty.projectPath },
+              branch,
+            );
           }
           if (refused.length > 0) {
             return yield* new TaskFolderError({
