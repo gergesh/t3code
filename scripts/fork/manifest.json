@@ -64,6 +64,10 @@
       "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
     },
     {
+      "name": "yoav/integration-fixes",
+      "note": "Code only the integration needs. Currently: allowlists three carried Android tests that use vi.mock."
+    },
+    {
       "name": "yoav/background-shells",
       "enabled": false,
       "note": "Replaced by yoav/command-to-background."
@@ -121,11 +125,6 @@
       "name": "yoav/relay-sqlite-do",
       "enabled": false,
       "note": "Based on a very old upstream commit and being rebuilt (t3/relay-durable-object-storage). Enable once it is rebased."
-    },
-    {
-      "name": "yoav/integration-fixes",
-      "enabled": false,
-      "note": "Reserved for code only the integration needs. Create it off upstream main and enable it; never leave such code only in the merge."
     },
     {
       "name": "yoav/alchemy-beta-88",
