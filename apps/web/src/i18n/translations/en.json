@@ -12114,6 +12114,13 @@
   "5c9546c1890c92e4": "Settings",
   "12f9d264060c664a": "In messages",
   "f201ccf0028e4ba8": "Directories",
+  "a929214e6a82581e": [
+    "Browse ",
+    [
+      "path"
+    ]
+  ],
+  "afb784f162ffb9d8": "Recent directories",
   "21909c9df33e218b": "Actions",
   "3ec25100b0f3be83": "Recent Threads",
   "44f7c61f6dae5296": "Search commands, projects, and threads...",
