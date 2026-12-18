@@ -64,6 +64,10 @@
       "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
     },
     {
+      "name": "yoav/folder-share",
+      "note": "Browse host folders and share read-only folder links."
+    },
+    {
       "name": "yoav/integration-fixes",
       "note": "Code only the integration needs. Currently: allowlists three carried Android tests that use vi.mock."
     },
