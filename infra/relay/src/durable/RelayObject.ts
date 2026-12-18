@@ -34,7 +34,6 @@ import * as HookInbox from "../hooks/HookInbox.ts";
 import * as HookInboxObject from "../hooks/HookInboxObject.ts";
 import * as MobileTelemetry from "../mobileTelemetry/MobileTelemetry.ts";
 import * as Observability from "../observability.ts";
-import { RelayObservability } from "../observability.ts";
 import {
   RelayApnsDeliveryQueue,
   RelayFcmDeliveryQueue,
@@ -44,6 +43,7 @@ import * as RelayRuntime from "../runtime.ts";
 import { ManagedEndpointZone, RelayDeploymentConfig } from "../zone.ts";
 import * as ApiPause from "./apiPause.ts";
 import { withExecute } from "./relayDb.ts";
+import * as SelfHosting from "./selfHosting.ts";
 
 /** The one object every request reaches; its SQLite database holds all relay state. */
 export const RELAY_OBJECT_NAME = "relay";
@@ -101,7 +101,7 @@ export const layer = RelayObject.make(
     const cloudMintKeyPair = yield* CloudMintKeyPair;
     const managedEndpointZone = yield* ManagedEndpointZone;
     const randomApnsDeliveryJobSigningSecret = yield* ApnsDeliveryJobSigningSecret;
-    const observability = yield* RelayObservability;
+    const observability = yield* SelfHosting.SelfHostedObservability;
     const migrations = yield* Cloudflare.SqlMigrations(RELAY_MIGRATIONS_DIR);
     // HttpApiBuilder declares these for multipart uploads; Alchemy's platform services supply them.
     const fileSystem = yield* FileSystem.FileSystem;
@@ -203,23 +203,27 @@ export const layer = RelayObject.make(
       },
     );
     const mobileSourceMaps = yield* Cloudflare.R2.ReadBucket(observability.mobileSourceMaps);
-    const axiom = {
-      token: yield* observability.mobileTelemetryIngestToken.token,
-      tracesUrl: yield* observability.traces.otelTracesEndpoint,
-      tracesDataset: yield* observability.traces.name,
-      logsUrl: yield* observability.mobileLogs.otelLogsEndpoint,
-      logsDataset: yield* observability.mobileLogs.name,
-      metricsUrl: yield* observability.mobileMetrics.otelMetricsEndpoint,
-      metricsDataset: yield* observability.mobileMetrics.name,
-    };
+    const mobileTelemetryAxiom = Option.isNone(observability.axiom)
+      ? Option.none()
+      : Option.some({
+          token: yield* observability.axiom.value.mobileTelemetryIngestToken.token,
+          tracesUrl: yield* observability.axiom.value.traces.otelTracesEndpoint,
+          tracesDataset: yield* observability.axiom.value.traces.name,
+          logsUrl: yield* observability.axiom.value.mobileLogs.otelLogsEndpoint,
+          logsDataset: yield* observability.axiom.value.mobileLogs.name,
+          metricsUrl: yield* observability.axiom.value.mobileMetrics.otelMetricsEndpoint,
+          metricsDataset: yield* observability.axiom.value.mobileMetrics.name,
+        });
 
     // The Worker provisions the sending subdomain; this object only sends from it.
     const accountEmailSender = AccountEmails.accountEmailSender(relayApiZoneName);
-    const accountEmail = yield* Cloudflare.Email.Send(
-      yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
-        allowedSenderAddresses: [accountEmailSender.address],
-      }),
-    );
+    const accountEmail = (yield* SelfHosting.accountEmailEnabledConfig)
+      ? yield* Cloudflare.Email.Send(
+          yield* Cloudflare.Email.SendEmail("ACCOUNT_EMAIL", {
+            allowedSenderAddresses: [accountEmailSender.address],
+          }),
+        )
+      : undefined;
 
     return Effect.gen(function* () {
       const alchemyRuntimeContext = yield* Alchemy.RuntimeContext;
@@ -320,13 +324,16 @@ export const layer = RelayObject.make(
           ),
         }),
       );
-      const layerAccountEmails = AccountEmails.layer({
-        from: accountEmailSender.address,
-        send: (message) =>
-          accountEmail
-            .send(message)
-            .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
-      });
+      const layerAccountEmails =
+        accountEmail === undefined
+          ? SelfHosting.layerAccountEmailsDiscard
+          : AccountEmails.layer({
+              from: accountEmailSender.address,
+              send: (message) =>
+                accountEmail
+                  .send(message)
+                  .pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
+            });
 
       const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
         Layer.provideMerge(
@@ -413,38 +420,42 @@ export const layer = RelayObject.make(
             ),
         }),
       );
-      const layerMobileTelemetry = MobileTelemetry.layer.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            Layer.effect(
-              MobileTelemetry.MobileTelemetrySettings,
-              Effect.gen(function* () {
-                return MobileTelemetry.MobileTelemetrySettings.of({
-                  axiomToken: yield* axiom.token,
-                  destinations: {
-                    traces: {
-                      url: yield* axiom.tracesUrl,
-                      dataset: yield* axiom.tracesDataset,
-                    },
-                    logs: { url: yield* axiom.logsUrl, dataset: yield* axiom.logsDataset },
-                    metrics: {
-                      url: yield* axiom.metricsUrl,
-                      dataset: yield* axiom.metricsDataset,
-                    },
-                  },
-                });
-              }),
-            ),
-            Layer.succeed(MobileTelemetry.MobileTelemetryRateLimiter, {
-              allow: allowWith(
-                mobileTelemetryRateLimit,
-                "relay.mobile_telemetry.rate_limiter_failed_open",
+      const layerMobileTelemetry = Option.match(mobileTelemetryAxiom, {
+        onNone: () => SelfHosting.layerMobileTelemetryDiscard,
+        onSome: (axiom) =>
+          MobileTelemetry.layer.pipe(
+            Layer.provide(
+              Layer.mergeAll(
+                Layer.effect(
+                  MobileTelemetry.MobileTelemetrySettings,
+                  Effect.gen(function* () {
+                    return MobileTelemetry.MobileTelemetrySettings.of({
+                      axiomToken: yield* axiom.token,
+                      destinations: {
+                        traces: {
+                          url: yield* axiom.tracesUrl,
+                          dataset: yield* axiom.tracesDataset,
+                        },
+                        logs: { url: yield* axiom.logsUrl, dataset: yield* axiom.logsDataset },
+                        metrics: {
+                          url: yield* axiom.metricsUrl,
+                          dataset: yield* axiom.metricsDataset,
+                        },
+                      },
+                    });
+                  }),
+                ),
+                Layer.succeed(MobileTelemetry.MobileTelemetryRateLimiter, {
+                  allow: allowWith(
+                    mobileTelemetryRateLimit,
+                    "relay.mobile_telemetry.rate_limiter_failed_open",
+                  ),
+                }),
+                Layer.succeed(MobileTelemetry.SourceMaps, mobileSourceMapLookups),
               ),
-            }),
-            Layer.succeed(MobileTelemetry.SourceMaps, mobileSourceMapLookups),
+            ),
           ),
-        ),
-      );
+      });
 
       const layerApp = RelayRuntime.layerRelayHttpApp.pipe(
         Layer.provide(

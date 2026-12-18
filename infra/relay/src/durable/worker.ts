@@ -3,6 +3,7 @@ import * as Axiom from "@alchemy.run/axiom";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
@@ -23,9 +24,9 @@ import {
   RelayTunnelReleaseDeadLetterQueue,
   RelayTunnelReleaseQueue,
 } from "../queues.ts";
-import { RelayObservability } from "../observability.ts";
 import { RelayApiZone, RelayDeploymentConfig } from "../zone.ts";
 import * as RelayObject from "./RelayObject.ts";
+import * as SelfHosting from "./selfHosting.ts";
 
 class RelayQueueBatchFailed extends Schema.TaggedError<RelayQueueBatchFailed>()(
   "RelayQueueBatchFailed",
@@ -65,7 +66,10 @@ export const layer = Api.make(
     yield* yield* relayApiZone.zoneId;
 
     // Every stage sends from the production subdomain; only production owns it.
-    if (stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
+    if (
+      (yield* SelfHosting.accountEmailEnabledConfig) &&
+      stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE
+    ) {
       yield* Cloudflare.Email.SendingSubdomain("AccountEmailDomain", {
         zoneId: relayApiZone.zoneId,
         name: AccountEmails.accountEmailSender(relayApiZoneName).domain,
@@ -172,11 +176,15 @@ export const layer = Api.make(
         ),
         Layer.provideMerge(
           Layer.unwrap(
-            Effect.map(RelayObservability, (observability) =>
-              Axiom.Telemetry({
-                serviceName: "t3code-relay",
-                token: observability.workerIngestToken,
-                traces: observability.traces,
+            Effect.map(SelfHosting.SelfHostedObservability, ({ axiom }) =>
+              Option.match(axiom, {
+                onNone: () => Layer.empty,
+                onSome: ({ workerIngestToken, traces }) =>
+                  Axiom.Telemetry({
+                    serviceName: "t3code-relay",
+                    token: workerIngestToken,
+                    traces,
+                  }),
               }),
             ),
           ),
