@@ -17,6 +17,7 @@ import {
   AuthTerminalReadScope,
   EnvironmentAuthorizationError,
   type AuthEnvironmentScope,
+  AuthAccessWriteScope,
 } from "@t3tools/contracts/auth";
 import {
   CLIENT_GUARDED_RPC_SCOPES,
@@ -220,6 +221,10 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.workspaceScanFolders]: AuthFilesystemReadScope,
   [WS_METHODS.workspaceTaskFolder]: AuthFilesystemReadScope,
   [WS_METHODS.filesystemGetMetadata]: AuthFilesystemReadScope,
+  [WS_METHODS.foldersList]: AuthFilesystemReadScope,
+  [WS_METHODS.folderSharesCreate]: AuthAccessWriteScope,
+  [WS_METHODS.folderSharesList]: AuthAccessWriteScope,
+  [WS_METHODS.folderSharesRevoke]: AuthAccessWriteScope,
   [WS_METHODS.agentSessionsScan]: AuthOrchestrationReadScope,
   [WS_METHODS.agentSessionsImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.assetsCreateUrl]: AuthOrchestrationReadScope,

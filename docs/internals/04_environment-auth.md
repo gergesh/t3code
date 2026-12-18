@@ -27,6 +27,11 @@ login nor a socket handshake authorizes an RPC. Check each method in
 - [Guest shares](../../apps/server/src/guest/GuestShareService.ts) never authorize sessions, RPC,
   sockets or MCP. Require the active share and a hostname still served by Connect.
   Closing, replacing or archiving invalidates every token.
+- [Folder links](../../apps/server/src/folderShare/FolderShareService.ts) are bearer URLs for one
+  host folder under `/api/share/<token>/`, never sessions, and need no Connect hostname. Only the
+  token's hash is stored. Creating needs `access:write` and `filesystem:read`, revoking
+  `access:write`, and an agent Full access. Resolve every request from the folder's realpath, refuse
+  hidden names and links that leave it, and serve scriptable files only as downloads or text.
 - [Outside MCP](../../apps/server/src/auth/McpOAuth.ts) uses PKCE and stateless registration.
   Reject this audience outside `/mcp` except dedicated [peer routes](05_remote.md#peer-links).
   Declare [tool access](../../apps/server/src/mcp/McpToolAccess.ts) and enforce thread-only access
