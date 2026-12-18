@@ -3,6 +3,7 @@ import {
   markdownForNativeRendering,
   markdownWithFileEmbeds,
   markdownForNativeParsing,
+  markdownWithQuoteLineBreaks,
   markdownWithInlineFileLinks,
   markdownWithTableBreaks,
   markdownWithTextDirection,
@@ -282,7 +283,10 @@ export function MobileEnrichedMarkdownText(props: SelectableMarkdownTextProps) {
         fileHrefs: new Set<string>(),
       };
     }
-    const content = markdownWithInlineFileLinks(markdownForNativeParsing(props.markdown), fileLink);
+    const content = markdownWithInlineFileLinks(
+      markdownWithQuoteLineBreaks(markdownForNativeParsing(props.markdown)),
+      fileLink,
+    );
     const files = markdownWithFileEmbeds(content, fileEmbedLabel);
     return {
       ...files,

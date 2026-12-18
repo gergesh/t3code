@@ -22,6 +22,7 @@ it.each([["default", CHAT_MARKDOWN_REMARK_PLUGINS]] as const)(
     const processor = unified().use(remarkParse).use(plugins);
     const shape = (node: Root | RootContent): string => {
       if (node.type === "text") return node.value;
+      if (node.type === "break") return "\n";
       if (node.type === "inlineCode") return `\`${node.value}\``;
       if (node.type === "code") return `\`\`\`${node.value}\`\`\``;
       const children = "children" in node ? node.children.map(shape).join("") : "";
@@ -768,6 +769,28 @@ it("keys image sources by the host path the renderer loads", () => {
     "/tmp/a&b.png",
     "/abs/five&six.webp",
   ]);
+});
+
+it("keeps a quoted line on its own line but lets prose wrap", () => {
+  const processor = unified()
+    .use(remarkParse)
+    .use(CHAT_MARKDOWN_REMARK_PLUGINS)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+  type Node = { type: string; value?: string; tagName?: string; children?: Node[] };
+  const shape = (node: Node): string =>
+    node.type === "text"
+      ? (node.value ?? "")
+      : node.tagName === "br"
+        ? "<br>"
+        : (node.children ?? []).map(shape).join("");
+  const render = (markdown: string) => shape(processor.runSync(processor.parse(markdown)) as Node);
+
+  expect(render("Hard-wrapped\nprose")).toBe("Hard-wrapped\nprose");
+  expect(render("> Hi {name}, it's Yoav\n> Saw you started signing up?")).toBe(
+    "\nHi {name}, it's Yoav<br>\nSaw you started signing up?\n",
+  );
+  expect(render("> - one\n>   wrapped\n>\n> `a\nb`")).toBe("\n\none<br>\nwrapped\n\na b\n");
 });
 
 it("reads the images and links chat markdown shows, but not those in code", () => {

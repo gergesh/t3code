@@ -9,6 +9,7 @@ import {
   markdownForNativeRendering,
   markdownWithInlineFileLinks,
   markdownWithHtml,
+  markdownWithQuoteLineBreaks,
 } from "./markdownDocument";
 
 const rewrite = (markdown: string) =>
@@ -83,7 +84,10 @@ describe("inline code that names a file", () => {
       for (let length = 0; length <= document.length; length++) {
         const prefix = document.slice(0, length);
         const expected = previousTableBreaks(
-          previousFileLinks(markdownWithHtml(prefix), ENRICHED_INLINE_FILE_LINK_REGEX),
+          previousFileLinks(
+            markdownWithQuoteLineBreaks(markdownWithHtml(prefix)),
+            ENRICHED_INLINE_FILE_LINK_REGEX,
+          ),
         );
         expect(
           markdownForNativeRendering(prefix, ENRICHED_INLINE_FILE_LINK_REGEX),
@@ -219,3 +223,20 @@ function previousTableBreaks(markdown: string): string {
   }
   return markdown;
 }
+
+it("keeps each line of a quote on its own line and leaves prose wrapping", () => {
+  expect(
+    markdownWithQuoteLineBreaks("> Hi {name}, it's Yoav\n> Saw you started signing up?\n\nAfter"),
+  ).toBe("> Hi {name}, it's Yoav  \n> Saw you started signing up?\n\nAfter");
+  expect(markdownWithQuoteLineBreaks("> > a\r\n> > b\r\n> - c\r\n>   d")).toBe(
+    "> > a  \r\n> > b\r\n> - c  \r\n>   d",
+  );
+  for (const markdown of [
+    "Hard-wrapped\nprose",
+    "> already  \n> broken\\\n> lines",
+    "> one line\n\nThen prose\nwraps",
+    "```\n> not a quote\n> here\n```",
+  ]) {
+    expect(markdownWithQuoteLineBreaks(markdown)).toBe(markdown);
+  }
+});
