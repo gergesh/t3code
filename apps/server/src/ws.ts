@@ -3636,6 +3636,8 @@ const layerWsRpc = (
           [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
           [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
           [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),
+          [ORCHESTRATION_V2_WS_METHODS.moveCommandToBackground]: (input) =>
+            threadManagement.moveCommandToBackground(input),
           [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: (input) =>
             threadManagement.stopWorkflow(input),
           [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: (input) =>
