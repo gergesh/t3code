@@ -561,48 +561,62 @@ export function remarkAssistantInsights(this: Processor) {
   };
 }
 
-function createImageSourceProcessor() {
+function createReferenceProcessor() {
   return unified()
     .use(remarkParse)
     .use(CHAT_MARKDOWN_REMARK_PLUGINS)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
 }
-let imageSourceProcessor: ReturnType<typeof createImageSourceProcessor> | undefined;
+let referenceProcessor: ReturnType<typeof createReferenceProcessor> | undefined;
 
-interface ImageSourceNode {
+interface ReferenceNode {
   readonly type: string;
   readonly tagName?: string;
-  readonly properties?: ChatMarkdownImageProperties;
-  readonly children?: ReadonlyArray<ImageSourceNode>;
+  readonly properties?: ChatMarkdownImageProperties & { readonly href?: unknown };
+  readonly children?: ReadonlyArray<ReferenceNode>;
 }
 
 /**
- * Collect the fallback and every theme variant so images are available to all viewers.
+ * The image sources and link targets chat markdown shows, read as ChatMarkdown's `img` and `a`
+ * renderers read them. Code and comments show neither, so they add none.
  */
-export function chatMarkdownImageSources(markdown: string): Array<string> {
-  // Every image starts as `![` or raw HTML; no plugin in this pipeline synthesizes one.
-  if (!markdown.includes("!") && !markdown.includes("<")) return [];
-  const sources: Array<string> = [];
-  const visit = (node: ImageSourceNode) => {
+export function chatMarkdownReferences(markdown: string): {
+  images: Array<string>;
+  links: Array<string>;
+} {
+  const images: Array<string> = [];
+  const links: Array<string> = [];
+  const visit = (node: ReferenceNode) => {
     if (node.type === "element" && node.tagName === "img") {
       const properties = node.properties;
       const fallback = chatMarkdownImageSource(properties);
-      if (fallback) sources.push(fallback.classifiedSrc);
+      if (fallback) images.push(fallback.classifiedSrc);
       for (const [theme, variant] of [
         ["dark", properties?.dataDarkSrc],
         ["light", properties?.dataLightSrc],
       ] as const) {
         if (typeof variant !== "string") continue;
         const source = chatMarkdownImageSource(properties, theme);
-        if (source) sources.push(source.classifiedSrc);
+        if (source) images.push(source.classifiedSrc);
       }
+    }
+    if (node.type === "element" && node.tagName === "a") {
+      const { href } = node.properties ?? {};
+      if (typeof href === "string" && href) links.push(href);
     }
     node.children?.forEach(visit);
   };
-  const processor = (imageSourceProcessor ??= createImageSourceProcessor());
-  visit(processor.runSync(processor.parse(markdown)) as ImageSourceNode);
-  return sources;
+  const processor = (referenceProcessor ??= createReferenceProcessor());
+  visit(processor.runSync(processor.parse(markdown)) as ReferenceNode);
+  return { images, links };
+}
+
+/** The sources of the images chat markdown shows; see chatMarkdownReferences. */
+export function chatMarkdownImageSources(markdown: string): Array<string> {
+  // Every image starts as `![` or raw HTML; no plugin in this pipeline synthesizes one.
+  if (!markdown.includes("!") && !markdown.includes("<")) return [];
+  return chatMarkdownReferences(markdown).images;
 }
 
 function createLinkDestinationProcessor() {

@@ -11,6 +11,7 @@ import {
   CHAT_MARKDOWN_REMARK_PLUGINS_WITH_BREAKS,
   CHAT_USER_MARKDOWN_REMARK_PLUGINS,
   chatMarkdownImageSources,
+  chatMarkdownReferences,
   remarkAssistantInsights,
 } from "./markdownPipeline.ts";
 import { markdownImageSizeKey } from "./markdownLinks.ts";
@@ -767,4 +768,20 @@ it("keys image sources by the host path the renderer loads", () => {
     "/tmp/a&b.png",
     "/abs/five&six.webp",
   ]);
+});
+
+it("reads the images and links chat markdown shows, but not those in code", () => {
+  expect(
+    chatMarkdownReferences(
+      [
+        "See https://example.com/a. and [docs](https://example.com/docs)",
+        '![shot](/tmp/shot.png) <img src="https://cdn.example.com/x.webp">',
+        "`https://example.com/inline`",
+        "```\nhttps://example.com/fenced\n```",
+      ].join("\n\n"),
+    ),
+  ).toEqual({
+    images: ["/tmp/shot.png", "https://cdn.example.com/x.webp"],
+    links: ["https://example.com/a", "https://example.com/docs"],
+  });
 });
