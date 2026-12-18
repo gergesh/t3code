@@ -1,0 +1,106 @@
+{
+  "upstreamRemote": "upstream",
+  "originRemote": "origin",
+  "upstreamBranch": "main",
+  "upstreamRepo": "pingdotgg/t3code",
+  "integrationBranch": "yoav/integration",
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "formatCommand": "pnpm run fmt",
+  "checkCommand": "pnpm run check",
+  "testCommands": [],
+  "branches": [
+    { "name": "yoav/background-shells" },
+    { "name": "yoav/quote-line-breaks" },
+    { "name": "yoav/command-detail" },
+    { "name": "yoav/io-pressure-gate" },
+    { "name": "yoav/command-to-background" },
+    { "name": "yoav/tui" },
+    { "name": "yoav/compaction" },
+    { "name": "yoav/thread-tags" },
+    { "name": "yoav/mobile-filters" },
+    { "name": "yoav/sidebar" },
+    { "name": "yoav/frecent-directories" },
+    {
+      "name": "yoav/agent-roles",
+      "note": "A rebuild (t3/agent-roles-v2-rebase, yoav/agent-roles-v2) may replace this branch."
+    },
+    { "name": "yoav/media-links" },
+    { "name": "yoav/hub-routing" },
+    { "name": "yoav/hub-reauth", "parent": "yoav/hub-routing" },
+    { "name": "yoav/hub-account-routing", "parent": "yoav/hub-reauth" },
+    { "name": "yoav/jj", "note": "Jujutsu support (Jacob Sanderson's stack plus fork fixes)." },
+    { "name": "yoav/worktree-commands" },
+    {
+      "name": "yoav/jj-worktree-features",
+      "parent": "yoav/jj",
+      "note": "Contains a merge of yoav/jj and yoav/worktree-commands; sync keeps it with --rebase-merges."
+    },
+    { "name": "yoav/jj-list-every-bookmark", "parent": "yoav/jj" },
+    {
+      "name": "yoav/self-hosted-relay",
+      "note": "Also touches infra/relay; drop from here if upstream takes it."
+    },
+    {
+      "name": "yoav/relay-sqlite-do",
+      "enabled": false,
+      "note": "Based on a very old upstream commit and being rebuilt (t3/relay-durable-object-storage). Enable once it is rebased."
+    },
+    {
+      "name": "yoav/android-carry",
+      "note": "Squashed, one commit per upstream PR (Upstream-PR trailer): Android PRs that were closed unmerged or no longer apply to main as they are. Drop a commit when its PR lands.",
+      "carries": [
+        40956, 49505, 49651, 45899, 48556, 34772, 37248, 39816, 43236, 41706, 39969, 42088
+      ]
+    },
+    {
+      "name": "yoav/integration-fixes",
+      "enabled": false,
+      "note": "Reserved for code only the integration needs. Create it off upstream main and enable it; never leave such code only in the merge."
+    }
+  ],
+  "pullRequests": [
+    { "number": 49206, "title": "fix(mobile): Android diff viewer tests compile again" },
+    {
+      "number": 48400,
+      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera"
+    },
+    { "number": 28586, "title": "fix(mobile): polish Android toast styling and text scaling" },
+    { "number": 36988, "title": "fix(mobile): show Android live activity on the lock screen" },
+    {
+      "number": 37450,
+      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one"
+    },
+    {
+      "number": 39524,
+      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling"
+    },
+    {
+      "number": 43454,
+      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack"
+    },
+    {
+      "number": 44718,
+      "title": "fix(mobile): keep the Android split thread list above the keyboard"
+    },
+    { "number": 45498, "title": "fix(mobile): Android Git overview sheet drags from its rows" },
+    {
+      "number": 35722,
+      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text"
+    },
+    {
+      "number": 36593,
+      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide"
+    },
+    {
+      "number": 51913,
+      "title": "fix(mobile): align Android custom snooze controls",
+      "note": "Successor of #45292, which was closed."
+    },
+    {
+      "number": 46961,
+      "title": "fix(composer): steady Android composer, matching ease on web and desktop",
+      "enabled": false,
+      "note": "Open but conflicts with upstream main in ComposerSurface, ThreadComposer and ThreadDetailScreen; could not be ported. Enable when the author rebases."
+    }
+  ]
+}
