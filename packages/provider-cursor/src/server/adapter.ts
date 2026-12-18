@@ -1208,22 +1208,20 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             // Cursor starts a new run from this text, so nothing is buffered.
             delivery: "message_text",
             detail: cursorBackgroundShellDetail(shell),
-            notification: {
-              ...backgroundWorkNotification([
-                {
-                  kind: "command",
-                  label: shell.command,
-                  outcome:
-                    shell.exitCode === 0
-                      ? "completed"
-                      : shell.exitCode === undefined
-                        ? "unknown"
-                        : "failed",
-                  exitCode: shell.exitCode,
-                },
-              ]),
-              detail: shell.command,
-            },
+            notification: backgroundWorkNotification([
+              {
+                kind: "command",
+                label: shell.command,
+                command: shell.command,
+                outcome:
+                  shell.exitCode === 0
+                    ? "completed"
+                    : shell.exitCode === undefined
+                      ? "unknown"
+                      : "failed",
+                exitCode: shell.exitCode,
+              },
+            ]),
           });
         });
 
