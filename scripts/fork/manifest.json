@@ -59,6 +59,11 @@
       "name": "yoav/fork-tools"
     },
     {
+      "name": "yoav/android-carry",
+      "note": "One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
+      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706]
+    },
+    {
       "name": "yoav/background-shells",
       "enabled": false,
       "note": "Replaced by yoav/command-to-background."
@@ -118,12 +123,6 @@
       "note": "Based on a very old upstream commit and being rebuilt (t3/relay-durable-object-storage). Enable once it is rebased."
     },
     {
-      "name": "yoav/android-carry",
-      "note": "Android PRs are being chosen individually; re-enable carried commits once decided. One commit per upstream PR (Upstream-PR trailer) for Android fixes that are closed or no longer apply to main as they are. Drop a commit when its PR lands.",
-      "carries": [40956, 49651, 37248, 39816, 39969, 42088, 41706],
-      "enabled": false
-    },
-    {
       "name": "yoav/integration-fixes",
       "enabled": false,
       "note": "Reserved for code only the integration needs. Create it off upstream main and enable it; never leave such code only in the merge."
@@ -137,64 +136,52 @@
   "pullRequests": [
     {
       "number": 49206,
-      "title": "fix(mobile): Android diff viewer tests compile again",
-      "enabled": false
+      "title": "fix(mobile): Android diff viewer tests compile again"
     },
     {
       "number": 48400,
-      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera",
-      "enabled": false
+      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera"
     },
     {
       "number": 28586,
-      "title": "fix(mobile): polish Android toast styling and text scaling",
-      "enabled": false
+      "title": "fix(mobile): polish Android toast styling and text scaling"
     },
     {
       "number": 36988,
-      "title": "fix(mobile): show Android live activity on the lock screen",
-      "enabled": false
+      "title": "fix(mobile): show Android live activity on the lock screen"
     },
     {
       "number": 37450,
-      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one",
-      "enabled": false
+      "title": "fix(mobile): Android terminal opens the default keyboard, not a password one"
     },
     {
       "number": 39524,
-      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling",
-      "enabled": false
+      "title": "fix(mobile): wide Markdown tables swipe sideways on Android after a fling"
     },
     {
       "number": 43454,
-      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack",
-      "enabled": false
+      "title": "fix(mobile): group all Android agent alerts in one app-wide notification stack"
     },
     {
       "number": 44718,
-      "title": "fix(mobile): keep the Android split thread list above the keyboard",
-      "enabled": false
+      "title": "fix(mobile): keep the Android split thread list above the keyboard"
     },
     {
       "number": 45498,
-      "title": "fix(mobile): Android Git overview sheet drags from its rows",
-      "enabled": false
+      "title": "fix(mobile): Android Git overview sheet drags from its rows"
     },
     {
       "number": 35722,
-      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text",
-      "enabled": false
+      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text"
     },
     {
       "number": 36593,
-      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide",
-      "enabled": false
+      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide"
     },
     {
       "number": 51913,
       "title": "fix(mobile): align Android custom snooze controls",
-      "note": "Successor of #45292, which was closed.",
-      "enabled": false
+      "note": "Successor of #45292, which was closed."
     },
     {
       "number": 46961,
