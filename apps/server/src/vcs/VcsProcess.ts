@@ -247,7 +247,7 @@ export const unsetInheritedRepositoryEnv = (
   return result;
 };
 
-const classifyNonZeroExit = (
+export const classifyNonZeroExit = (
   stderr: string,
   classifyFailure: VcsProcessInput["classifyFailure"],
 ): VcsProcessExitFailureKind => {

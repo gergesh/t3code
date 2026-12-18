@@ -269,7 +269,7 @@ const LIST_REFS_REFRESH_FAILURE_COOLDOWN = Duration.seconds(30);
 const STATUS_DEFAULT_BRANCH_CACHE_TTL = Duration.minutes(5);
 const STATUS_ORIGIN_EXISTS_CACHE_TTL = Duration.minutes(5);
 const BASE_BRANCH_CACHE_TTL = Duration.minutes(5);
-const STATUS_UPSTREAM_REFRESH_ENV = Object.freeze({
+export const STATUS_UPSTREAM_REFRESH_ENV = Object.freeze({
   GCM_INTERACTIVE: "never",
   GIT_ASKPASS: "",
   GIT_TERMINAL_PROMPT: "0",
@@ -426,7 +426,7 @@ interface ParsedReviewNumstat {
 }
 
 // Parses `--numstat -z`, optionally preceded by `--raw` records that carry change type and blob OIDs.
-function parseReviewNumstatWithMeta(stdout: string): ParsedReviewNumstat {
+export function parseReviewNumstatWithMeta(stdout: string): ParsedReviewNumstat {
   const fields = stdout.split("\0");
   const changeTypes = new Map<string, ReviewDiffChangeType>();
   const rawByPath = new Map<string, ParsedReviewRawMeta>();
@@ -629,7 +629,7 @@ function partitionRemoteRefs(
 
 // Pages the concatenated segments after the optional query filter, counting every match but
 // collecting only the requested window.
-function pageRefSegments(input: {
+export function pageRefSegments(input: {
   segments: ReadonlyArray<ReadonlyArray<VcsRef>>;
   query?: string | undefined;
   cursor?: number | undefined;
@@ -957,7 +957,7 @@ const GIT_DIAGNOSTIC_LINE_PATTERN = /^(?:fatal|error):|^!\s|^\s+!\s/;
 const SSH_TRANSPORT_REFUSAL_PATTERN =
   /Permission denied \((?:publickey|password|keyboard-interactive)|Permission denied, please try again|Host key verification failed/i;
 
-function classifyGitFailure(stderr: string): GitCommandFailureReason | null {
+export function classifyGitFailure(stderr: string): GitCommandFailureReason | null {
   const diagnostics = stderr
     // `color.ui`/`color.push` set to always put color codes before Git's diagnostic prefixes.
     .replace(/\u001b\[[0-9;]*m/g, "")
