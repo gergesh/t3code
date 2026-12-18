@@ -1,3 +1,4 @@
+import { FolderSharesSettings } from "../folders/FolderSharesSettings";
 import {
   connectedPairingEndpoints,
   delegatableScopes,
@@ -1181,6 +1182,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           ) : null}
           {accessEnvironment?.connection.phase === "connected" ? (
             <SharedThreadsSettings environmentId={accessEnvironmentId} />
+          ) : null}
+          {canWriteAccess ? (
+            <FolderSharesSettings environmentId={accessEnvironmentId} canWrite={canWriteAccess} />
           ) : null}
           <SettingsSection
             {...searchableSetting("connections-environment")}
