@@ -19844,6 +19844,18 @@
   "52df2c66071357de": "Filtrera trådar efter projekt",
   "e0b74d6b4e32d3af": "Återställ trådfilter",
   "f046283284b14165": "Öppnar miljöinställningar",
+  "2ab9120108217066": [
+    "Filter threads by environment: ",
+    [
+      "environment"
+    ]
+  ],
+  "9890094ca3498f49": [
+    "Filter threads by project: ",
+    [
+      "project"
+    ]
+  ],
   "c9490daa2b447b64": "Kasta utkastet?",
   "002002033d8524aa": [
     "”",
@@ -23146,8 +23158,6 @@
     ", byt lista"
   ],
   "90ad2e9842897efe": "Trådar",
-  "f90f0350d232b28f": "Filtrera trådar",
-  "f1f93588e6aae8ba": "Alternativ för trådlistan",
   "ae2a38475f21d31b": "Alla avsnitt är dolda",
   "2bd5ef6aa4afc5f4": "Visa ett avsnitt för att lägga tillbaka det i navigeringen.",
   "32dfb3ede9a2a65f": "Redigera navigeringsflikar",

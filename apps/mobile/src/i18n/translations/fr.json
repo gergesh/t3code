@@ -19733,6 +19733,18 @@
   "52df2c66071357de": "Filtrer les fils par projet",
   "e0b74d6b4e32d3af": "Réinitialiser les filtres de fils",
   "f046283284b14165": "Ouvre les paramètres de l’environnement",
+  "2ab9120108217066": [
+    "Filter threads by environment: ",
+    [
+      "environment"
+    ]
+  ],
+  "9890094ca3498f49": [
+    "Filter threads by project: ",
+    [
+      "project"
+    ]
+  ],
   "c9490daa2b447b64": "Supprimer le brouillon ?",
   "002002033d8524aa": [
     "« ",
@@ -23065,8 +23077,6 @@
     ", changer de liste"
   ],
   "90ad2e9842897efe": "Conversations",
-  "f90f0350d232b28f": "Filtrer les fils",
-  "f1f93588e6aae8ba": "Options de la liste des fils",
   "ae2a38475f21d31b": "Toutes les sections sont masquées",
   "2bd5ef6aa4afc5f4": "Affichez une section pour la rajouter à la navigation.",
   "32dfb3ede9a2a65f": "Modifier les onglets de navigation",

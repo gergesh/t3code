@@ -19863,6 +19863,18 @@
   "52df2c66071357de": "Filtrar hilos por proyecto",
   "e0b74d6b4e32d3af": "Restablecer filtros de hilos",
   "f046283284b14165": "Abre los ajustes del entorno",
+  "2ab9120108217066": [
+    "Filter threads by environment: ",
+    [
+      "environment"
+    ]
+  ],
+  "9890094ca3498f49": [
+    "Filter threads by project: ",
+    [
+      "project"
+    ]
+  ],
   "c9490daa2b447b64": "¿Descartar borrador?",
   "002002033d8524aa": [
     "Se quitará «",
@@ -23198,8 +23210,6 @@
     ", cambiar de lista"
   ],
   "90ad2e9842897efe": "Hilos",
-  "f90f0350d232b28f": "Filtrar hilos",
-  "f1f93588e6aae8ba": "Opciones de la lista de hilos",
   "ae2a38475f21d31b": "Todas las secciones están ocultas",
   "2bd5ef6aa4afc5f4": "Muestra una sección para volver a añadirla a la navegación.",
   "32dfb3ede9a2a65f": "Editar pestañas de navegación",
