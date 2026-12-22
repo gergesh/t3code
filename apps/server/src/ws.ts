@@ -33,6 +33,7 @@ import {
   RpcClientId,
   ThreadId,
   type MessageId,
+  type ProjectId,
 } from "@t3tools/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
@@ -314,6 +315,7 @@ import { refreshPushedPullRequests } from "./git/refreshPushedPullRequests.ts";
 import { linkCreatedPullRequest } from "./git/linkCreatedPullRequest.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
+import * as AgentRoles from "./project/AgentRoles.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
@@ -3561,6 +3563,32 @@ const layerWsRpc = (
         const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
         const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
         const workspaceEntries = yield* WorkspaceEntries.WorkspaceEntries;
+        const agentRoles = yield* AgentRoles.AgentRoles;
+        const projectRoles = (projectId: ProjectId) =>
+          projectService
+            .getById(projectId)
+            .pipe(
+              Effect.flatMap((project) =>
+                Option.isNone(project)
+                  ? Effect.succeed({ roles: [], problems: [] } as AgentRoles.AgentRoleCatalog)
+                  : agentRoles.list(project.value.workspaceRoot),
+              ),
+            );
+        const resolveLaunchRole = (projectId: ProjectId, requested: string) =>
+          projectRoles(projectId).pipe(
+            Effect.orElseSucceed((): AgentRoles.AgentRoleCatalog => ({ roles: [], problems: [] })),
+            Effect.flatMap(({ roles, problems }) => {
+              const resolved = AgentRoles.resolveRequestedRole({
+                roles,
+                problems,
+                caller: undefined,
+                requested,
+              });
+              return "role" in resolved
+                ? Effect.succeed(resolved.role)
+                : Effect.fail(resolved.problem);
+            }),
+          );
         const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
         const taskFolders = yield* TaskFolders.TaskFolders;
         const layoutCommandApprovalWrites =
@@ -3891,6 +3919,19 @@ const layerWsRpc = (
                         projectId: input.projectId,
                         workspaceStrategy,
                       });
+                      const role =
+                        input.role === undefined
+                          ? undefined
+                          : yield* resolveLaunchRole(input.projectId, input.role).pipe(
+                              Effect.mapError(
+                                (message) =>
+                                  new OrchestrationV2ThreadLaunchError({
+                                    commandId: input.commandId,
+                                    projectId: input.projectId,
+                                    message,
+                                  }),
+                              ),
+                            );
                       return yield* ThreadMessageIntake.launchThread({
                         ...(projectCheckStartedAt && { projectCheckStartedAt }),
                         commandId: input.commandId,
@@ -3908,6 +3949,7 @@ const layerWsRpc = (
                         interactionMode: input.interactionMode,
                         workspaceStrategy,
                         ...(input.group === undefined ? {} : { group: input.group }),
+                        ...(role === undefined ? {} : { tags: [AgentRoles.roleTag(role.name)] }),
                         ...(input.initialMessage === undefined
                           ? {}
                           : {
@@ -3915,7 +3957,10 @@ const layerWsRpc = (
                                 ...(input.initialMessage.messageId === undefined
                                   ? {}
                                   : { messageId: input.initialMessage.messageId }),
-                                text: input.initialMessage.text,
+                                text:
+                                  role === undefined
+                                    ? input.initialMessage.text
+                                    : AgentRoles.withRoleBrief(role, input.initialMessage.text),
                                 attachments: input.initialMessage.attachments,
                                 ...(input.initialMessage.context === undefined
                                   ? {}
@@ -4761,6 +4806,16 @@ const layerWsRpc = (
                     cause,
                   }),
               ),
+            ),
+          [WS_METHODS.projectsListAgentRoles]: (input) =>
+            projectRoles(input.projectId).pipe(
+              Effect.map(({ roles, problems }) => ({
+                roles: roles.map(
+                  ({ instructions: _brief, allow: _allow, tools: _tools, ...role }) => role,
+                ),
+                problems,
+              })),
+              Effect.orElseSucceed(() => ({ roles: [], problems: [] })),
             ),
           [WS_METHODS.projectsListIgnoredFiles]: (input) =>
             workspaceEntries.listIgnoredFiles(input).pipe(

@@ -2014,6 +2014,8 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           ],
           disabledSkills: ["grill-me"],
           disabledAgentMcpServers: ["absent", "dotted.name", "remote"],
+          // A role's own skills: Codex has no "name-only" to undo, so they add no rule.
+          enabledSkills: ["studio-build"],
           fingerprint: "a",
         },
       });

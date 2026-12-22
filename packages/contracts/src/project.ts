@@ -3,6 +3,7 @@ import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Struct from "effect/Struct";
 import { RepositoryIdentity, ThreadEnvMode } from "./environment.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import { RuntimeMode } from "./providerPolicy.ts";
 import {
   CommandId,
   ForwardCompatibleUnion,
@@ -349,6 +350,30 @@ export const ProjectListEntriesResult = Schema.Struct({
   truncated: Schema.Boolean,
 });
 export type ProjectListEntriesResult = typeof ProjectListEntriesResult.Type;
+
+/** The roles in a project's `.agents/roles`, for starting a thread in one. */
+export const ProjectListAgentRolesInput = Schema.Struct({ projectId: ProjectId });
+export type ProjectListAgentRolesInput = typeof ProjectListAgentRolesInput.Type;
+
+export const ProjectAgentRole = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  title: TrimmedNonEmptyString,
+  description: Schema.optionalKey(TrimmedNonEmptyString),
+  /** Provider instance id or driver kind the role starts on. */
+  provider: Schema.optionalKey(TrimmedNonEmptyString),
+  model: Schema.optionalKey(TrimmedNonEmptyString),
+  runtimeMode: Schema.optionalKey(RuntimeMode),
+  /** The only project and personal skills the role's agent sees; absent means every one. */
+  skills: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+});
+export type ProjectAgentRole = typeof ProjectAgentRole.Type;
+
+export const ProjectListAgentRolesResult = Schema.Struct({
+  roles: Schema.Array(ProjectAgentRole),
+  /** Role files that could not be used, and why. */
+  problems: Schema.Array(Schema.Struct({ file: Schema.String, message: Schema.String })),
+});
+export type ProjectListAgentRolesResult = typeof ProjectListAgentRolesResult.Type;
 
 // Untracked files git ignores. Wholly ignored folders such as `node_modules`
 // are left out, so the list stays small enough to pick from.

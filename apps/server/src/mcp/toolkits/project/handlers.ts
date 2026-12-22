@@ -32,7 +32,6 @@ import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import { resolveTarget } from "../../../pullRequest/pullRequestTarget.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
-import { tagThreadWithRole } from "../../threadRole.ts";
 import * as AgentRoles from "../../../project/AgentRoles.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
@@ -296,9 +295,10 @@ const resolveLaunchRole = Effect.fn("ProjectToolkit.resolveLaunchRole")(function
       message: "A role reaches the thread with its first message: pass `message` with `role`.",
     });
   }
-  const { roles } = yield* (yield* AgentRoles.AgentRoles).list(input.workspaceRoot);
+  const { roles, problems } = yield* (yield* AgentRoles.AgentRoles).list(input.workspaceRoot);
   const resolved = AgentRoles.resolveRequestedRole({
     roles,
+    problems,
     caller: input.caller,
     requested: input.role,
   });
@@ -729,7 +729,14 @@ const launchesThread = McpToolAccess.startsThreads(
         ...(linkOrigin === undefined || input.workflowRun === undefined
           ? {}
           : { workflowRun: input.workflowRun }),
-        ...(input.tags === undefined ? {} : { tags: input.tags }),
+        ...(input.tags === undefined && launchRole === undefined
+          ? {}
+          : {
+              tags: [
+                ...(launchRole === undefined ? [] : [AgentRoles.roleTag(launchRole.name)]),
+                ...(input.tags ?? []),
+              ],
+            }),
       });
       const result = yield* (
         caller === undefined
@@ -766,8 +773,6 @@ const launchesThread = McpToolAccess.startsThreads(
       );
       const thread = result.projection.thread;
       const run = result.projection.runs.find((run) => run.userMessageId === messageId);
-      if (launchRole !== undefined && !result.resumed)
-        yield* tagThreadWithRole(context.threads, thread.id, launchRole.name);
       const link = McpInvocationContext.threadLinkFor(scope, thread.id, thread.title);
       if (input.notifyOnCompletion === true && caller !== undefined && run !== undefined)
         yield* (yield* LaunchNotices.LaunchNotices).watch({

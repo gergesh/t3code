@@ -68,6 +68,8 @@ import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import * as EventStore from "./EventStore.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as AgentRoles from "../project/AgentRoles.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as AgentPullRequestEnds from "./AgentPullRequestEnds.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -350,6 +352,8 @@ function makeThreadCreatedEvent(input: {
   readonly projectId?: ProjectId;
   readonly delegatedBy?: ThreadId;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly tags?: ReadonlyArray<string>;
+  readonly worktreePath?: string;
 }) {
   return Effect.gen(function* () {
     const projectId =
@@ -372,7 +376,7 @@ function makeThreadCreatedEvent(input: {
       runtimeMode: "full-access",
       interactionMode: "default",
       branch: null,
-      worktreePath: null,
+      worktreePath: input.worktreePath ?? null,
       activeProviderThreadId: providerThreadId,
       lineage:
         input.delegatedBy === undefined
@@ -391,6 +395,7 @@ function makeThreadCreatedEvent(input: {
       lastVisitedAt: null,
       deletedAt: null,
       ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
     };
     return {
       id: yield* input.idAllocator.allocate.event({ threadId: input.threadId }),
@@ -747,6 +752,8 @@ function layerTest(input: {
     readonly resume: Deferred.Deferred<void>;
   };
   readonly serverSettingsLayer?: ReturnType<typeof ServerSettings.layerTest>;
+  /** Project roles and the provider scans a role's `skills` read. */
+  readonly roleLayer?: Layer.Layer<AgentRoles.AgentRoles | ProviderRegistry.ProviderRegistry>;
   readonly installationGateLayer?: Layer.Layer<ProviderInstallationGate.ProviderInstallationGate>;
   readonly portDiscoveryLayer?: Layer.Layer<PortScanner.PortDiscovery>;
   readonly commandOutputLayer?: Layer.Layer<CommandOutputHub.CommandOutputHub>;
@@ -888,6 +895,7 @@ function layerTest(input: {
           input.installationGateLayer ?? ProviderInstallationGate.layer,
           ThreadCommandExecutor.layer,
           ...(input.serverSettingsLayer === undefined ? [] : [input.serverSettingsLayer]),
+          ...(input.roleLayer === undefined ? [] : [input.roleLayer]),
           layerTestProjectService,
           ...(input.portDiscoveryLayer === undefined ? [] : [input.portDiscoveryLayer]),
           ...(input.toolCallSweepGate === undefined
@@ -1010,6 +1018,9 @@ function runBrowserAccessScenario(input: {
   readonly mcpServers?: ServerSettingsType["mcpServers"];
   readonly projectMcpServers?: McpServerProjectOverrides;
   readonly disabledAgentMcpServers?: ReadonlyArray<string>;
+  readonly tags?: ReadonlyArray<string>;
+  readonly worktreePath?: string;
+  readonly roleLayer?: Layer.Layer<AgentRoles.AgentRoles | ProviderRegistry.ProviderRegistry>;
 }) {
   return Effect.gen(function* () {
     const state = yield* Ref.make(emptyState);
@@ -1041,6 +1052,8 @@ function runBrowserAccessScenario(input: {
               projectId,
               ...(input.delegatedBy === undefined ? {} : { delegatedBy: input.delegatedBy }),
               ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+              ...(input.tags === undefined ? {} : { tags: input.tags }),
+              ...(input.worktreePath === undefined ? {} : { worktreePath: input.worktreePath }),
             }),
           ],
         });
@@ -1054,6 +1067,7 @@ function runBrowserAccessScenario(input: {
           state,
           idleTimeoutMs: 1_000,
           mcpConfigs,
+          ...(input.roleLayer === undefined ? {} : { roleLayer: input.roleLayer }),
           serverSettingsLayer: (input.settingsUnreadable === true ||
             input.settingsReadsBeforeFailure !== undefined
             ? unreadableSettings(input.settingsReadsBeforeFailure ?? 0)
@@ -1090,6 +1104,85 @@ function runBrowserAccessScenario(input: {
     return (yield* Ref.get(mcpConfigs))[0];
   });
 }
+
+// The empty registry, except that every folder scan finds these skills.
+const scannedSkillsRegistry = (skills: ReadonlyArray<string>) =>
+  Layer.effect(
+    ProviderRegistry.ProviderRegistry,
+    Effect.gen(function* () {
+      const empty = yield* ProviderRegistry.ProviderRegistry;
+      return ProviderRegistry.ProviderRegistry.of({
+        ...empty,
+        refreshWorkspaceSnapshot: (input) =>
+          Effect.succeed([
+            {
+              instanceId: input.instanceId,
+              driver: CODEX_DRIVER,
+              enabled: true,
+              installed: true,
+              status: "ready",
+              version: null,
+              auth: { status: "authenticated" },
+              checkedAt: "2026-01-01T00:00:00.000Z",
+              models: [],
+              slashCommands: [],
+              skills: [],
+              workspaceSnapshots: [
+                {
+                  cwd: input.cwd,
+                  checkedAt: "2026-01-01T00:00:00.000Z",
+                  slashCommands: [],
+                  skills: skills.map((name) => ({ name, path: `/skills/${name}`, enabled: true })),
+                },
+              ],
+            },
+          ]),
+      });
+    }),
+  ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
+
+it.effect(
+  "ProviderSessionManagerV2 gives a role thread's first session only the role's skills",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const worktree = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-role-skills-" });
+        yield* fileSystem.makeDirectory(`${worktree}/.agents/roles`, { recursive: true });
+        yield* fileSystem.writeFileString(
+          `${worktree}/.agents/roles/engineer.md`,
+          "---\nskills: [studio-build, test-app, ghost-skill]\n---\nBuild it.",
+        );
+        yield* fileSystem.writeFileString(`${worktree}/.agents/roles/scout.md`, "Look around.");
+        const roleLayer = Layer.merge(
+          AgentRoles.layer,
+          scannedSkillsRegistry(["adapt-app", "seo-audit", "studio-build", "test-app"]),
+        ).pipe(Layer.provide(NodeServices.layer));
+        const engineer = yield* runBrowserAccessScenario({
+          enableAgentBrowserAccess: false,
+          projectOverride: false,
+          // The tag is there from creation, as launches now write it.
+          tags: ["role:engineer"],
+          worktreePath: worktree,
+          // The user turned one of the role's own skills off on the thread.
+          toolOverrides: { skills: { "test-app": false } },
+          roleLayer,
+        });
+        assert.deepEqual(engineer?.tools?.disabledSkills, ["adapt-app", "seo-audit", "test-app"]);
+        assert.deepEqual(engineer?.tools?.enabledSkills, ["studio-build"]);
+
+        const scout = yield* runBrowserAccessScenario({
+          enableAgentBrowserAccess: false,
+          projectOverride: false,
+          tags: ["role:scout"],
+          worktreePath: worktree,
+          roleLayer,
+        });
+        assert.deepEqual(scout?.tools?.disabledSkills, []);
+        assert.isUndefined(scout?.tools?.enabledSkills);
+      }),
+    ).pipe(Effect.provide(NodeServices.layer)),
+);
 
 it.effect("ProviderSessionManagerV2 opens independent sessions concurrently", () =>
   Effect.gen(function* () {

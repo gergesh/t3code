@@ -1206,6 +1206,8 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
                         },
                       ],
                       disabledSkills: ["grill-me"],
+                      // A role's own skills, one of which the launch arguments turn off.
+                      enabledSkills: ["lint", "studio-build"],
                       fingerprint: "a",
                     },
                   }),
@@ -1233,7 +1235,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           true,
         );
         assert.deepInclude(merged.settings, {
-          skillOverrides: { lint: "off", "grill-me": "off" },
+          skillOverrides: { lint: "off", "grill-me": "off", "studio-build": "on" },
           showThinkingSummaries: true,
         });
         assert.deepInclude(merged.mcpServers ?? {}, {

@@ -663,6 +663,10 @@ it.effect(
           `${workspaceRoot}/.agents/roles/reviewer.md`,
           "---\nprovider: claudeAgent\nmodel: claude-sonnet\nruntime_mode: approval-required\n---\nReview with care.",
         );
+        yield* fileSystem.writeFileString(
+          `${workspaceRoot}/.agents/roles/broken.md`,
+          "---\nskills: {adapt-app: true}\n---\nBroken.",
+        );
         const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
         const { projectId, call } = yield* clientLaunchHarness({
           runtimeModeCeiling: "full-access",
@@ -693,6 +697,7 @@ it.effect(
           title: "Review",
           message: "Check it.",
           role: "reviewer",
+          tags: ["urgent"],
         });
 
         const launch = launched[0];
@@ -701,6 +706,8 @@ it.effect(
         expect(launch?.initialMessage?.text).toMatch(
           /^## Your role: @reviewer[\s\S]*Review with care\.[\s\S]*Check it\.$/,
         );
+        // The thread is created with its tag, before its first session reads the role.
+        expect(launch?.tags).toEqual(["role:reviewer", "urgent"]);
 
         const refused = (yield* call("t3_thread_launch", {
           projectId,
@@ -711,6 +718,15 @@ it.effect(
         expect(refused?.isFailure).toBe(true);
         expect(JSON.stringify(refused?.encodedResult)).toContain(
           'Role \\"ghost\\" is not defined in .agents/roles',
+        );
+        const broken = (yield* call("t3_thread_launch", {
+          projectId,
+          title: "Broken",
+          message: "Hi",
+          role: "broken",
+        })).at(-1);
+        expect(JSON.stringify(broken?.encodedResult)).toContain(
+          "cannot be used: `skills` must be a list of skill names.",
         );
         expect(launched).toHaveLength(1);
       }),

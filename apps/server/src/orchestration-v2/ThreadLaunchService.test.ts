@@ -406,8 +406,13 @@ it.live("a run asked for a result stores what its agent submits once it fits the
       });
       const launched = yield* launches.launch({
         ...input,
+        // A role's tag commits with the thread, before its run starts a session.
+        tags: ["role:reviewer"],
         initialMessage: { ...input.initialMessage!, outputSchema },
       });
+      assert.deepStrictEqual((yield* threads.getThreadProjection(launched.threadId)).thread.tags, [
+        "role:reviewer",
+      ]);
       const submit = (command: string, json: string) =>
         threads.submitRunOutput({
           threadId: launched.threadId,

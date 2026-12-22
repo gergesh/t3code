@@ -36,6 +36,8 @@ export interface AgentRole {
   readonly allow?: ReadonlyArray<string>;
   /** T3 Code tools the agent sees, by name or `prefix*`. Absent shows every tool. */
   readonly tools?: ReadonlyArray<string>;
+  /** Project and personal skills the agent sees. Absent shows every skill; empty shows none. */
+  readonly skills?: ReadonlyArray<string>;
   /** The file's body: the standing brief the agent receives. */
   readonly instructions: string;
 }
@@ -61,6 +63,15 @@ export const roleNameFromTags = (tags: ReadonlyArray<string> | undefined): strin
 
 const stringField = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+
+/** A frontmatter list of names (one name alone counts); null when an entry is not a name. */
+const nameList = (value: unknown): Array<string> | undefined | null => {
+  if (value === undefined || value === null) return undefined;
+  const entries = Array.isArray(value) ? value : [value];
+  return entries.every((entry) => typeof entry === "string" && entry.trim() !== "")
+    ? entries.map((entry: string) => entry.trim())
+    : null;
+};
 
 /** Parses one role file. Unknown frontmatter keys are ignored so other tools' fields can coexist. */
 export function parseAgentRoleFile(
@@ -110,14 +121,10 @@ export function parseAgentRoleFile(
     }
     allow = entries.map((entry) => String(entry).replace(/^@/, ""));
   }
-  let tools: Array<string> | undefined;
-  if (fields.tools !== undefined && fields.tools !== null) {
-    const entries = Array.isArray(fields.tools) ? fields.tools : [fields.tools];
-    if (entries.some((entry) => typeof entry !== "string" || entry.trim() === "")) {
-      return { problem: "`tools` must be a list of names." };
-    }
-    tools = entries.map((entry) => String(entry).trim());
-  }
+  const tools = nameList(fields.tools);
+  if (tools === null) return { problem: "`tools` must be a list of names." };
+  const skills = nameList(fields.skills);
+  if (skills === null) return { problem: "`skills` must be a list of skill names." };
   const description = stringField(fields.description);
   const provider = stringField(fields.provider);
   const model = stringField(fields.model);
@@ -131,6 +138,7 @@ export function parseAgentRoleFile(
       ...(runtimeMode === undefined ? {} : { runtimeMode }),
       ...(allow === undefined ? {} : { allow }),
       ...(tools === undefined ? {} : { tools }),
+      ...(skills === undefined ? {} : { skills }),
       instructions: (match === null ? text : text.slice(match[0].length)).trim(),
     },
   };
@@ -143,6 +151,24 @@ export const roleToolAllowed = (patterns: ReadonlyArray<string> | undefined, too
     pattern.endsWith("*") ? tool.startsWith(pattern.slice(0, -1)) : pattern === tool,
   );
 
+/**
+ * How a role's `skills` list switches the skills a provider found: every other one off, its own
+ * on unless the user turned it off. Names match case-insensitively, like the user's switches.
+ */
+export function roleSkillSwitches(input: {
+  readonly listed: ReadonlyArray<string>;
+  readonly discovered: ReadonlyArray<string>;
+  readonly disabled: ReadonlyArray<string>;
+}) {
+  const has = (names: ReadonlyArray<string>, name: string) =>
+    names.some((entry) => entry.toLowerCase() === name.toLowerCase());
+  return {
+    off: input.discovered.filter((name) => !has(input.listed, name)),
+    on: input.discovered.filter((name) => has(input.listed, name) && !has(input.disabled, name)),
+    unknown: input.listed.filter((name) => !has(input.discovered, name)),
+  };
+}
+
 /** Whether a thread in `from` may delegate to `to`. A thread without a role may use any. */
 export const roleMayDelegateTo = (from: AgentRole | undefined, to: string): boolean =>
   from?.allow === undefined || from.allow.includes(to);
@@ -150,11 +176,18 @@ export const roleMayDelegateTo = (from: AgentRole | undefined, to: string): bool
 /** Finds a requested role and checks that the caller's own role may hand work to it. */
 export function resolveRequestedRole(input: {
   readonly roles: ReadonlyArray<AgentRole>;
+  readonly problems?: ReadonlyArray<AgentRoleProblem>;
   readonly caller: AgentRole | undefined;
   readonly requested: string;
 }): { readonly role: AgentRole } | { readonly problem: string } {
   const name = input.requested.replace(/^@/, "");
   const role = input.roles.find((candidate) => candidate.name === name);
+  const fileProblem = input.problems?.find(
+    (problem) => problem.file === `${AGENT_ROLES_DIRECTORY}/${name}.md`,
+  );
+  if (role === undefined && fileProblem !== undefined) {
+    return { problem: `Role "${name}" cannot be used: ${fileProblem.message}` };
+  }
   if (role === undefined) {
     return {
       problem:
