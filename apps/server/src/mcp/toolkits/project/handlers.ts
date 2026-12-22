@@ -729,6 +729,7 @@ const launchesThread = McpToolAccess.startsThreads(
         ...(linkOrigin === undefined || input.workflowRun === undefined
           ? {}
           : { workflowRun: input.workflowRun }),
+        ...(input.tags === undefined ? {} : { tags: input.tags }),
       });
       const result = yield* (
         caller === undefined
