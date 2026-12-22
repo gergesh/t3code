@@ -38,6 +38,11 @@
       "name": "yoav/thread-tags"
     },
     {
+      "name": "yoav/role-skills",
+      "parent": "yoav/agent-roles-v2",
+      "note": "A role's `skills` list and the new-thread role picker. Contains a merge of yoav/thread-tags, whose tags at thread creation it uses; sync keeps it with --rebase-merges."
+    },
+    {
       "name": "yoav/command-to-background"
     },
     {
@@ -66,6 +71,10 @@
     {
       "name": "yoav/folder-share",
       "note": "Browse host folders and share read-only folder links."
+    },
+    {
+      "name": "yoav/nitro-relay",
+      "note": "NitroUI builds embed the relay and Clerk keys from the root .env, as apps/mobile does."
     },
     {
       "name": "yoav/integration-fixes",
@@ -138,14 +147,6 @@
   ],
   "pullRequests": [
     {
-      "number": 49206,
-      "title": "fix(mobile): Android diff viewer tests compile again"
-    },
-    {
-      "number": 48400,
-      "title": "fix(mobile): Android app no longer hidden on Google Play for devices without a camera"
-    },
-    {
       "number": 28586,
       "title": "fix(mobile): polish Android toast styling and text scaling"
     },
@@ -172,14 +173,6 @@
     {
       "number": 45498,
       "title": "fix(mobile): Android Git overview sheet drags from its rows"
-    },
-    {
-      "number": 35722,
-      "title": "fix(mobile): Android composer drag at a scroll limit no longer selects text"
-    },
-    {
-      "number": 36593,
-      "title": "fix(mobile): Android navigation bar no longer stays hidden after a skipped keyboard hide"
     },
     {
       "number": 51913,
