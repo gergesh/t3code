@@ -41,12 +41,14 @@ interface RepoContext {
   /** Scoped temp directory holding the repository, so sibling workspaces cannot collide. */
   readonly base: string;
   readonly root: string;
+  readonly gitCwd: string;
 }
 
 const withRepo = <A, E>(
   use: (context: RepoContext) => Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>,
+  options: { readonly colocated?: boolean } = {},
 ) =>
-  withJjRepo({ prefix: "t3-jj-checkpoints-" }, (repo) =>
+  withJjRepo({ prefix: "t3-jj-checkpoints-", ...options }, (repo) =>
     Effect.gen(function* () {
       const repository = yield* repo.driver.detectRepository(repo.root);
       assert.isNotNull(repository);
@@ -511,89 +513,92 @@ describeJj("JjCheckpoints restore", () => {
     ),
   );
 
-  it.effect("recovers a checkpoint jj's own index has lost, leaving no bookmark behind", () =>
-    withRepo(
-      Effect.fnUntraced(function* (context) {
-        yield* write(context, "a.txt", "v1\n");
-        yield* runJj(context.root, ["commit", "-m", "base"]);
-        yield* write(context, "a.txt", "v2\n");
-        yield* context.checkpoints.captureCheckpoint({
-          cwd: context.root,
-          checkpointRef: firstTurnRef,
-        });
-
-        // A commit git still holds but jj cannot name is what an abandoned operation log or an
-        // expired `jj util gc` leaves behind; a fresh object with the checkpoint's tree is the
-        // deterministic stand-in.
-        const captured = yield* commitId(context.root, "@");
-        const orphan = yield* runGit(context.root, [
-          "-c",
-          "user.name=T3 Code Test",
-          "-c",
-          "user.email=t3code-test@example.com",
-          "commit-tree",
-          `${captured}^{tree}`,
-          "-p",
-          `${captured}^`,
-          "-m",
-          "t3 checkpoint",
-        ]).pipe(Effect.map((stdout) => stdout.trim()));
-        yield* runGit(context.root, ["update-ref", firstTurnRef, orphan]);
-        yield* write(context, "a.txt", "v3\n");
-        assert.isTrue(
-          yield* Effect.isFailure(
-            runJj(context.root, ["log", "-r", orphan, "--no-graph", "-T", "commit_id"]),
-          ),
-        );
-
-        const changeBefore = yield* changeId(context.root, "@");
-        const descriptionBefore = yield* jjOut(context.root, [
-          "log",
-          "-r",
-          "@",
-          "--no-graph",
-          "-T",
-          "description",
-        ]);
-        const bookmarksBefore = yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]);
-        assert.isTrue(
-          yield* context.checkpoints.restoreCheckpoint({
+  it.effect.each([true, false])(
+    "recovers a checkpoint jj's own index has lost, leaving no bookmark behind (colocated: %s)",
+    (colocated) =>
+      withRepo(
+        Effect.fnUntraced(function* (context) {
+          yield* write(context, "a.txt", "v1\n");
+          yield* runJj(context.root, ["commit", "-m", "base"]);
+          yield* write(context, "a.txt", "v2\n");
+          yield* context.checkpoints.captureCheckpoint({
             cwd: context.root,
             checkpointRef: firstTurnRef,
-          }),
-        );
+          });
 
-        assert.equal(yield* read(context, "a.txt"), "v2\n");
-        assert.equal(yield* changeId(context.root, "@"), changeBefore);
-        assert.equal(
-          yield* jjOut(context.root, ["log", "-r", "@", "--no-graph", "-T", "description"]),
-          descriptionBefore,
-        );
-        assert.equal(
-          yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]),
-          bookmarksBefore,
-        );
-        assert.notInclude(
-          yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]),
-          "t3-restore-",
-        );
-        assert.notInclude(
-          yield* runGit(context.root, ["for-each-ref", "refs/heads"]),
-          "t3-restore-",
-        );
-        assert.notInclude(
-          yield* jjOut(context.root, [
+          // A commit git still holds but jj cannot name is what an abandoned operation log or an
+          // expired `jj util gc` leaves behind; a fresh object with the checkpoint's tree is the
+          // deterministic stand-in.
+          const captured = yield* commitId(context.root, "@");
+          const orphan = yield* runGit(context.gitCwd, [
+            "-c",
+            "user.name=T3 Code Test",
+            "-c",
+            "user.email=t3code-test@example.com",
+            "commit-tree",
+            `${captured}^{tree}`,
+            "-p",
+            `${captured}^`,
+            "-m",
+            "t3 checkpoint",
+          ]).pipe(Effect.map((stdout) => stdout.trim()));
+          yield* runGit(context.gitCwd, ["update-ref", firstTurnRef, orphan]);
+          yield* write(context, "a.txt", "v3\n");
+          assert.isTrue(
+            yield* Effect.isFailure(
+              runJj(context.root, ["log", "-r", orphan, "--no-graph", "-T", "commit_id"]),
+            ),
+          );
+
+          const changeBefore = yield* changeId(context.root, "@");
+          const descriptionBefore = yield* jjOut(context.root, [
             "log",
             "-r",
-            "all()",
+            "@",
             "--no-graph",
             "-T",
-            'commit_id ++ "\\n"',
-          ]),
-          orphan,
-        );
-      }),
-    ),
+            "description",
+          ]);
+          const bookmarksBefore = yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]);
+          assert.isTrue(
+            yield* context.checkpoints.restoreCheckpoint({
+              cwd: context.root,
+              checkpointRef: firstTurnRef,
+            }),
+          );
+
+          assert.equal(yield* read(context, "a.txt"), "v2\n");
+          assert.equal(yield* changeId(context.root, "@"), changeBefore);
+          assert.equal(
+            yield* jjOut(context.root, ["log", "-r", "@", "--no-graph", "-T", "description"]),
+            descriptionBefore,
+          );
+          assert.equal(
+            yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]),
+            bookmarksBefore,
+          );
+          assert.notInclude(
+            yield* jjOut(context.root, ["bookmark", "list", "--all-remotes"]),
+            "t3-restore-",
+          );
+          assert.notInclude(
+            yield* runGit(context.gitCwd, ["for-each-ref", "refs/heads"]),
+            "t3-restore-",
+          );
+          assert.notInclude(
+            yield* jjOut(context.root, [
+              "log",
+              "-r",
+              "all()",
+              "--no-graph",
+              "-T",
+              'commit_id ++ "\\n"',
+            ]),
+            orphan,
+          );
+        }),
+        { colocated },
+      ),
   );
 });
 

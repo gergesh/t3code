@@ -86,3 +86,6 @@ export function refNameToRevset(refName: string, remoteNames: ReadonlyArray<stri
   }
   return localBookmarkRevset(refName);
 }
+
+/** What Git's `HEAD` means to a caller: the commit the working copy sits on. jj never moves Git's. */
+export const HEAD_REVSET = "first_parent(@)";

@@ -250,17 +250,16 @@ export function jjBrokenReason(detail: string): string {
 export const JJ_LINKED_GIT_WORKTREE_UNSUPPORTED_REASON =
   "Jujutsu inside a Git linked worktree is not supported.";
 
+export const JJ_GIT_STORE_MISSING_REASON =
+  "This Jujutsu repository has no Git store on this machine. T3 Code supports jj repositories backed by Git.";
+
 /** The user-facing string that lands in `VcsStatusLocalResult.vcs.unsupportedReason`. */
 export function jjUnsupportedReason(input: {
   readonly availability: JjAvailability;
-  readonly colocated: boolean;
+  readonly hasGitStore: boolean;
 }): string | null {
-  if (!input.colocated) {
-    const colocationReason =
-      "T3 Code supports colocated Jujutsu repositories. Run `jj git colocation enable` in this repository, or open its Git checkout instead.";
-    return input.availability._tag === "missing"
-      ? `${colocationReason} Jujutsu was not found on the server’s PATH. Install jj, then rescan in Settings → Source Control.`
-      : colocationReason;
+  if (!input.hasGitStore) {
+    return JJ_GIT_STORE_MISSING_REASON;
   }
   if (input.availability._tag === "broken") {
     return jjBrokenReason(input.availability.detail);

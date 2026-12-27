@@ -29,7 +29,9 @@ const withTempDir = <A, E>(
 /** The on-disk shape of a colocated main workspace: a `.jj` directory beside a `.git` directory. */
 const makeColocatedRoot = (fileSystem: FileSystem.FileSystem, path: Path.Path, root: string) =>
   Effect.gen(function* () {
-    yield* fileSystem.makeDirectory(path.join(root, ".jj", "repo"), { recursive: true });
+    const store = path.join(root, ".jj", "repo", "store");
+    yield* fileSystem.makeDirectory(store, { recursive: true });
+    yield* fileSystem.writeFileString(path.join(store, "git_target"), "../../../.git");
     yield* fileSystem.makeDirectory(path.join(root, ".git"), { recursive: true });
   });
 
@@ -168,13 +170,14 @@ describe("resolveJjRepoPaths", () => {
           workspaceRoot: root,
           mainWorkspaceRoot: root,
           gitDir: path.join(root, ".git"),
+          gitDiscoveryRoot: root,
           isSecondaryWorkspace: false,
         });
       }),
     ),
   );
 
-  it.effect("reports no git directory for a non-colocated repository", () =>
+  it.effect("reports no git directory when the store names none", () =>
     withTempDir(({ fileSystem, path, root }) =>
       Effect.gen(function* () {
         yield* fileSystem.makeDirectory(path.join(root, ".jj", "repo"), { recursive: true });
@@ -202,6 +205,7 @@ describe("resolveJjRepoPaths", () => {
           workspaceRoot: secondary,
           mainWorkspaceRoot: main,
           gitDir: path.join(main, ".git"),
+          gitDiscoveryRoot: main,
           isSecondaryWorkspace: true,
         });
       }),
@@ -210,26 +214,37 @@ describe("resolveJjRepoPaths", () => {
 });
 
 describeJj("JjRepo against a real repository", () => {
-  it.effect("resolves the colocated git store from a workspace jj created", () =>
-    withTempDir(({ fileSystem, path, root }) =>
-      Effect.gen(function* () {
-        const main = path.join(root, "work");
-        yield* fileSystem.makeDirectory(main, { recursive: true });
-        yield* createJjRepo(main);
-        yield* fileSystem.writeFileString(path.join(main, "a.txt"), "a\n");
-        yield* runJj(main, ["commit", "-m", "first"]);
-        const secondary = path.join(root, "ws", "thread");
-        yield* fileSystem.makeDirectory(path.dirname(secondary), { recursive: true });
-        yield* runJj(main, ["workspace", "add", "--name", "t3-thread", secondary]);
+  it.effect.each([true, false])(
+    "resolves the git store from a workspace jj created (colocated: %s)",
+    (colocated) =>
+      withTempDir(({ fileSystem, path, root }) =>
+        Effect.gen(function* () {
+          const main = path.join(root, "work");
+          yield* fileSystem.makeDirectory(main, { recursive: true });
+          yield* createJjRepo(main, { colocated });
+          yield* fileSystem.writeFileString(path.join(main, "a.txt"), "a\n");
+          yield* runJj(main, ["commit", "-m", "first"]);
+          const secondary = path.join(root, "ws", "thread");
+          yield* fileSystem.makeDirectory(path.dirname(secondary), { recursive: true });
+          yield* runJj(main, [
+            "workspace",
+            "add",
+            "--no-colocate",
+            "--name",
+            "t3-thread",
+            secondary,
+          ]);
 
-        const marker = yield* findVcsMarkerRoot(fileSystem, path, secondary);
-        assert.equal(marker?.marker, "jj");
+          const marker = yield* findVcsMarkerRoot(fileSystem, path, secondary);
+          assert.equal(marker?.marker, "jj");
 
-        const paths = yield* resolveJjRepoPaths(fileSystem, path, secondary);
-        assert.equal(paths.mainWorkspaceRoot, main);
-        assert.equal(paths.gitDir, path.join(main, ".git"));
-        assert.equal(paths.isSecondaryWorkspace, true);
-      }),
-    ),
+          const paths = yield* resolveJjRepoPaths(fileSystem, path, secondary);
+          assert.equal(paths.mainWorkspaceRoot, main);
+          const internalStore = path.join(main, ".jj", "repo", "store", "git");
+          assert.equal(paths.gitDir, colocated ? path.join(main, ".git") : internalStore);
+          assert.equal(paths.gitDiscoveryRoot, colocated ? main : internalStore);
+          assert.equal(paths.isSecondaryWorkspace, true);
+        }),
+      ),
   );
 });

@@ -6,11 +6,10 @@ and worktree threads all work. Install jj 0.46 or newer on the machine that runs
 
 ## What you need
 
-- A **colocated** repository: one with both `.jj` and `.git` at its root (`jj git init --colocate`,
-  or `jj git colocation enable` in an existing repository). T3 Code reads and writes Git objects
-  directly, so a jj repository whose Git store lives elsewhere is not supported.
+- A jj repository backed by Git, which is what `jj git init` and `jj git clone` make. It can be
+  colocated (with a `.git` folder next to `.jj`) or not.
 - If jj is missing or too old, a colocated repository is used as plain Git. To always use Git for a
-  repository, add `.t3code/vcs.json` with `{"vcs":{"kind":"git"}}`.
+  colocated repository, add `.t3code/vcs.json` with `{"vcs":{"kind":"git"}}`.
 
 ## Worktree threads
 

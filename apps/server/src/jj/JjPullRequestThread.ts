@@ -115,7 +115,7 @@ export const makeJjPullRequestThread = (deps: JjPullRequestThreadDeps): JjPullRe
 
   const run = JjProcess.jjRunner(process);
 
-  /** `gh`/`glab`/`az` read `.git/config` themselves, so hosting calls run from the main workspace. */
+  /** `gh`/`glab`/`az` find the repository from their cwd, so hosting calls run where Git can. */
   const resolvePullRequest: JjPullRequestThreadOps["resolvePullRequest"] = Effect.fn(
     "JjPullRequestThread.resolvePullRequest",
   )(function* (input) {
@@ -123,7 +123,7 @@ export const makeJjPullRequestThread = (deps: JjPullRequestThreadDeps): JjPullRe
     const paths = yield* driver
       .ensureUsable(operation, input.cwd)
       .pipe(mapJjFailure(operation, input.cwd, "This Jujutsu repository cannot be used."));
-    return yield* gitManager.resolvePullRequest({ ...input, cwd: paths.mainWorkspaceRoot });
+    return yield* gitManager.resolvePullRequest({ ...input, cwd: paths.gitDiscoveryRoot });
   });
 
   const preparePullRequestThread: JjPullRequestThreadOps["preparePullRequestThread"] = Effect.fn(
@@ -154,7 +154,7 @@ export const makeJjPullRequestThread = (deps: JjPullRequestThreadDeps): JjPullRe
       const paths = yield* driver
         .ensureUsable(operation, input.cwd)
         .pipe(mapJjFailure(operation, input.cwd, "This Jujutsu repository cannot be used."));
-      const hostingCwd = paths.mainWorkspaceRoot;
+      const hostingCwd = paths.gitDiscoveryRoot;
       const provider = yield* sourceControlProviders.resolve({ cwd: hostingCwd });
       const summary = yield* provider.getChangeRequest({
         cwd: hostingCwd,

@@ -17,9 +17,11 @@ import * as Path from "effect/Path";
 
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as ReviewService from "../review/ReviewService.ts";
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
@@ -70,7 +72,6 @@ export const layerVcsDriverRegistry = Layer.effect(
       if (paths === null) return handle;
       const linkedGitWorktree =
         !paths.isSecondaryWorkspace &&
-        paths.gitDir === null &&
         (yield* isGitLinkedWorktree(fileSystem, path, paths.workspaceRoot));
       let reason: string;
       if (linkedGitWorktree) {
@@ -477,6 +478,81 @@ export const layerSourceControlRepositoryService = Layer.effect(
 const layerJjWorkflow = JjWorkflow.layer.pipe(
   Layer.provideMerge(JjVcsDriver.layer),
   Layer.provide(Layer.merge(ProjectionStore.layer, ProjectStore.layer)),
+);
+
+/** `cwd`, or where Git finds the repository when `cwd` is in a jj workspace that has no `.git`. */
+const makeGitDiscoveryCwd = Effect.gen(function* () {
+  const jj = yield* JjVcsDriver.JjVcsDriver;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return Effect.fn("JjLayers.gitDiscoveryCwd")(function* (cwd: string) {
+    const marker = yield* findVcsMarkerRoot(fileSystem, path, cwd);
+    if (marker?.marker !== "jj") return cwd;
+    const discoverable = yield* fileSystem
+      .exists(path.join(marker.root, ".git"))
+      .pipe(Effect.orElseSucceed(() => true));
+    if (discoverable) return cwd;
+    return yield* jj.repoPaths(cwd).pipe(
+      Effect.map((paths) => paths.gitDiscoveryRoot ?? cwd),
+      Effect.orElseSucceed(() => cwd),
+    );
+  });
+});
+
+/** Pull request lookups by project or thread folder, which run Git and `gh` in that folder. */
+export const layerGitManager = Layer.effect(
+  GitManager.GitManager,
+  Effect.gen(function* () {
+    const base = yield* GitManager.GitManager;
+    const gitDiscoveryCwd = yield* makeGitDiscoveryCwd;
+    /** Calls `run` with the same input at the folder Git finds the repository from. */
+    const relocated = <
+      Input extends { readonly cwd: string },
+      Rest extends ReadonlyArray<unknown>,
+      A,
+      E,
+    >(
+      run: (input: Input, ...rest: Rest) => Effect.Effect<A, E>,
+    ) =>
+      Effect.fnUntraced(function* (input: Input, ...rest: Rest) {
+        return yield* run({ ...input, cwd: yield* gitDiscoveryCwd(input.cwd) }, ...rest);
+      });
+    const relocatedCwd = <A, E>(run: (cwd: string) => Effect.Effect<A, E>) =>
+      Effect.fnUntraced(function* (cwd: string) {
+        return yield* run(yield* gitDiscoveryCwd(cwd));
+      });
+    return GitManager.GitManager.of({
+      ...base,
+      branchPullRequest: relocated(base.branchPullRequest),
+      commitPullRequest: relocated(base.commitPullRequest),
+      checkedOutPullRequest: relocated(base.checkedOutPullRequest),
+      pullRequestDetail: relocated(base.pullRequestDetail),
+      pullRequestRead: relocated(base.pullRequestRead),
+      invalidateLocalStatus: relocatedCwd(base.invalidateLocalStatus),
+      invalidateRemoteStatus: relocatedCwd(base.invalidateRemoteStatus),
+      invalidateStatus: relocatedCwd(base.invalidateStatus),
+    });
+  }),
+);
+
+/** Names a project by its remote even when Git cannot find the repository from its folder. */
+export const layerRepositoryIdentityResolver = Layer.effect(
+  RepositoryIdentityResolver.RepositoryIdentityResolver,
+  Effect.gen(function* () {
+    const base = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
+    const gitDiscoveryCwd = yield* makeGitDiscoveryCwd;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    return RepositoryIdentityResolver.RepositoryIdentityResolver.of({
+      resolve: Effect.fn("JjRepositoryIdentityResolver.resolve")(function* (cwd, options) {
+        const discoveryCwd = yield* gitDiscoveryCwd(cwd);
+        const identity = yield* base.resolve(discoveryCwd, options);
+        if (identity === null || discoveryCwd === cwd) return identity;
+        const marker = yield* findVcsMarkerRoot(fileSystem, path, cwd);
+        return { ...identity, rootPath: marker?.root ?? cwd };
+      }),
+    });
+  }),
 );
 
 /** Wraps an upstream layer with a jj decorator that needs only the jj driver. */

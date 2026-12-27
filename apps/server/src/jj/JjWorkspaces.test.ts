@@ -29,6 +29,7 @@ interface WorkspacesFixture {
   readonly ops: JjWorkspaceOps;
   readonly refs: JjRefsOps;
   readonly root: string;
+  readonly gitCwd: string;
   readonly worktreesDir: string;
 }
 
@@ -38,7 +39,7 @@ const withRepo = <A, E>(
 ) =>
   withJjRepo({ prefix: "t3-jj-workspaces-", seed: true, ...options }, (repo) =>
     Effect.gen(function* () {
-      const { base, driver, fileSystem, path, process, root } = repo;
+      const { base, driver, fileSystem, gitCwd, path, process, root } = repo;
       const worktreesDir = path.join(base, "worktrees");
       yield* fileSystem.makeDirectory(worktreesDir, { recursive: true });
 
@@ -53,7 +54,7 @@ const withRepo = <A, E>(
         bookmarkTo: remotes.bookmarkTo,
       });
 
-      return yield* use({ driver, fileSystem, path, ops, refs, root, worktreesDir });
+      return yield* use({ driver, fileSystem, path, ops, refs, root, gitCwd, worktreesDir });
     }),
   );
 
@@ -82,10 +83,11 @@ describeJj("workspace naming", () => {
 });
 
 describeJj("JjWorkspaces.createWorktree", () => {
-  it.effect("refuses a non-colocated repository without creating a partial workspace", () =>
+  it.effect("refuses a repository without its Git store and creates no partial workspace", () =>
     withRepo(
-      ({ ops, root, fileSystem, worktreesDir }) =>
+      ({ ops, root, fileSystem, gitCwd, worktreesDir }) =>
         Effect.gen(function* () {
+          yield* fileSystem.rename(gitCwd, `${gitCwd}-gone`);
           const failure = yield* ops
             .createWorktree({
               cwd: root,
@@ -94,7 +96,7 @@ describeJj("JjWorkspaces.createWorktree", () => {
               path: null,
             })
             .pipe(Effect.flip);
-          assert.include(JSON.stringify(failure), "colocated Jujutsu repositories");
+          assert.include(JSON.stringify(failure), "no Git store");
           const codec = Schema.toCodecJson(GitCommandError);
           const wire = yield* Schema.encodeEffect(codec)(failure);
           const decoded = yield* Schema.decodeUnknownEffect(codec)(
@@ -105,10 +107,43 @@ describeJj("JjWorkspaces.createWorktree", () => {
             assert.equal(decoded.detail, failure.cause.detail);
           }
           assert.deepEqual(yield* fileSystem.readDirectory(worktreesDir), []);
+          yield* fileSystem.rename(`${gitCwd}-gone`, gitCwd);
           assert.equal((yield* runJj(root, ["workspace", "list"])).trim().split("\n").length, 1);
         }),
       { colocated: false },
     ),
+  );
+
+  it.effect.each(["main", "HEAD"])(
+    "starts a thread workspace from %s when Git's store is inside .jj",
+    (refName) =>
+      withRepo(
+        ({ ops, refs, root, gitCwd }) =>
+          Effect.gen(function* () {
+            const listed = yield* refs.listRefs({ cwd: root });
+            assert.isTrue(listed.isRepo);
+            assert.deepEqual(
+              listed.refs.map((ref) => ref.name),
+              ["main"],
+            );
+            const created = yield* ops.createWorktree({
+              cwd: root,
+              refName,
+              newRefName: "feat/thread",
+              baseRefName: refName,
+              path: null,
+            });
+            assert.equal(
+              yield* commitId(created.worktree.path, "@-"),
+              yield* commitId(root, "main"),
+            );
+            const config = yield* runGit(gitCwd, ["config", "--list"]);
+            const base = "branch.feat/thread.gh-merge-base=main";
+            if (refName === "main") assert.include(config, base);
+            else assert.notInclude(config, base);
+          }),
+        { colocated: false },
+      ),
   );
 
   it.effect("creates a non-colocated workspace on a fresh, undescribed working-copy change", () =>
