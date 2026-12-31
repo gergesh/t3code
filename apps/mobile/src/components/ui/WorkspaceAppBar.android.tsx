@@ -1,7 +1,7 @@
 import { useGT } from "gt-react-native";
 import { Box, Icon, RNHostView } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
-import type { MenuAction } from "@react-native-menu/menu";
+import type { MenuItemAction } from "./Menu.types";
 import {
   createContext,
   use,
@@ -57,7 +57,7 @@ interface WorkspaceAppBarFilter {
   readonly icon: AppSymbolName;
   /** Tints the glyph, such as for an applied filter. */
   readonly selected: boolean;
-  readonly actions: MenuAction[];
+  readonly actions: MenuItemAction[];
   readonly onSelect: (id: string) => void;
 }
 

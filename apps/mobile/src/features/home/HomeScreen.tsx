@@ -367,14 +367,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const activateVisibleRows = (rows: ReadonlyArray<HomeListItem>) => {
     const state = listRef.current?.getState();
     if (state === undefined || !(state.end >= 0)) return;
-    swipeRowActivation.activate(
-      rows.slice(Math.max(0, state.start - 2), state.end + 3).map((row) => row.key),
-    );
+    swipeRowActivation.activateAround(rows, state.start, state.end);
   };
-  // Status-bar, accessibility and programmatic scrolls bypass the gate; activate visible rows after settling.
-  const activationTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the row activation timer on unmount
-  useEffect(() => () => clearTimeout(activationTimerRef.current), []);
   const hasSearchQuery = props.searchQuery.trim().length > 0;
   const handleListScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onFabScroll?.(event);
@@ -386,11 +380,9 @@ export function HomeScreen(props: HomeScreenProps) {
       );
       if (Platform.OS === "android") scrollAnchor.record(listRef.current?.getState());
     }
-    clearTimeout(activationTimerRef.current);
-    activationTimerRef.current = setTimeout(
-      () => activateVisibleRows(listRef.current?.getState().data ?? []),
-      200,
-    );
+    const state = listRef.current?.getState();
+    if (state !== undefined && state.end >= 0)
+      swipeRowActivation.followScroll(state.data, state.start, state.end);
   };
   const trackListTouches = (event: GestureResponderEvent, started: boolean) => {
     const { changedTouches, touches } = event.nativeEvent;
@@ -1076,6 +1068,7 @@ export function HomeScreen(props: HomeScreenProps) {
           ).map((scope) => ({
             key: scope.key,
             label: scope.title,
+            representative: scope.representative,
           }))}
           selectedEnvironmentId={props.selectedEnvironmentId}
           selectedProjectKey={props.selectedProjectKey}

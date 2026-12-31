@@ -1,8 +1,10 @@
+import { type EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
+import type { ReactNode } from "react";
 
 import { mSource, msg } from "gt-react-native";
 
@@ -43,6 +45,7 @@ export function homeListFilterEnvironments(
 export interface HomeListFilterMenuProject {
   readonly key: string;
   readonly label: string;
+  readonly representative: EnvironmentProject;
 }
 
 /** One bar button per filter, each opening its own picker; "All …" clears it. */
@@ -55,6 +58,8 @@ export function buildHomeListFilterMenus(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** `null` is "All projects". */
+    readonly renderProjectIcon: (project: EnvironmentProject | null, size: number) => ReactNode;
   },
   resolve: MessageResolver = mSource,
 ): AppBarMenu[] {
@@ -98,12 +103,14 @@ export function buildHomeListFilterMenus(
           id: "project:all",
           title: resolve(msg("All projects")),
           selected: props.selectedProjectKey === null,
+          renderIcon: (size) => props.renderProjectIcon(null, size),
           onPress: () => props.onProjectChange(null),
         },
         ...props.projects.map((project) => ({
           id: `project:${project.key}`,
           title: project.label,
           selected: props.selectedProjectKey === project.key,
+          renderIcon: (size: number) => props.renderProjectIcon(project.representative, size),
           onPress: () => props.onProjectChange(project.key),
         })),
         ...(props.onSelectThreads
