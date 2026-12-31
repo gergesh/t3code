@@ -43402,5 +43402,7 @@
       "v": "v"
     }
   ],
-  "8f04c63fceb05416": "Roles que no se pueden usar"
+  "8f04c63fceb05416": "Roles que no se pueden usar",
+  "36489afa722e05a9": "Could not move the command to the background",
+  "f9cc358de0f1e2bd": "Move to background"
 }

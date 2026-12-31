@@ -1,3 +1,4 @@
+import { MoveCommandToBackgroundButton } from "./MoveCommandToBackgroundButton";
 import { T, Var, useGT, useMessages } from "gt-react";
 import { systemNoticeLabel } from "@t3tools/client-runtime/contract-labels";
 import { providerErrorPresentation } from "@t3tools/client-runtime/work-log/presentation";
@@ -451,6 +452,17 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
             </>
           )}
         </ShellCommandBlock>
+      ) : null}
+
+      {item.type === "command_execution" &&
+      item.status === "running" &&
+      item.monitor !== true &&
+      props.source === undefined ? (
+        <MoveCommandToBackgroundButton
+          environmentId={props.environmentId}
+          threadId={props.projectedItem.sourceThreadId}
+          itemId={props.projectedItem.sourceItemId}
+        />
       ) : null}
 
       {item.type === "file_change" && filePaths ? (
