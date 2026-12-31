@@ -1,5 +1,9 @@
 # T3 Connect Relay
 
+> [!IMPORTANT]
+> This fork stores relay state in a Durable Object's SQLite instead of Postgres. See
+> [SELF_HOSTED.md](./SELF_HOSTED.md) for how that works, how to deploy it, and how to rebase it.
+
 The [relay](../../docs/internals/06_t3-connect.md) brokers access and delivers notifications.
 Regular API and WebSocket traffic goes through the tunnel to the host. Check the
 [authorization boundaries](../../docs/internals/04_environment-auth.md) before changing

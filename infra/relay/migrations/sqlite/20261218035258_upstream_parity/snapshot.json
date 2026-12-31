@@ -1,0 +1,1475 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "id": "f491f0f3-9c74-4eec-a729-bb21cb8227f5",
+  "prevIds": ["eab0bcb9-375b-4449-b678-99f46d386613"],
+  "ddl": [
+    {
+      "name": "relay_account_deletions",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_agent_activity_rows",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_delivery_attempts",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_dpop_proofs",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_environment_credentials",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_environment_links",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_host_requests",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_live_activities",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_managed_endpoint_allocations",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_managed_tunnel_limits",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_mobile_devices",
+      "entityType": "tables"
+    },
+    {
+      "name": "relay_upstream_api_pauses",
+      "entityType": "tables"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "user_id",
+      "type": "text(255)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "requested_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "attempts",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "completed_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "notify_email",
+      "type": "text(320)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "notify_failed_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "environment_public_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "thread_id",
+      "type": "text(512)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "state_json",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "id",
+      "type": "text(36)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "user_id",
+      "type": "text(255)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "thread_id",
+      "type": "text(512)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "device_id",
+      "type": "text(255)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "kind",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "source_job_id",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "token_suffix",
+      "type": "text(16)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "apns_status",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "apns_reason",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "apns_id",
+      "type": "text(128)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "transport_error",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "thumbprint",
+      "type": "text(128)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "jti",
+      "type": "text(255)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "iat",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "expires_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "credential_id",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "environment_public_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "credential_hash",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "revoked_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "user_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "environment_label",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'T3 Environment'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "environment_public_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "endpoint_http_base_url",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "endpoint_ws_base_url",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "endpoint_provider_kind",
+      "type": "text(32)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "notifications_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "live_activities_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "true",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "managed_tunnels_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "hold_webhooks_while_offline",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "created_by_device_id",
+      "type": "text(191)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "revoked_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "request_id",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "environment_public_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "host_key_thumbprint",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "address_digest",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "managed_tunnels_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "reported_json",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "observed_json",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "status",
+      "type": "text(16)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "approver_user_id",
+      "type": "text(255)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "last_seen_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "expires_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "decided_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "user_id",
+      "type": "text(255)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "device_id",
+      "type": "text(255)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "activity_push_token",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "remote_start_queued_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "remote_started_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "ended_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "last_aggregate_json",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "last_live_activity_delivery_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "user_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "environment_id",
+      "type": "text(191)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "hostname",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "tunnel_id",
+      "type": "text(191)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "tunnel_name",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "dns_record_id",
+      "type": "text(191)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "ready_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "recovery_enabled_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "recovery_environment_public_key",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "tunnel_released_at",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "origin",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "generation",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_tunnel_limits",
+      "name": "user_id",
+      "type": "text(191)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_tunnel_limits",
+      "name": "max_tunnels",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_tunnel_limits",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_managed_tunnel_limits",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "user_id",
+      "type": "text(255)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "device_id",
+      "type": "text(255)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "label",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'iOS device'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "platform",
+      "type": "text(16)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "ios_major_version",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "android_api_level",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "app_version",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "bundle_id",
+      "type": "text(255)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "aps_environment",
+      "type": "text(16)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "push_token",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "push_to_start_token",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "preferences_json",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "created_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "updated_at",
+      "type": "text(64)",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_upstream_api_pauses",
+      "name": "api",
+      "type": "text(64)",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_upstream_api_pauses",
+      "name": "paused_until_ms",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "idx_relay_account_deletions_pending",
+      "columns": [
+        {
+          "value": "attempts",
+          "isExpression": false
+        },
+        {
+          "value": "requested_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": "\"relay_account_deletions\".\"completed_at\" is null",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "idx_relay_delivery_attempts_created",
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "idx_relay_delivery_attempts_user",
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "idx_relay_delivery_attempts_source_job",
+      "columns": [
+        {
+          "value": "source_job_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "idx_relay_environment_credentials_hash",
+      "columns": [
+        {
+          "value": "credential_hash",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "idx_relay_environment_credentials_environment_key",
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false
+        },
+        {
+          "value": "environment_public_key",
+          "isExpression": false
+        },
+        {
+          "value": "revoked_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "idx_relay_environment_links_environment",
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false
+        },
+        {
+          "value": "revoked_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "idx_relay_host_requests_address",
+      "columns": [
+        {
+          "value": "address_digest",
+          "isExpression": false
+        },
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "idx_relay_host_requests_active_key",
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false
+        },
+        {
+          "value": "host_key_thumbprint",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": "\"relay_host_requests\".\"status\" in ('pending', 'approved')",
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "idx_relay_host_requests_expires",
+      "columns": [
+        {
+          "value": "expires_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "idx_relay_live_activities_activity_push_token",
+      "columns": [
+        {
+          "value": "activity_push_token",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "idx_relay_managed_endpoint_allocations_hostname",
+      "columns": [
+        {
+          "value": "hostname",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "idx_relay_managed_endpoint_allocations_tunnel_name",
+      "columns": [
+        {
+          "value": "tunnel_name",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "idx_relay_mobile_devices_push_token",
+      "columns": [
+        {
+          "value": "push_token",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "idx_relay_mobile_devices_push_to_start_token",
+      "columns": [
+        {
+          "value": "push_to_start_token",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "relay_agent_activity_rows",
+      "name": "relay_agent_activity_rows_pk",
+      "columns": ["environment_id", "environment_public_key", "thread_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_dpop_proofs",
+      "name": "relay_dpop_proofs_pk",
+      "columns": ["thumbprint", "jti"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_environment_links",
+      "name": "relay_environment_links_pk",
+      "columns": ["user_id", "environment_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_live_activities",
+      "name": "relay_live_activities_pk",
+      "columns": ["user_id", "device_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_managed_endpoint_allocations",
+      "name": "relay_managed_endpoint_allocations_pk",
+      "columns": ["user_id", "environment_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_mobile_devices",
+      "name": "relay_mobile_devices_pk",
+      "columns": ["user_id", "device_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_account_deletions",
+      "name": "relay_account_deletions_pk",
+      "columns": ["user_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_delivery_attempts",
+      "name": "relay_delivery_attempts_pk",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_environment_credentials",
+      "name": "relay_environment_credentials_pk",
+      "columns": ["credential_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_host_requests",
+      "name": "relay_host_requests_pk",
+      "columns": ["request_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_managed_tunnel_limits",
+      "name": "relay_managed_tunnel_limits_pk",
+      "columns": ["user_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "relay_upstream_api_pauses",
+      "name": "relay_upstream_api_pauses_pk",
+      "columns": ["api"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ],
+  "renames": []
+}

@@ -1,41 +1,17 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import { PGlite } from "@electric-sql/pglite";
 import { ne } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
 
+import * as SqliteRelayDb from "../../testkit/SqliteRelayDb.ts";
 import { relayManagedEndpointAllocations } from "../persistence/schema.ts";
 import * as ManagedTunnelLimits from "./ManagedTunnelLimits.ts";
 
-const BACKFILL_MIGRATION = "20261028062605_backfill_withdrawn_tunnel_allocations";
-
-describe("ManagedTunnelLimits migration and counting predicate", () => {
+describe("ManagedTunnelLimits counting predicate", () => {
   it.effect(
-    "counts each allocation by its tunnel and link state across the backfill migration",
+    "counts each allocation by its tunnel and link state in the relay's migrated SQLite database",
     () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const pg = yield* Effect.acquireRelease(
-          Effect.promise(() => PGlite.create()),
-          (client) => Effect.promise(() => client.close()),
-        );
-        const path = yield* Path.Path;
-        const migrationsDir = yield* path.fromFileUrl(
-          new URL("../../migrations/postgres/", import.meta.url),
-        );
-        const migrations = (yield* fs.readDirectory(migrationsDir)).toSorted();
-        const applyMigrations = (names: ReadonlyArray<string>) =>
-          Effect.forEach(names, (name) =>
-            fs
-              .readFileString(`${migrationsDir}${name}/migration.sql`)
-              .pipe(Effect.flatMap((migration) => Effect.promise(() => pg.exec(migration)))),
-          );
-        const backfill = migrations.indexOf(BACKFILL_MIGRATION);
-        expect(backfill).toBeGreaterThan(-1);
-        yield* applyMigrations(migrations.slice(0, backfill));
+        const { db, sqlite } = yield* SqliteRelayDb.makeSqliteRelayDb;
 
         const at = (minutes: number) => `2026-10-27T12:${String(minutes).padStart(2, "0")}:00.000Z`;
         const cases: ReadonlyArray<{
@@ -116,75 +92,55 @@ describe("ManagedTunnelLimits migration and counting predicate", () => {
           },
           { environmentId: "self", counted: false, allocation: { tunnelId: "t", updatedAt: 10 } },
         ];
-        // Written before the deploy: claimDeprovision bumped updatedAt past the revoke, then cleanup failed.
-        const legacyCases: typeof cases = [
-          {
-            environmentId: "legacy-failed-deprovision",
-            counted: false,
-            allocation: { tunnelId: "t", updatedAt: 30 },
-            link: { revoked: true, updatedAt: 20 },
-          },
-          {
-            environmentId: "legacy-failed-publish-only-deprovision",
-            counted: false,
-            allocation: { tunnelId: "t", updatedAt: 30 },
-            link: { publishOnly: true, updatedAt: 20 },
-          },
-          {
-            environmentId: "legacy-live",
-            counted: true,
-            allocation: { tunnelId: "t", updatedAt: 30 },
-            link: { updatedAt: 20 },
-          },
-        ];
         const insert = (entries: typeof cases) =>
           Effect.forEach(entries, (entry) =>
-            Effect.promise(async () => {
-              await pg.query(
-                `insert into relay_managed_endpoint_allocations
+            Effect.sync(() => {
+              sqlite
+                .prepare(
+                  `insert into relay_managed_endpoint_allocations
                 (user_id, environment_id, hostname, tunnel_id, tunnel_name, tunnel_released_at, created_at, updated_at)
-                values ('user-1', $1::text, $1::text, $2, $1::text, $3, $4, $4)`,
-                [
+                values ('user-1', ?1, ?1, ?2, ?1, ?3, ?4, ?4)`,
+                )
+                .run(
                   entry.environmentId,
                   entry.allocation.tunnelId ?? null,
                   entry.allocation.releasedAt === undefined
                     ? null
                     : at(entry.allocation.releasedAt),
                   at(entry.allocation.updatedAt),
-                ],
-              );
+                );
               const link = entry.link;
               if (link !== undefined) {
-                await pg.query(
-                  `insert into relay_environment_links
+                sqlite
+                  .prepare(
+                    `insert into relay_environment_links
                   (user_id, environment_id, environment_public_key, endpoint_http_base_url,
                    endpoint_ws_base_url, endpoint_provider_kind, revoked_at, managed_tunnels_enabled,
                    created_at, updated_at)
-                  values ('user-1', $1, 'key', 'https://e', 'wss://e', 'cloudflare_tunnel', $2, $3, $4, $4)`,
-                  [
+                  values ('user-1', ?1, 'key', 'https://e', 'wss://e', 'cloudflare_tunnel', ?2, ?3, ?4, ?4)`,
+                  )
+                  .run(
                     entry.environmentId,
                     link.revoked === true ? at(link.updatedAt) : null,
-                    link.publishOnly !== true,
+                    link.publishOnly === true ? 0 : 1,
                     at(link.updatedAt),
-                  ],
-                );
+                  );
               }
             }),
           );
-        yield* insert(legacyCases);
-        yield* applyMigrations(migrations.slice(backfill));
         yield* insert(cases);
-        yield* Effect.promise(() =>
-          pg.query(
-            `insert into relay_managed_endpoint_allocations
+        yield* Effect.sync(() =>
+          sqlite
+            .prepare(
+              `insert into relay_managed_endpoint_allocations
             (user_id, environment_id, hostname, tunnel_id, tunnel_name, created_at, updated_at)
-            values ('user-2', 'other-user', 'other-user', 't', 'other-user', $1, $1)`,
-            [at(10)],
-          ),
+            values ('user-2', 'other-user', 'other-user', 't', 'other-user', ?1, ?1)`,
+            )
+            .run(at(10)),
         );
 
         const counted = yield* Effect.promise(() =>
-          drizzle({ client: pg })
+          db
             .select({ environmentId: relayManagedEndpointAllocations.environmentId })
             .from(relayManagedEndpointAllocations)
             .where(
@@ -198,11 +154,11 @@ describe("ManagedTunnelLimits migration and counting predicate", () => {
         );
 
         expect(counted.map((row) => row.environmentId).toSorted()).toEqual(
-          [...legacyCases, ...cases]
+          cases
             .filter((entry) => entry.counted)
             .map((entry) => entry.environmentId)
             .toSorted(),
         );
-      }).pipe(Effect.provide(NodeServices.layer)),
+      }).pipe(Effect.scoped),
   );
 });
