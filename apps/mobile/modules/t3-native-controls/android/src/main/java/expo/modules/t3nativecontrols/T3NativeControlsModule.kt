@@ -19,6 +19,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URI
@@ -40,9 +41,18 @@ class T3NativeControlsModule : Module() {
       .firstNotNullOfOrNull { if (it.isInitialized()) it.value as? OkHttpClient else null }
   }
 
+  private fun ModuleDefinitionBuilder.defineThreadFeedTouchView() {
+    Function("hasThreadFeedTouchView") { true }
+    View(ThreadFeedTouchView::class) {
+      Name("ThreadFeedTouchView")
+    }
+  }
+
   @Suppress("TooGenericExceptionCaught", "LongMethod") // Clears the promise, then rethrows.
   override fun definition() = ModuleDefinition {
     Name("T3NativeControls")
+
+    defineThreadFeedTouchView()
 
     AsyncFunction("setApplicationNightMode", ::setApplicationNightMode)
 
@@ -138,9 +148,8 @@ class T3NativeControlsModule : Module() {
       appContext.currentActivity?.intent?.getStringExtra("showcaseTheme")
     }
 
-    Function("prepareShowcaseCapture") {
-      // Android app data is cleared by the host runner before launch.
-    }
+    // Android app data is cleared by the host runner before launch.
+    Function("prepareShowcaseCapture") {}
 
     Function("markShowcaseReady") { scene: String ->
       appContext.reactContext
