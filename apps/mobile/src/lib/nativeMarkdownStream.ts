@@ -9,6 +9,7 @@ import {
   markdownHasHtml,
   markdownWithFileEmbeds,
   markdownWithInlineFileLinks,
+  markdownWithQuoteLineBreaks,
   markdownWithTableBreaks,
   markdownWithTextDirection,
 } from "./markdownDocument";
@@ -41,7 +42,7 @@ export function wholeNativeMarkdown(
     return { markdown: markdownWithTextDirection(rendered, math), fileHrefs: NO_FILE_HREFS };
   }
   const content = markdownWithInlineFileLinks(
-    markdownForNativeParsing(markdown),
+    markdownWithQuoteLineBreaks(markdownForNativeParsing(markdown)),
     fileLink,
     documentChecks,
   );
