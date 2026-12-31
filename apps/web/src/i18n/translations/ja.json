@@ -10241,7 +10241,12 @@
   "5c9546c1890c92e4": "設定",
   "12f9d264060c664a": "メッセージ内",
   "f201ccf0028e4ba8": "ディレクトリ",
-  "a929214e6a82581e": ["Browse ", ["path"]],
+  "a929214e6a82581e": [
+    "Browse ",
+    [
+      "path"
+    ]
+  ],
   "afb784f162ffb9d8": "Recent directories",
   "21909c9df33e218b": "アクション",
   "3ec25100b0f3be83": "最近のスレッド",
@@ -15178,7 +15183,6 @@
   ],
   "cd47d1c21cf0e7be": "クリックすると先に圧縮します",
   "71469d9788f25f92": "クリックすると完全な履歴を維持します",
-  "5ee0a4ddf93a60c6": "維持",
   "5f99025eb98f010d": "圧縮",
   "10365074973908d6": "音声入力に失敗しました",
   "0c9a4cf1a81a384e": [
@@ -38991,5 +38995,20 @@
   ],
   "8f04c63fceb05416": "使用できないロール",
   "36489afa722e05a9": "Could not move the command to the background",
-  "f9cc358de0f1e2bd": "Move to background"
+  "f9cc358de0f1e2bd": "Move to background",
+  "1333ed3e20396e22": [
+    "Cache warm, expires in ",
+    [
+      "duration"
+    ]
+  ],
+  "e0dfbcad5b5b83af": [
+    "Cache expired ",
+    [
+      "duration"
+    ],
+    " ago"
+  ],
+  "d92726dc0f8fa15a": "/compact already compacts the history.",
+  "484c05da66e86b3e": "/clear drops the history, so there is nothing to compact."
 }

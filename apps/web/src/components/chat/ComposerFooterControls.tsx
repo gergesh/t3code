@@ -1,3 +1,4 @@
+import { type PromptCacheInput } from "@t3tools/client-runtime/state/context-window";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
@@ -231,8 +232,10 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
   stopRef: React.Ref<ComposerStopHandle | null>;
   compactBeforeSendTokens: number | null;
   hideCompactToggle: boolean;
-  keepFullHistory: boolean;
-  onToggleKeepFullHistory: () => void;
+  promptCache: PromptCacheInput | null;
+  compactSkipReason: "compact" | "clear" | null;
+  compactRequested: boolean;
+  onToggleCompactRequested: () => void;
 }) {
   return (
     <>
@@ -264,8 +267,10 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         stopRef={props.stopRef}
         compactBeforeSendTokens={props.compactBeforeSendTokens}
         hideCompactToggle={props.hideCompactToggle}
-        keepFullHistory={props.keepFullHistory}
-        onToggleKeepFullHistory={props.onToggleKeepFullHistory}
+        promptCache={props.promptCache}
+        compactSkipReason={props.compactSkipReason}
+        compactRequested={props.compactRequested}
+        onToggleCompactRequested={props.onToggleCompactRequested}
       >
         {props.children}
       </ComposerPrimaryActions>

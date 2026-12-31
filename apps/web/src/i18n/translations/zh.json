@@ -10412,7 +10412,12 @@
   "5c9546c1890c92e4": "设置",
   "12f9d264060c664a": "消息内容",
   "f201ccf0028e4ba8": "目录",
-  "a929214e6a82581e": ["Browse ", ["path"]],
+  "a929214e6a82581e": [
+    "Browse ",
+    [
+      "path"
+    ]
+  ],
   "afb784f162ffb9d8": "Recent directories",
   "21909c9df33e218b": "操作",
   "3ec25100b0f3be83": "最近会话",
@@ -15313,7 +15318,6 @@
   ],
   "cd47d1c21cf0e7be": "点击以先压缩历史记录",
   "71469d9788f25f92": "点击以保留完整历史记录",
-  "5ee0a4ddf93a60c6": "保留",
   "5f99025eb98f010d": "压缩",
   "10365074973908d6": "语音输入失败",
   "0c9a4cf1a81a384e": [
@@ -39383,5 +39387,20 @@
   ],
   "8f04c63fceb05416": "无法使用的角色",
   "36489afa722e05a9": "Could not move the command to the background",
-  "f9cc358de0f1e2bd": "Move to background"
+  "f9cc358de0f1e2bd": "Move to background",
+  "1333ed3e20396e22": [
+    "Cache warm, expires in ",
+    [
+      "duration"
+    ]
+  ],
+  "e0dfbcad5b5b83af": [
+    "Cache expired ",
+    [
+      "duration"
+    ],
+    " ago"
+  ],
+  "d92726dc0f8fa15a": "/compact already compacts the history.",
+  "484c05da66e86b3e": "/clear drops the history, so there is nothing to compact."
 }

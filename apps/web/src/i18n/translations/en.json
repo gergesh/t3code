@@ -12300,7 +12300,12 @@
   "5c9546c1890c92e4": "Settings",
   "12f9d264060c664a": "In messages",
   "f201ccf0028e4ba8": "Directories",
-  "a929214e6a82581e": ["Browse ", ["path"]],
+  "a929214e6a82581e": [
+    "Browse ",
+    [
+      "path"
+    ]
+  ],
   "afb784f162ffb9d8": "Recent directories",
   "21909c9df33e218b": "Actions",
   "3ec25100b0f3be83": "Recent Threads",
@@ -17574,7 +17579,6 @@
   ],
   "cd47d1c21cf0e7be": "Click to compact first",
   "71469d9788f25f92": "Click to keep full history",
-  "5ee0a4ddf93a60c6": "Keep",
   "5f99025eb98f010d": "Compact",
   "10365074973908d6": "Voice input failed",
   "0c9a4cf1a81a384e": [
@@ -43310,5 +43314,20 @@
   ],
   "8f04c63fceb05416": "Roles that can't be used",
   "36489afa722e05a9": "Could not move the command to the background",
-  "f9cc358de0f1e2bd": "Move to background"
+  "f9cc358de0f1e2bd": "Move to background",
+  "1333ed3e20396e22": [
+    "Cache warm, expires in ",
+    [
+      "duration"
+    ]
+  ],
+  "e0dfbcad5b5b83af": [
+    "Cache expired ",
+    [
+      "duration"
+    ],
+    " ago"
+  ],
+  "d92726dc0f8fa15a": "/compact already compacts the history.",
+  "484c05da66e86b3e": "/clear drops the history, so there is nothing to compact."
 }

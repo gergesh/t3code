@@ -46,7 +46,7 @@ export function claudeResumeCompactionAge(questionAnswer: {
 export const COMPACTION_SUGGESTION_MIN_TOKENS = 200_000;
 
 // Fallback TTL: Claude's 1h cache plus slack.
-const CLAUDE_RESUME_COMPACTION_FALLBACK_MS = 70 * 60_000;
+export const CLAUDE_RESUME_COMPACTION_FALLBACK_MS = 70 * 60_000;
 
 /**
  * When a Claude conversation of this size has sat past its prompt cache, so that compacting it
