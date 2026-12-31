@@ -167,7 +167,6 @@ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
 import * as AgentRoles from "../project/AgentRoles.ts";
-import { tagThreadWithRole } from "./threadRole.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -2235,14 +2234,15 @@ const make = Effect.gen(function* () {
     name: string,
   ) {
     const cwd = yield* parentWorkspaceCwd(parent);
-    const { roles } = cwd === undefined ? { roles: [] } : yield* agentRoles.list(cwd);
+    const { roles, problems } =
+      cwd === undefined ? { roles: [], problems: [] } : yield* agentRoles.list(cwd);
     if (
       (ORCHESTRATOR_MCP_TASK_KINDS as ReadonlyArray<string>).includes(name) &&
       !roles.some((role) => role.name === name)
     ) {
       return undefined;
     }
-    const resolved = AgentRoles.resolveRequestedRole({ roles, caller, requested: name });
+    const resolved = AgentRoles.resolveRequestedRole({ roles, problems, caller, requested: name });
     return "role" in resolved ? resolved.role : yield* failure("invalid_request", resolved.problem);
   });
 
@@ -3985,6 +3985,9 @@ const make = Effect.gen(function* () {
               runtimeMode,
               interactionMode,
               ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
+              ...(projectRole === undefined
+                ? {}
+                : { tags: [AgentRoles.roleTag(projectRole.name)] }),
               // Async delegations wake the parent on every child terminal; wait
               // delegations deliver through the blocking tool call until `awaitTask`
               // gives up the wait (timeout, cancelled call) and upgrades the wake.
@@ -4013,9 +4016,6 @@ const make = Effect.gen(function* () {
           }
           const taskId = taskEvent.event.payload.id;
           const childThreadId = taskEvent.event.payload.childThreadId;
-          if (projectRole !== undefined && childThreadId !== null) {
-            yield* tagThreadWithRole(threadManagement, childThreadId, projectRole.name);
-          }
           const childRunEvent = result.storedEvents.find(
             (stored) =>
               stored.event.type === "run.created" && stored.event.threadId === childThreadId,

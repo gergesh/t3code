@@ -3247,18 +3247,9 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         assert.isTrue(request.task.endsWith("Check the diff."));
         assert.include(request.task, "Review with care.");
         assert.equal(request.runtimeMode, "auto-accept-edits");
-        assert.deepEqual(
-          commands.filter((command) => command.type === "thread.tag.set"),
-          [
-            {
-              type: "thread.tag.set",
-              commandId: `agent-role:${childThreadId}`,
-              threadId: childThreadId,
-              tag: "role:reviewer",
-              tagged: true,
-            },
-          ],
-        );
+        // The child starts with its tag, so its first session already has the role's limits.
+        assert.deepEqual(request.tags, ["role:reviewer"]);
+        assert.isEmpty(commands.filter((command) => command.type === "thread.tag.set"));
 
         // A caller in a role reaches only the roles it allows, and sees only those.
         const caller: McpInvocationScope = {

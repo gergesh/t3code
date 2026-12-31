@@ -51541,5 +51541,22 @@
   "36cd63919d85bb60": "Check sign-in",
   "5ef6a0a3f2f7a150": "Signing in…",
   "16bb8efde2937d3f": "Sets the hub's account priorities so the account whose weekly quota resets soonest takes every new conversation until it runs out.",
-  "b6451b5e92dd24eb": "Spend soonest reset first"
+  "b6451b5e92dd24eb": "Spend soonest reset first",
+  "0f75524838468670": "Без роли",
+  "82af594a80a9addb": [
+    "Роль: ",
+    [
+      "label"
+    ]
+  ],
+  "882899ce03a4baa3": "Роль",
+  "4cd9807b4f44e5e1": "Без роли",
+  "75c910231d6496ec": [
+    "Указывает навыки, которых здесь нет: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "8f04c63fceb05416": "Роли, которые нельзя использовать"
 }

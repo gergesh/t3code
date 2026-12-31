@@ -3510,18 +3510,22 @@ export function claudeMcpQueryOverrides(input: {
 
 function claudeToolSwitchSettings(tools: McpProviderSession.McpProviderSessionTools) {
   const serversOff = tools.disabledAgentMcpServers ?? [];
-  if (tools.disabledSkills.length === 0 && serversOff.length === 0) return {};
+  const skillsOn = tools.enabledSkills ?? [];
+  if (tools.disabledSkills.length === 0 && serversOff.length === 0 && skillsOn.length === 0)
+    return {};
   return {
     sdkSettings: {
       // The flag-settings layer outranks the user's and project's
       // settings files, so an "off" here hides the skill from both the
-      // model and the slash menu whatever those files say.
-      ...(tools.disabledSkills.length === 0
+      // model and the slash menu whatever those files say, and an "on"
+      // gives a role's own skill its description back from "name-only".
+      ...(tools.disabledSkills.length === 0 && skillsOn.length === 0
         ? {}
         : {
-            skillOverrides: Object.fromEntries(
-              tools.disabledSkills.map((name) => [name, "off" as const]),
-            ),
+            skillOverrides: Object.fromEntries([
+              ...skillsOn.map((name) => [name, "on" as const]),
+              ...tools.disabledSkills.map((name) => [name, "off" as const]),
+            ]),
           }),
       // Claude merges this list from every settings source, so a server from `.claude.json`, a
       // repository's `.mcp.json` or a plugin stays out without editing that file.
@@ -4687,7 +4691,12 @@ function withThreadSkillSettings(
   return {
     ...launch,
     ...thread,
-    skillOverrides: { ...launch.skillOverrides, ...thread.skillOverrides },
+    // A role's "on" must not undo an "off" from the launch arguments.
+    skillOverrides: Object.fromEntries(
+      Object.entries({ ...launch.skillOverrides, ...thread.skillOverrides }).map(
+        ([name, value]) => [name, launch.skillOverrides?.[name] === "off" ? "off" : value],
+      ),
+    ),
     ...(launch.deniedMcpServers === undefined && thread.deniedMcpServers === undefined
       ? {}
       : {

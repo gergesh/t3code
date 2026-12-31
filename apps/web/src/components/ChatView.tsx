@@ -1,3 +1,4 @@
+import type { ProjectAgentRole } from "@t3tools/contracts/project";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -267,6 +268,7 @@ import {
 } from "./chat/ThreadHandoffBanner";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
+import { ComposerRolePicker } from "./ComposerRolePicker";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
 import { backgroundVoiceInput, hasPresentedActiveVoiceInput } from "../speech/voiceInputSession";
@@ -3666,6 +3668,22 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
   });
+  // A role brings its model and permissions; the user can still change both before sending.
+  const onDraftRoleChange = useStableCallback((role: ProjectAgentRole | null) => {
+    setDraftThreadContext(composerDraftTarget, { role: role?.name ?? null });
+    if (role === null) return;
+    if (role.runtimeMode !== undefined) handleRuntimeModeChangeStable(role.runtimeMode);
+    const instance =
+      role.provider === undefined
+        ? activeProviderStatus
+        : providerStatuses.find(
+            (provider) =>
+              provider.instanceId === role.provider || provider.driver === role.provider,
+          );
+    if (role.model !== undefined && instance) {
+      onProviderModelSelectStable(instance.instanceId, role.model);
+    }
+  });
   const { onResume, isResuming } = useComposerResume({
     environmentId,
     routeThreadKey,
@@ -4796,21 +4814,36 @@ export default function ChatView(props: ChatViewProps) {
                                     ? {}
                                     : {
                                         trailing: (
-                                          <ComposerContextPermissions
-                                            environmentId={environmentId}
-                                            runtimeMode={runtimeMode}
-                                            supportedRuntimeModes={draftSupportedRuntimeModes(
-                                              activeProviderStatus?.supportedRuntimeModes,
-                                              multipleModelSelections,
-                                              providerStatuses,
-                                            )}
-                                            instanceId={draftRuntimeModeLimitsInstance(
-                                              activeProviderStatus?.instanceId,
-                                              multipleModelSelections,
-                                            )}
-                                            cwd={gitCwd}
-                                            onRuntimeModeChange={handleRuntimeModeChangeStable}
-                                          />
+                                          <>
+                                            {isLocalDraftThread && environmentId ? (
+                                              <ComposerRolePicker
+                                                environmentId={environmentId}
+                                                projectId={activeThread.projectId}
+                                                role={draftThread?.role}
+                                                knownSkills={
+                                                  activeProviderStatus
+                                                    ? timelineSkills.map((skill) => skill.name)
+                                                    : undefined
+                                                }
+                                                onRoleChange={onDraftRoleChange}
+                                              />
+                                            ) : null}
+                                            <ComposerContextPermissions
+                                              environmentId={environmentId}
+                                              runtimeMode={runtimeMode}
+                                              supportedRuntimeModes={draftSupportedRuntimeModes(
+                                                activeProviderStatus?.supportedRuntimeModes,
+                                                multipleModelSelections,
+                                                providerStatuses,
+                                              )}
+                                              instanceId={draftRuntimeModeLimitsInstance(
+                                                activeProviderStatus?.instanceId,
+                                                multipleModelSelections,
+                                              )}
+                                              cwd={gitCwd}
+                                              onRuntimeModeChange={handleRuntimeModeChangeStable}
+                                            />
+                                          </>
                                         ),
                                       })}
                                 />

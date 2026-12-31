@@ -1,4 +1,4 @@
-import { CommandId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -55,27 +55,3 @@ export const makeThreadRoleLookup = Effect.gen(function* () {
     Effect.catch(() => Effect.undefined),
   );
 });
-
-/**
- * Makes a thread this machine just created act as a role. A failure leaves the thread without
- * the role's tool limits, so it is logged, but it never fails the launch that already happened.
- */
-export const tagThreadWithRole = (
-  threads: ThreadManagementService.ThreadManagementService["Service"],
-  threadId: ThreadId,
-  roleName: string,
-) =>
-  threads
-    .dispatch({
-      type: "thread.tag.set",
-      commandId: CommandId.make(`agent-role:${threadId}`),
-      threadId,
-      tag: AgentRoles.roleTag(roleName),
-      tagged: true,
-    })
-    .pipe(
-      Effect.asVoid,
-      Effect.catch((cause) =>
-        Effect.logWarning("Could not tag a thread with its role.", { threadId, roleName, cause }),
-      ),
-    );

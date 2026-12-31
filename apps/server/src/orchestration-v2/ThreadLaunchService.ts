@@ -1798,6 +1798,20 @@ const make = Effect.gen(function* () {
       const threadId =
         claimed.storedEvents.find((stored) => stored.event.type.startsWith("thread."))?.event
           .threadId ?? candidateThreadId;
+      // A reused thread exists already, so its tags go on before its first message.
+      if (input.reuseExistingThread === true) {
+        for (const tag of input.tags ?? []) {
+          yield* threads
+            .dispatch({
+              type: "thread.tag.set",
+              commandId: CommandId.make(`${input.commandId}:tag:${tag}`),
+              threadId,
+              tag,
+              tagged: true,
+            })
+            .pipe(Effect.mapError(mapError(input, "update-thread", threadId)));
+        }
+      }
       const claimIncludesMessage = claimed.storedEvents.some(
         (stored) => stored.event.type === "run.created",
       );

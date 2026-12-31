@@ -201,6 +201,8 @@ interface StartThreadBootstrap {
     readonly createdAt: string;
     /** The group the new thread starts in. */
     readonly group?: ThreadGroup;
+    /** A role from the project's `.agents/roles`; the server adds its brief to the message. */
+    readonly role?: string;
   };
   /**
    * Avoids a round trip to fetch thread metadata when preparing a worktree for a loaded thread.
@@ -1054,6 +1056,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       interactionMode: input.interactionMode,
       workspaceStrategy,
       ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
+      ...(bootstrap?.role === undefined ? {} : { role: bootstrap.role }),
       initialMessage: {
         messageId: input.message.messageId,
         text: input.message.text,

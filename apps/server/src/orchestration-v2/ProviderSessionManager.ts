@@ -63,8 +63,10 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
+import * as AgentRoles from "../project/AgentRoles.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { isUnreachableFolder } from "../workspace/WorkspacePaths.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   EMPTY_MCP_PROVIDER_SESSION_TOOLS,
@@ -633,7 +635,12 @@ export const layerWithOptions = (
             missing: expanded.missing,
           });
         }
-        return agentTools(expanded.servers, tools.disabledSkills, tools.disabledAgentMcpServers);
+        return agentTools(
+          expanded.servers,
+          tools.disabledSkills,
+          tools.disabledAgentMcpServers,
+          tools.enabledSkills,
+        );
       });
       const eventSink = yield* EventSink.EventSinkV2;
       const commandOutput = yield* CommandOutputHub.CommandOutputHub;
@@ -691,8 +698,75 @@ export const layerWithOptions = (
         ),
         toolOverrides: thread.toolOverrides,
       });
+      const agentRoles = yield* Effect.serviceOption(AgentRoles.AgentRoles);
+      const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
+      /** A role's `skills`, as switches on the skills the provider finds in the thread's folder. */
+      const withRoleSkills = Effect.fn("ProviderSessionManagerV2.withRoleSkills")(
+        function* (
+          thread: OrchestrationV2AppThread,
+          providerInstanceId: ProviderInstanceId,
+          tools: McpProviderSessionTools,
+        ) {
+          const name = AgentRoles.roleNameFromTags(thread.tags);
+          if (name === undefined || Option.isNone(agentRoles)) return tools;
+          const cwd =
+            thread.worktreePath ??
+            (Option.isNone(projectService)
+              ? undefined
+              : Option.getOrUndefined(yield* projectService.value.getById(thread.projectId))
+                  ?.workspaceRoot);
+          const role = cwd === undefined ? undefined : yield* agentRoles.value.get(cwd, name);
+          if (cwd === undefined || role?.skills === undefined) return tools;
+          const providers = Option.isNone(providerRegistry)
+            ? []
+            : yield* providerRegistry.value.refreshWorkspaceSnapshot({
+                instanceId: providerInstanceId,
+                cwd,
+                ...(Option.isNone(projectService)
+                  ? {}
+                  : { scanCwd: yield* projectService.value.workspaceScanDirectory(cwd) }),
+              });
+          const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
+          const found =
+            provider?.workspaceSnapshots?.find((snapshot) => snapshot.cwd === cwd)?.skills ??
+            provider?.skills ??
+            [];
+          const switches = AgentRoles.roleSkillSwitches({
+            listed: role.skills,
+            discovered: found.map((skill) => skill.name),
+            // The provider's own config turning a skill off wins, like the user's switch.
+            disabled: [
+              ...tools.disabledSkills,
+              ...found.flatMap((skill) => (skill.enabled ? [] : [skill.name])),
+            ],
+          });
+          if (switches.unknown.length > 0) {
+            yield* Effect.logWarning("A role lists skills its provider does not have here.", {
+              threadId: thread.id,
+              role: role.name,
+              providerInstanceId,
+              unknown: switches.unknown,
+            });
+          }
+          return agentTools(
+            tools.servers,
+            [...tools.disabledSkills, ...switches.off],
+            tools.disabledAgentMcpServers,
+            switches.on,
+          );
+        },
+        (effect, thread, _providerInstanceId, tools) =>
+          effect.pipe(
+            Effect.catch((cause) =>
+              Effect.logWarning("Could not read a role's skills; the thread sees every skill.", {
+                threadId: thread.id,
+                cause,
+              }).pipe(Effect.as(tools)),
+            ),
+          ),
+      );
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
-        function* (threadId: ThreadId) {
+        function* (threadId: ThreadId, providerInstanceId: ProviderInstanceId) {
           if (Option.isNone(serverSettings))
             return {
               mcpProject: undefined,
@@ -707,7 +781,11 @@ export const layerWithOptions = (
             const thread = yield* projectionStore.getThread(threadId);
             const mcp = {
               mcpProject: mcpProjectFor(settings, thread),
-              tools: resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+              tools: yield* withRoleSkills(
+                thread,
+                providerInstanceId,
+                resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+              ),
             };
             const entries = Object.values(settings.projectSettingsOverrides);
             const browserOverridden = entries.some(
@@ -970,7 +1048,7 @@ export const layerWithOptions = (
               browser: browserToolsAvailable,
               device: deviceToolsAvailable,
               tools: configured,
-            } = yield* agentAccessSettings(threadId);
+            } = yield* agentAccessSettings(threadId, providerInstanceId);
             const routedFingerprint = mcpGatewayEnabled ? configured.fingerprint : undefined;
             const tools = yield* withEnvironmentReferences(threadId, configured);
             const capabilities = new Set<import("../mcp/McpInvocationContext.ts").McpCapability>([

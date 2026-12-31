@@ -32,6 +32,8 @@ describe("parseAgentRoleFile", () => {
     ["qa.md", "---\nallow: [Not A Role]\n---\nbody", "not role names"],
     ["qa.md", "---\n- a\n- b\n---\nbody", "must be a YAML mapping"],
     ["qa.md", "---\ntools: [3, '']\n---\nbody", "`tools` must be a list of names"],
+    ["qa.md", "---\nskills: [adapt-app, 3]\n---\nbody", "`skills` must be a list of skill names"],
+    ["qa.md", "---\nskills: {adapt-app: on}\n---\nbody", "`skills` must be a list of skill names"],
   ])("rejects %s with %j", (file, text, problem) => {
     const result = AgentRoles.parseAgentRoleFile(file, text);
     expect("problem" in result && result.problem).toContain(problem);
@@ -52,11 +54,57 @@ describe("parseAgentRoleFile", () => {
         runtimeMode: "auto-accept-edits",
         allow: ["reviewer", "qa"],
         tools: ["delegate_task", "t3_thread_*"],
+        skills: ["adapt-app"],
         instructions: "You build the app.",
       },
     });
+    // No `skills` keeps every skill; an empty list keeps none; one name alone is a list.
+    expect(AgentRoles.parseAgentRoleFile("qa.md", "---\ntitle: QA\n---\nx")).not.toHaveProperty(
+      "role.skills",
+    );
+    expect(AgentRoles.parseAgentRoleFile("qa.md", "---\nskills: []\n---\nx")).toMatchObject({
+      role: { skills: [] },
+    });
+    expect(AgentRoles.parseAgentRoleFile("qa.md", "---\nskills: test-app\n---\nx")).toMatchObject({
+      role: { skills: ["test-app"] },
+    });
     expect(AgentRoles.parseAgentRoleFile("qa.md", "Just a brief.")).toEqual({
       role: { name: "qa", title: "qa", instructions: "Just a brief." },
+    });
+  });
+});
+
+describe("roleSkillSwitches", () => {
+  const discovered = ["adapt-app", "Studio-Build", "seo-audit", "test-app"];
+
+  it("turns every other skill off and the role's own on", () => {
+    expect(
+      AgentRoles.roleSkillSwitches({
+        listed: ["studio-build", "test-app", "ghost-skill"],
+        discovered,
+        disabled: [],
+      }),
+    ).toEqual({
+      off: ["adapt-app", "seo-audit"],
+      on: ["Studio-Build", "test-app"],
+      unknown: ["ghost-skill"],
+    });
+  });
+
+  it("keeps a skill the user turned off, off", () => {
+    const switches = AgentRoles.roleSkillSwitches({
+      listed: ["test-app", "adapt-app"],
+      discovered,
+      disabled: ["TEST-APP"],
+    });
+    expect(switches.on).toEqual(["adapt-app"]);
+  });
+
+  it("turns every skill off for an empty list", () => {
+    expect(AgentRoles.roleSkillSwitches({ listed: [], discovered, disabled: [] })).toEqual({
+      off: discovered,
+      on: [],
+      unknown: [],
     });
   });
 });

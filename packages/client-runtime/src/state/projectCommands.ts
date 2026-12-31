@@ -182,6 +182,11 @@ export function createProjectEnvironmentAtoms<R, E>(
           (result, isCurrent) => fileMetadata.rememberEntries(input.cwd, result.entries, isCurrent),
         ),
     }),
+    listAgentRoles: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:projects:list-agent-roles",
+      tag: WS_METHODS.projectsListAgentRoles,
+      staleTimeMs: 15_000,
+    }),
     listIgnoredFiles: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:projects:list-ignored-files",
       tag: WS_METHODS.projectsListIgnoredFiles,
