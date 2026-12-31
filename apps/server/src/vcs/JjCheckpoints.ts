@@ -3,6 +3,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 
+import { CheckpointRef } from "@t3tools/contracts/baseSchemas";
 import { type VcsError, VcsProcessExitError } from "@t3tools/contracts/vcs";
 import { PATCH_RENDER_PREFIX_ARGS } from "./GitVcsDriverCore.ts";
 import { colocatedGitCommand, jjCommand } from "./JjProcess.ts";
@@ -109,9 +110,13 @@ export const makeJjCheckpointOps = (deps: JjCheckpointDeps): VcsDriver.VcsCheckp
           ).pipe(Effect.exit);
           // Try every cleanup even when an earlier command fails, and report failures to the caller.
           const cleanups = yield* Effect.all([
-            jjCommand(deps.process, operation, cwd, ["bookmark", "forget", tempBookmark]).pipe(
-              Effect.exit,
-            ),
+            // The import also recorded it as `@git`, which only a colocated workspace clears itself.
+            jjCommand(deps.process, operation, cwd, [
+              "bookmark",
+              "forget",
+              "--include-remotes",
+              tempBookmark,
+            ]).pipe(Effect.exit),
             colocatedGitCommand(deps.process, operation, { gitDir, cwd }, [
               "update-ref",
               "-d",
@@ -175,6 +180,52 @@ export const makeJjCheckpointOps = (deps: JjCheckpointDeps): VcsDriver.VcsCheckp
     // Copying is only a shortcut; refusing it makes the caller capture the baseline afresh.
     copyCheckpointRef: () => Effect.succeed(false),
     copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
+    markCheckpointScope: Effect.fn("JjVcsDriver.checkpoints.markCheckpointScope")(
+      function* (input) {
+        const operation = "JjVcsDriver.checkpoints.markCheckpointScope";
+        const gitDir = yield* deps.ensureGitDir(operation, input.cwd);
+        const saved = yield* colocatedGitCommand(
+          deps.process,
+          operation,
+          { gitDir, cwd: input.cwd },
+          [
+            "for-each-ref",
+            "--count=1",
+            "--format=%(refname)",
+            input.checkpointRef.slice(0, input.checkpointRef.lastIndexOf("/")),
+          ],
+        );
+        const savedRef = saved.stdout.trim();
+        if (savedRef === "") return;
+        yield* colocatedGitCommand(deps.process, operation, { gitDir, cwd: input.cwd }, [
+          "update-ref",
+          input.markRef,
+          savedRef,
+        ]);
+      },
+    ),
+    listCheckpointRefs: Effect.fn("JjVcsDriver.checkpoints.listCheckpointRefs")(function* (input) {
+      const operation = "JjVcsDriver.checkpoints.listCheckpointRefs";
+      const gitDir = yield* deps.ensureGitDir(operation, input.cwd);
+      const listed = yield* colocatedGitCommand(
+        deps.process,
+        operation,
+        { gitDir, cwd: input.cwd },
+        ["for-each-ref", "--format=%(committerdate:unix) %(refname)", `${input.prefix}*`],
+        // A cut-off list would pass for one without the ref the caller looks for.
+        { outputMode: "error" },
+      );
+      return listed.stdout
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => {
+          const space = line.indexOf(" ");
+          return {
+            checkpointRef: CheckpointRef.make(line.slice(space + 1)),
+            committedAtSeconds: Number(line.slice(0, space)),
+          };
+        });
+    }),
     hasCheckpointRef: Effect.fn("JjVcsDriver.checkpoints.hasCheckpointRef")(function* (input) {
       const gitDir = yield* deps.ensureGitDir(
         "JjVcsDriver.checkpoints.hasCheckpointRef",

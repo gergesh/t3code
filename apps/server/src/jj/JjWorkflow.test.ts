@@ -137,71 +137,78 @@ const withWorkflow = <A, E>(
   options: {
     readonly settings?: Parameters<typeof ServerSettings.layerTest>[0];
     readonly provider?: Partial<ProviderService>;
+    readonly colocated?: boolean;
   } = {},
 ) =>
-  withJjRepo({ prefix: "t3-jj-workflow-", seed: true }, (repo) =>
-    Effect.gen(function* () {
-      const home = repo.path.join(repo.base, "home");
-      const defaultDirectory = repo.path.join(repo.base, "default-worktrees");
-      const configuredSetting = typeof setting === "function" ? setting(repo.base) : setting;
-      const config = yield* ServerConfig.pipe(
-        Effect.provide(serverConfigLayerTest(repo.root, repo.path.join(repo.base, "config"))),
-      );
-      const settingsLayer = ServerSettings.ServerSettingsService.layerTest({
-        ...options.settings,
-        worktreesDirectory: typeof configuredSetting === "string" ? configuredSetting : "",
-      });
-      const provider = fakeProvider(options.provider ?? {});
-      const services = Layer.mergeAll(
-        typeof configuredSetting === "string"
-          ? settingsLayer
-          : Layer.effect(
-              ServerSettings.ServerSettingsService,
-              Effect.map(ServerSettings.ServerSettingsService, (settings) => ({
-                ...settings,
-                getSettings: Effect.fail(configuredSetting),
-              })),
-            ).pipe(Layer.provide(settingsLayer)),
-        ProviderRegistry.layerEmpty,
-        Layer.succeed(ProjectSetupScriptRunner.ProjectSetupScriptRunner, {
-          runForThread: () => Effect.succeed({ status: "no-script" as const }),
-        }),
-        Layer.succeed(SourceControlProviderRegistry.SourceControlProviderRegistry, {
-          resolveLink: () => Effect.undefined,
-          get: () => Effect.succeed(provider),
-          resolve: () => Effect.succeed(provider),
-          resolveHandle: () => Effect.succeed({ provider, context: null }),
-          discover: Effect.succeed([]),
-        }),
-        Layer.succeed(TextGeneration.TextGeneration, textGeneration),
-        pullRequestServiceTestLayer(),
-        Layer.merge(ProjectionStore.layer, ProjectStore.layer).pipe(
-          Layer.provideMerge(SqlitePersistence.layerMemory),
-        ),
-      );
-      const layer = GitManager.layer.pipe(
-        Layer.provideMerge(services),
-        Layer.provideMerge(GitVcsDriver.layer),
-        Layer.provideMerge(VcsProcess.layer),
-        Layer.provideMerge(
-          Layer.mergeAll(
-            Layer.succeed(ServerConfig, { ...config, worktreesDir: defaultDirectory }),
-            NodeServices.layer,
-            NodeCrypto.layer,
-          ),
-        ),
-      );
-      return yield* Effect.gen(function* () {
-        yield* seedProject(repo.root).pipe(Effect.orDie);
-        const workflow = yield* JjWorkflow.make.pipe(
-          Effect.provideService(JjVcsDriver.JjVcsDriver, repo.driver),
-          Effect.provideService(VcsProcess.VcsProcess, repo.process),
-          Effect.provideService(HostProcess.HomeDirectory, home),
-          Effect.provideService(HostProcess.Environment, {}),
+  withJjRepo(
+    {
+      prefix: "t3-jj-workflow-",
+      seed: true,
+      ...(options.colocated === undefined ? {} : { colocated: options.colocated }),
+    },
+    (repo) =>
+      Effect.gen(function* () {
+        const home = repo.path.join(repo.base, "home");
+        const defaultDirectory = repo.path.join(repo.base, "default-worktrees");
+        const configuredSetting = typeof setting === "function" ? setting(repo.base) : setting;
+        const config = yield* ServerConfig.pipe(
+          Effect.provide(serverConfigLayerTest(repo.root, repo.path.join(repo.base, "config"))),
         );
-        return yield* use({ ...repo, workflow, home, defaultDirectory });
-      }).pipe(Effect.provide(layer));
-    }),
+        const settingsLayer = ServerSettings.ServerSettingsService.layerTest({
+          ...options.settings,
+          worktreesDirectory: typeof configuredSetting === "string" ? configuredSetting : "",
+        });
+        const provider = fakeProvider(options.provider ?? {});
+        const services = Layer.mergeAll(
+          typeof configuredSetting === "string"
+            ? settingsLayer
+            : Layer.effect(
+                ServerSettings.ServerSettingsService,
+                Effect.map(ServerSettings.ServerSettingsService, (settings) => ({
+                  ...settings,
+                  getSettings: Effect.fail(configuredSetting),
+                })),
+              ).pipe(Layer.provide(settingsLayer)),
+          ProviderRegistry.layerEmpty,
+          Layer.succeed(ProjectSetupScriptRunner.ProjectSetupScriptRunner, {
+            runForThread: () => Effect.succeed({ status: "no-script" as const }),
+          }),
+          Layer.succeed(SourceControlProviderRegistry.SourceControlProviderRegistry, {
+            resolveLink: () => Effect.undefined,
+            get: () => Effect.succeed(provider),
+            resolve: () => Effect.succeed(provider),
+            resolveHandle: () => Effect.succeed({ provider, context: null }),
+            discover: Effect.succeed([]),
+          }),
+          Layer.succeed(TextGeneration.TextGeneration, textGeneration),
+          pullRequestServiceTestLayer(),
+          Layer.merge(ProjectionStore.layer, ProjectStore.layer).pipe(
+            Layer.provideMerge(SqlitePersistence.layerMemory),
+          ),
+        );
+        const layer = GitManager.layer.pipe(
+          Layer.provideMerge(services),
+          Layer.provideMerge(GitVcsDriver.layer),
+          Layer.provideMerge(VcsProcess.layer),
+          Layer.provideMerge(
+            Layer.mergeAll(
+              Layer.succeed(ServerConfig, { ...config, worktreesDir: defaultDirectory }),
+              NodeServices.layer,
+              NodeCrypto.layer,
+            ),
+          ),
+        );
+        return yield* Effect.gen(function* () {
+          yield* seedProject(repo.root).pipe(Effect.orDie);
+          const workflow = yield* JjWorkflow.make.pipe(
+            Effect.provideService(JjVcsDriver.JjVcsDriver, repo.driver),
+            Effect.provideService(VcsProcess.VcsProcess, repo.process),
+            Effect.provideService(HostProcess.HomeDirectory, home),
+            Effect.provideService(HostProcess.Environment, {}),
+          );
+          return yield* use({ ...repo, workflow, home, defaultDirectory });
+        }).pipe(Effect.provide(layer));
+      }),
   );
 
 const createInput = (root: string) => ({
@@ -209,6 +216,26 @@ const createInput = (root: string) => ({
   refName: "main",
   newRefName: "feat/settings",
   path: null,
+});
+
+describeJj("JjWorkflow.hasCommit", () => {
+  it.effect.each([true, false])(
+    "finds the working copy's base and unexported bookmarks (colocated: %s)",
+    (colocated) =>
+      withWorkflow(
+        "",
+        ({ root, workflow }) =>
+          Effect.gen(function* () {
+            for (const refName of ["HEAD", "main", "refs/heads/main"]) {
+              assert.isTrue(yield* workflow.hasCommit({ cwd: root, refName }), refName);
+            }
+            assert.isFalse(yield* workflow.hasCommit({ cwd: root, refName: "missing" }));
+            yield* runJj(root, ["new", "root()"]);
+            assert.isFalse(yield* workflow.hasCommit({ cwd: root, refName: "HEAD" }));
+          }),
+        { colocated },
+      ),
+  );
 });
 
 describeJj("JjWorkflow status cache invalidation", () => {

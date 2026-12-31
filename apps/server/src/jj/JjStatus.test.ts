@@ -499,14 +499,19 @@ describeJj("JjStatus.localStatus", () => {
     }).pipe(Effect.provide(Layer.merge(countingDriverLayer(jjCalls), SourceControlProvidersLayer)));
   });
 
-  it.effect("shows a non-colocated repository as no repository, without throwing", () =>
-    withRepo({ colocated: false }, ({ root, status }) =>
+  it.effect("shows a repository without its Git store as no repository, without throwing", () =>
+    withRepo({ colocated: false }, ({ fileSystem, path, root, status }) =>
       Effect.gen(function* () {
-        const local = yield* status.localStatus({ cwd: root });
+        assert.isTrue((yield* status.localStatus({ cwd: root })).isRepo);
+        yield* fileSystem.remove(path.join(root, ".jj", "repo", "store", "git"), {
+          recursive: true,
+        });
 
+        const local = yield* status.localStatus({ cwd: root });
         assert.equal(local.isRepo, false);
         assert.equal(local.refName, null);
         assert.equal(local.hasWorkingTreeChanges, false);
+        assert.isNull(yield* status.remoteStatus({ cwd: root }, { refreshUpstream: true }));
       }),
     ),
   );
@@ -833,15 +838,6 @@ describeJj("JjStatus.remoteStatus", () => {
         }),
       ),
   );
-  it.effect("returns null for an unsupported non-colocated repository, even on refresh", () =>
-    withRepo({ colocated: false }, ({ root, status }) =>
-      Effect.gen(function* () {
-        assert.isNull(yield* status.remoteStatus({ cwd: root }));
-        assert.isNull(yield* status.remoteStatus({ cwd: root }, { refreshUpstream: true }));
-      }),
-    ),
-  );
-
   it.effect.each([
     ["reports behind after a peer push without moving main and can still pull", false],
     [

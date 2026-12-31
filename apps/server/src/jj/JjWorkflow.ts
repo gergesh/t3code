@@ -21,11 +21,13 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { JJ_GIT_STORE_MISSING_REASON } from "../vcs/JjAvailability.ts";
 import * as JjProcess from "../vcs/JjProcess.ts";
+import { HEAD_REVSET } from "../vcs/JjRevset.ts";
 import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
-import { jjFailure } from "./JjFailure.ts";
+import { jjFailure, mapJjFailure } from "./JjFailure.ts";
 import { makeJjPullRequestThread } from "./JjPullRequestThread.ts";
 import { makeJjRefs } from "./JjRefs.ts";
 import { makeJjRemotes, type JjPublishResult } from "./JjRemotes.ts";
@@ -78,7 +80,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(TextGeneration.TextGeneration, textGeneration),
     );
 
-  /** Git against the colocated object store. A secondary workspace has no `.git` to discover. */
+  /** Git against the store jj commits into. The workspace may have no `.git` to discover. */
   const executeGit: GitVcsDriver.GitVcsDriver["Service"]["execute"] = Effect.fn(
     "JjWorkflow.executeGit",
   )(function* (input) {
@@ -91,11 +93,7 @@ export const make = Effect.gen(function* () {
       );
     const gitDir = paths.gitDir;
     if (gitDir === null) {
-      return yield* jjFailure(
-        input.operation,
-        input.cwd,
-        "This Jujutsu repository has no colocated Git store.",
-      );
+      return yield* jjFailure(input.operation, input.cwd, JJ_GIT_STORE_MISSING_REASON);
     }
     // `colocatedGitCommand` picks the options it passes through; only the nullable timeout, which
     // it has no notion of, has to be dropped here.
@@ -114,7 +112,7 @@ export const make = Effect.gen(function* () {
       },
     ).pipe(
       Effect.mapError((cause) =>
-        jjFailure(input.operation, input.cwd, "Colocated Git command failed.", cause),
+        jjFailure(input.operation, input.cwd, "Git command failed.", cause),
       ),
     );
   });
@@ -171,13 +169,30 @@ export const make = Effect.gen(function* () {
   const invalidateStatus = (cwd: string) => driver.invalidateRepoCaches(cwd);
 
   /** Commit existence is a Git-store question; jj has no bookmark-independent equivalent. */
-  const hasCommit: VcsWorkflowOps["hasCommit"] = (input) =>
-    executeGit({
-      operation: "JjWorkflow.hasCommit",
-      cwd: input.cwd,
-      args: ["rev-parse", "--verify", `${input.refName}^{commit}`],
-      allowNonZeroExit: true,
-    }).pipe(Effect.map((result) => result.exitCode === 0));
+  const hasCommit: VcsWorkflowOps["hasCommit"] = Effect.fn("JjWorkflow.hasCommit")(
+    function* (input) {
+      const operation = "JjWorkflow.hasCommit";
+      if (input.refName === "HEAD") {
+        const head = yield* driver
+          .changeAt(input.cwd, HEAD_REVSET)
+          .pipe(mapJjFailure(operation, input.cwd, "Could not read the current commit."));
+        return head !== null;
+      }
+      const paths = yield* driver
+        .ensureUsable(operation, input.cwd)
+        .pipe(mapJjFailure(operation, input.cwd, "This Jujutsu repository cannot be used."));
+      yield* JjProcess.exportBookmarks(process, operation, paths.mainWorkspaceRoot).pipe(
+        mapJjFailure(operation, input.cwd, "Could not export bookmarks to Git."),
+      );
+      const result = yield* executeGit({
+        operation,
+        cwd: input.cwd,
+        args: ["rev-parse", "--verify", `${input.refName}^{commit}`],
+        allowNonZeroExit: true,
+      });
+      return result.exitCode === 0;
+    },
+  );
 
   const stackedAction = makeJjStackedAction({
     driver,

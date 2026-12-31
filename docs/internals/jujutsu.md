@@ -7,7 +7,7 @@ the rest of the server through [`JjLayers.ts`](../../apps/server/src/jj/JjLayers
 requires an upstream service and provides the same tag, answering jj repositories itself and
 delegating everything else unchanged. `server.ts` wraps the upstream layers with them
 (`VcsDriverRegistry`, `GitWorkflowService`, `CheckpointStore`, `ReviewService`, `KnownWorkspaces`,
-`SourceControlRepositoryService`). This keeps the fork's footprint in upstream files to a few lines,
+`SourceControlRepositoryService`, `GitManager`, `RepositoryIdentityResolver`). This keeps the fork's footprint in upstream files to a few lines,
 so do not route by VCS kind inside upstream services or handlers; add a decorator method instead.
 
 A service built outside `server.ts` (CLI layers, `ws.ts`'s discovery registry, tests) is plain
@@ -34,18 +34,23 @@ later status read does not abandon that history. The user's jj configuration is 
 
 ## jj owns the working copy, Git owns the object store
 
-In a colocated repository every jj commit is a real Git object in `<mainWorkspaceRoot>/.git`. So:
+Every jj commit is a real Git object in the store jj names in `.jj/repo/store/git_target`: `.git` when
+colocated, a bare repository inside `.jj` when not. So:
 
 - Snapshot and restore are jj only. Git's `HEAD` is not `@`; `git restore` or `git clean` bypasses
   jj's working-copy state.
 - Checkpoint and review diffs use Git plumbing between captured trees.
-- Hosting operations use the main workspace root and its `.git/config`. Thread workspaces are added
-  with `--no-colocate` (unless the base has `.gitmodules`), so nothing in them exports bookmarks to
-  Git refs; run `jj git export` from the main workspace before a Git read needs one.
+- Only colocated workspaces mirror bookmarks to Git refs, and thread workspaces are added with
+  `--no-colocate` (unless the base has `.gitmodules`). Run `JjProcess.exportBookmarks` before Git
+  resolves a bookmark by name.
+- Git's `HEAD` never follows a workspace that is not colocated. Read `HEAD_REVSET` through jj instead.
+- `gh` and `GitManager` find the repository from their cwd. Run them in `gitDiscoveryRoot`, not the
+  project folder; the `GitManager` and `RepositoryIdentityResolver` decorators do this for upstream
+  callers.
 
-A jj repository with no colocated `.git` is detected as jj and refused.
 [`resolveJjRepoPaths`](../../apps/server/src/vcs/JjRepo.ts) follows a secondary workspace's
-`.jj/repo` pointer back to the main root so every Git call still has a `--git-dir`.
+`.jj/repo` pointer back to the main root so every Git call still has a `--git-dir`. A repository whose
+store is missing or not Git is detected as jj and refused.
 
 ## Checkpoints are raw refs
 

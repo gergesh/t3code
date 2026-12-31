@@ -193,6 +193,21 @@ export const jjRunner =
   (operation: string, cwd: string, args: ReadonlyArray<string>, options?: JjCommandOptions) =>
     jjCommand(process, operation, cwd, args, options);
 
+/**
+ * jj writes bookmarks to Git's `refs/heads` by itself only in a colocated workspace. Run this
+ * before Git resolves a bookmark by name.
+ */
+export const exportBookmarks = Effect.fn("JjProcess.exportBookmarks")(function* (
+  process: VcsProcess.VcsProcess["Service"],
+  operation: string,
+  mainWorkspaceRoot: string,
+): Effect.fn.Return<void, VcsError> {
+  yield* jjCommand(process, operation, mainWorkspaceRoot, ["git", "export"], {
+    ignoreWorkingCopy: true,
+    timeoutMs: 60_000,
+  });
+});
+
 export interface ColocatedGitInput {
   readonly gitDir: string;
   readonly workTree?: string;
@@ -200,8 +215,8 @@ export interface ColocatedGitInput {
 }
 
 /**
- * Runs `git` against the colocated object store. The `--git-dir` is always explicit: a non-colocated
- * secondary jj workspace has no `.git` for git to discover from its cwd. The process is spawned in
+ * Runs `git` against the store jj commits into. The `--git-dir` is always explicit: a workspace
+ * that is not colocated has no `.git` for git to discover from its cwd. The process is spawned in
  * `cwd` so the relative paths `check-ignore --stdin` reads resolve against the directory being classified.
  */
 export const colocatedGitCommand = Effect.fn("JjProcess.colocatedGitCommand")(function* (

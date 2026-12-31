@@ -93,11 +93,9 @@ export const makeJjPullRequestCreate = (deps: JjPullRequestCreateDeps) =>
         Effect.orElseSucceed(() => false),
       );
 
-    // A bookmark pushed from a non-colocated workspace reaches Git refs only on export.
-    yield* JjProcess.jjCommand(process, operation, paths.mainWorkspaceRoot, ["git", "export"], {
-      ignoreWorkingCopy: true,
-      timeoutMs: 60_000,
-    }).pipe(mapJjFailure(operation, input.cwd, "Could not export bookmarks to Git."));
+    yield* JjProcess.exportBookmarks(process, operation, paths.mainWorkspaceRoot).pipe(
+      mapJjFailure(operation, input.cwd, "Could not export bookmarks to Git."),
+    );
 
     return yield* Effect.scoped(
       Effect.gen(function* () {

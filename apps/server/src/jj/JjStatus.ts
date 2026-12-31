@@ -535,7 +535,7 @@ export const makeJjStatus = Effect.fn("JjStatus.makeJjStatus")(function* (
       Effect.orElseSucceed(() => null),
     );
 
-  const localStatus = Effect.fn("JjStatus.localStatus")(function* (
+  const readLocalStatus = Effect.fnUntraced(function* (
     input: Parameters<JjStatusOps["localStatus"]>[0],
     knownReads?: RefreshReads,
   ): Effect.fn.Return<VcsStatusLocalResult, GitCommandError> {
@@ -618,7 +618,12 @@ export const makeJjStatus = Effect.fn("JjStatus.makeJjStatus")(function* (
     };
   });
 
-  const remoteStatus = Effect.fn("JjStatus.remoteStatus")(function* (
+  // Takes only `input`: `JjLayers` also forwards upstream's options, which are not `RefreshReads`.
+  const localStatus: JjStatusOps["localStatus"] = Effect.fn("JjStatus.localStatus")((input) =>
+    readLocalStatus(input),
+  );
+
+  const readRemoteStatus = Effect.fnUntraced(function* (
     input: Parameters<JjStatusOps["remoteStatus"]>[0],
     options?: Parameters<JjStatusOps["remoteStatus"]>[1],
     knownRefName?: string | null,
@@ -630,8 +635,8 @@ export const makeJjStatus = Effect.fn("JjStatus.makeJjStatus")(function* (
       }),
       mapJjFailure("JjStatus.remoteStatus", input.cwd, "This Jujutsu repository cannot be read."),
     );
-    if (usable === null || usable.gitDir === null) return null;
-    const paths = { ...usable, gitDir: usable.gitDir };
+    if (usable === null) return null;
+    const paths = usable;
 
     const reads = knownReads ?? (yield* refreshReads(driver, input.cwd));
     const segment = yield* reads.segment.pipe(
@@ -790,7 +795,7 @@ export const makeJjStatus = Effect.fn("JjStatus.makeJjStatus")(function* (
     // `refs/heads/<name>` there, so the existing lookup, its cache and its backoff all apply.
     const pullRequest = yield* gitManager
       .branchPullRequest(
-        { cwd: paths.mainWorkspaceRoot, branch: refName },
+        { cwd: paths.gitDiscoveryRoot, branch: refName },
         options?.refreshMissingPullRequest === true ? { refresh: true } : undefined,
       )
       .pipe(Effect.orElseSucceed(() => null));
@@ -814,10 +819,14 @@ export const makeJjStatus = Effect.fn("JjStatus.makeJjStatus")(function* (
     };
   });
 
+  const remoteStatus: JjStatusOps["remoteStatus"] = Effect.fn("JjStatus.remoteStatus")(
+    (input, options) => readRemoteStatus(input, options),
+  );
+
   const status: JjStatusOps["status"] = Effect.fn("JjStatus.status")(function* (input) {
     const reads = yield* refreshReads(driver, input.cwd);
-    const local = yield* localStatus(input, reads);
-    const remote = yield* remoteStatus(input, undefined, local.refName, reads);
+    const local = yield* readLocalStatus(input, reads);
+    const remote = yield* readRemoteStatus(input, undefined, local.refName, reads);
     return {
       ...local,
       ...(remote ?? {

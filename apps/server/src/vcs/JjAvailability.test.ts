@@ -232,22 +232,18 @@ describe("jjUnsupportedReason", () => {
       JjAvailability.jjUnsupportedReason(input);
 
     assert.include(
-      reasonFor({ availability: { _tag: "available", version: "0.46.0" }, colocated: false }),
-      "jj git colocation enable",
+      reasonFor({ availability: { _tag: "available", version: "0.46.0" }, hasGitStore: false }),
+      "no Git store",
     );
-    assert.include(
-      reasonFor({ availability: { _tag: "missing" }, colocated: false }),
-      "not found on the server’s PATH",
-    );
-    assert.isNotNull(reasonFor({ availability: { _tag: "missing" }, colocated: true }));
+    assert.isNotNull(reasonFor({ availability: { _tag: "missing" }, hasGitStore: true }));
     assert.isNotNull(
       reasonFor({
         availability: { _tag: "unsupported-version", version: "0.41.0" },
-        colocated: true,
+        hasGitStore: true,
       }),
     );
     assert.isNull(
-      reasonFor({ availability: { _tag: "available", version: "0.46.0" }, colocated: true }),
+      reasonFor({ availability: { _tag: "available", version: "0.46.0" }, hasGitStore: true }),
     );
   });
 });

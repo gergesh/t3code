@@ -574,17 +574,19 @@ describeJj("JjVcsDriver usability", () => {
     ),
   );
 
-  it.effect("supports checkpoints in a colocated repository", () =>
-    withRepo(({ driver, root }) =>
+  it.effect.each([true, false])("supports checkpoints (colocated: %s)", (colocated) =>
+    withJjRepo({ prefix: "t3-jj-usable-", colocated }, ({ driver, root }) =>
       Effect.gen(function* () {
         assert.isTrue(yield* driver.checkpointsUsable(root));
       }),
     ),
   );
 
-  it.effect("refuses a repository that is not colocated, with an actionable reason", () =>
-    withJjRepo({ prefix: "t3-jj-external-", colocated: false }, ({ driver, root }) =>
+  it.effect("refuses a repository whose Git store is gone, with the reason", () =>
+    withJjRepo({ prefix: "t3-jj-no-store-", colocated: false }, (repo) =>
       Effect.gen(function* () {
+        const { driver, root } = repo;
+        yield* repo.fileSystem.remove(repo.gitCwd, { recursive: true });
         assert.equal((yield* driver.repoPaths(root)).gitDir, null);
         assert.isFalse(yield* driver.checkpointsUsable(root));
 
@@ -592,7 +594,7 @@ describeJj("JjVcsDriver usability", () => {
         assert.equal(error._tag, "VcsUnsupportedOperationError");
         assert.include(
           error._tag === "VcsUnsupportedOperationError" ? error.detail : "",
-          "colocated Jujutsu repositories",
+          "no Git store",
         );
       }),
     ),

@@ -6,6 +6,7 @@ import * as Path from "effect/Path";
 
 import type { GitRunStackedActionInput } from "@t3tools/contracts/git";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
+import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import {
   describeJj,
   JjDriverLayer,
@@ -29,7 +30,10 @@ const RegistryLayer = JjLayers.withJjDriver(JjLayers.layerVcsDriverRegistry)(
 const CheckpointLayer = JjLayers.withJjDriver(JjLayers.layerCheckpointStore)(
   CheckpointStore.layer,
 ).pipe(Layer.provide(RegistryLayer));
-const TestLayer = Layer.mergeAll(RegistryLayer, CheckpointLayer).pipe(
+const IdentityLayer = JjLayers.withJjDriver(JjLayers.layerRepositoryIdentityResolver)(
+  RepositoryIdentityResolver.layer,
+);
+const TestLayer = Layer.mergeAll(RegistryLayer, CheckpointLayer, IdentityLayer).pipe(
   Layer.provideMerge(JjDriverLayer),
 );
 
@@ -147,6 +151,33 @@ describeJj("JjLayers", () => {
         assert.deepStrictEqual(seen, [{ branch: "feature", status: "", log: "Add feature" }]);
         const worktrees = yield* runGit(root, ["worktree", "list", "--porcelain"]);
         assert.equal(worktrees.match(/^worktree /gm)?.length, 1);
+      }),
+    );
+
+    it.effect("names a project by its remote when Git's store is inside .jj", () =>
+      Effect.gen(function* () {
+        const identities = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
+        const { base, root } = yield* seedJjRepo({
+          prefix: "t3-jj-layers-identity-",
+          seed: true,
+          colocated: false,
+        });
+        yield* runJj(root, [
+          "git",
+          "remote",
+          "add",
+          "origin",
+          "https://github.com/acme/widget.git",
+        ]);
+        const path = yield* Path.Path;
+        const workspace = path.join(base, "thread");
+        yield* addWorkspace(root, "thread", workspace);
+
+        for (const cwd of [root, workspace]) {
+          const identity = yield* identities.resolve(cwd);
+          assert.equal(identity?.canonicalKey, "github.com/acme/widget");
+          assert.equal(identity?.rootPath, cwd);
+        }
       }),
     );
 

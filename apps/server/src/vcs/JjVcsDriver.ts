@@ -90,11 +90,11 @@ export interface JjVcsDriverShape extends VcsDriverService {
   readonly availability: (cwd: string) => Effect.Effect<JjAvailability.JjAvailability>;
   /** Always implemented here: `false` for a repository jj detects but cannot operate on. */
   readonly checkpointsUsable: (cwd: string) => Effect.Effect<boolean, never>;
-  /** Fails with `VcsUnsupportedOperationError` when jj is missing, old, broken, or non-colocated. */
+  /** Fails with `VcsUnsupportedOperationError` when jj is missing, old or broken, or its Git store is. */
   readonly ensureUsable: (
     operation: string,
     cwd: string,
-  ) => Effect.Effect<JjRepo.JjRepoPaths & { readonly gitDir: string }, VcsError>;
+  ) => Effect.Effect<JjRepo.UsableJjRepoPaths, VcsError>;
   /** `@`. Snapshots the working copy, that is the point. */
   readonly currentChange: (cwd: string) => Effect.Effect<JjChange, VcsError>;
   readonly readBranchChangeTotals: JjReviewDiffOps["readBranchChangeTotals"];
@@ -343,6 +343,7 @@ const makeVcsDriverShape = Effect.gen(function* () {
         path.join(paths.workspaceRoot, ".jj"),
         path.join(paths.workspaceRoot, ".jj", "repo"),
         path.join(paths.mainWorkspaceRoot, ".jj", "repo", "store", "git_target"),
+        path.join(paths.mainWorkspaceRoot, ".jj", "repo", "store", "git"),
         path.join(paths.mainWorkspaceRoot, ".git"),
       ],
       (candidate) =>
@@ -464,23 +465,22 @@ const makeVcsDriverShape = Effect.gen(function* () {
         ),
       );
       const linkedGitWorktree =
-        paths.gitDir === null &&
         !paths.isSecondaryWorkspace &&
         (yield* JjRepo.isGitLinkedWorktree(fileSystem, path, paths.workspaceRoot));
       const reason = linkedGitWorktree
         ? JjAvailability.JJ_LINKED_GIT_WORKTREE_UNSUPPORTED_REASON
         : JjAvailability.jjUnsupportedReason({
             availability: yield* availability(paths.workspaceRoot),
-            colocated: paths.gitDir !== null,
+            hasGitStore: paths.gitDir !== null,
           });
-      if (reason !== null || paths.gitDir === null) {
+      if (reason !== null || paths.gitDir === null || paths.gitDiscoveryRoot === null) {
         return yield* new VcsUnsupportedOperationError({
           operation,
           kind: "jj",
-          detail: reason ?? "This Jujutsu workspace has no colocated Git store.",
+          detail: reason ?? JjAvailability.JJ_GIT_STORE_MISSING_REASON,
         });
       }
-      return { ...paths, gitDir: paths.gitDir };
+      return { ...paths, gitDir: paths.gitDir, gitDiscoveryRoot: paths.gitDiscoveryRoot };
     },
   );
 

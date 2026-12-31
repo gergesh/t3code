@@ -98,11 +98,15 @@ export const runJj = (
 
 export const createJjRepo = (
   cwd: string,
-  options: { readonly env?: NodeJS.ProcessEnv } = {},
+  options: { readonly env?: NodeJS.ProcessEnv; readonly colocated?: boolean } = {},
 ): Effect.Effect<void, JjTestCommandError> =>
-  runJj(cwd, ["git", "init", "--colocate"], options).pipe(Effect.asVoid);
+  runJj(
+    cwd,
+    ["git", "init", options.colocated === false ? "--no-colocate" : "--colocate"],
+    options,
+  ).pipe(Effect.asVoid);
 
-/** For fixtures a jj repository needs but jj cannot build, such as an external (non-colocated) store. */
+/** For Git state jj cannot build itself, such as remotes and orphan commits. */
 export const runGit = (
   cwd: string,
   args: ReadonlyArray<string>,
@@ -129,7 +133,7 @@ export interface SeedJjRepoInput {
   readonly seed?: boolean;
   /** Creates `remote.git`, wires it up as `origin` and pushes `main`. Implies `seed`. */
   readonly withRemote?: boolean;
-  /** `false` builds an external-store repository, the shape T3 refuses to operate on. */
+  /** `false` keeps the Git store inside `.jj`, as `git.colocate = false` does. */
   readonly colocated?: boolean;
   /** Overrides inherited environment only for this fixture's commands and driver. */
   readonly env?: NodeJS.ProcessEnv;
@@ -140,6 +144,8 @@ export interface SeededJjRepo {
   readonly base: string;
   readonly root: string;
   readonly remotePath: string;
+  /** A folder plain `git` can run in: `root`, or the store itself when not colocated. */
+  readonly gitCwd: string;
 }
 
 export const seedJjRepo = Effect.fnUntraced(function* (input: SeedJjRepoInput) {
@@ -151,13 +157,7 @@ export const seedJjRepo = Effect.fnUntraced(function* (input: SeedJjRepoInput) {
   const remotePath = path.join(base, "remote.git");
   yield* fileSystem.makeDirectory(root, { recursive: true });
 
-  if (input.colocated === false) {
-    const store = path.join(base, "store.git");
-    yield* fileSystem.makeDirectory(store, { recursive: true });
-    yield* runGit(store, ["init", "--bare", "--initial-branch=main", store], input);
-    yield* runJj(root, ["git", "init", "--git-repo", store], input);
-    return { base, root, remotePath } satisfies SeededJjRepo;
-  }
+  const gitCwd = input.colocated === false ? path.join(root, ".jj", "repo", "store", "git") : root;
 
   yield* createJjRepo(root, input);
   if (input.seed === true || input.withRemote === true) {
@@ -171,7 +171,7 @@ export const seedJjRepo = Effect.fnUntraced(function* (input: SeedJjRepoInput) {
     yield* runJj(root, ["git", "remote", "add", "origin", remotePath], input);
     yield* runJj(root, ["git", "push", "--bookmark", "main", "--remote", "origin"], input);
   }
-  return { base, root, remotePath } satisfies SeededJjRepo;
+  return { base, root, remotePath, gitCwd } satisfies SeededJjRepo;
 });
 
 export interface JjRepoFixture extends SeededJjRepo {

@@ -506,31 +506,35 @@ const layerSourceControlProviderRegistry = SourceControlProviderRegistry.layer.p
   Layer.provideMerge(layerVcsDriverRegistry),
 );
 
-const layerRepositoryIdentityResolver = Layer.effect(
-  RepositoryIdentityResolver.RepositoryIdentityResolver,
-  Effect.gen(function* () {
-    const registry = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
-    const markLinkedCheckout = yield* makeMarkLinkedCheckout;
-    return yield* RepositoryIdentityResolver.make({
-      refine: Effect.fn(function* (resolved: RepositoryIdentity) {
-        const identity = yield* markLinkedCheckout(resolved);
-        const claimed = identity.provider !== undefined && identity.provider !== "unknown";
-        for (const { kind } of sourceControlDefinitions.definitions) {
-          // A host refines only identities it claimed or no host did, so others stay unloaded.
-          if (claimed && kind !== identity.provider) continue;
-          const provider = yield* registry.get(kind);
-          if (provider.refineRepositoryIdentity === undefined) continue;
-          const refined = yield* provider.refineRepositoryIdentity({
-            identity,
-            resolveContext: (input) =>
-              registry.resolveHandle(input).pipe(Effect.map((handle) => handle.context)),
-          });
-          if (refined !== identity) return refined;
-        }
-        return identity;
-      }),
-    });
-  }),
+const layerRepositoryIdentityResolver = JjLayers.withJjDriver(
+  JjLayers.layerRepositoryIdentityResolver,
+)(
+  Layer.effect(
+    RepositoryIdentityResolver.RepositoryIdentityResolver,
+    Effect.gen(function* () {
+      const registry = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+      const markLinkedCheckout = yield* makeMarkLinkedCheckout;
+      return yield* RepositoryIdentityResolver.make({
+        refine: Effect.fn(function* (resolved: RepositoryIdentity) {
+          const identity = yield* markLinkedCheckout(resolved);
+          const claimed = identity.provider !== undefined && identity.provider !== "unknown";
+          for (const { kind } of sourceControlDefinitions.definitions) {
+            // A host refines only identities it claimed or no host did, so others stay unloaded.
+            if (claimed && kind !== identity.provider) continue;
+            const provider = yield* registry.get(kind);
+            if (provider.refineRepositoryIdentity === undefined) continue;
+            const refined = yield* provider.refineRepositoryIdentity({
+              identity,
+              resolveContext: (input) =>
+                registry.resolveHandle(input).pipe(Effect.map((handle) => handle.context)),
+            });
+            if (refined !== identity) return refined;
+          }
+          return identity;
+        }),
+      });
+    }),
+  ),
 ).pipe(Layer.provide(layerSourceControlProviderRegistry), Layer.provide(ProcessRunner.layer));
 
 const layerPullRequestService = PullRequestService.layer.pipe(
@@ -550,7 +554,7 @@ const layerIssueService = Layer.merge(IssueService.layer, IssueTrackerConnection
 // One instance serves MCP link calls and refreshes snapshots on thread events.
 const layerThreadIssueService = ThreadIssueService.layer;
 
-const layerGitManager = GitManager.layer.pipe(
+const layerGitManager = JjLayers.withJjDriver(JjLayers.layerGitManager)(GitManager.layer).pipe(
   Layer.provide(Layer.merge(ProjectionStoreV2.layer, ProjectStore.layer)),
   Layer.provide(layerPullRequestService.pipe(Layer.provide(RuntimeLayer.layerProjectService))),
   Layer.provideMerge(RuntimeLayer.layerProjectSetupScriptRunner),

@@ -17,6 +17,7 @@ import type { VcsWorkflowOps } from "./JjWorkflowOps.ts";
 import * as JjProcess from "../vcs/JjProcess.ts";
 import type { JjRepoPaths } from "../vcs/JjRepo.ts";
 import {
+  HEAD_REVSET,
   literalFilesetPath,
   localBookmarkRevset,
   refNameToRevset,
@@ -171,7 +172,15 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
     // Launch may pass a commit as refName while retaining the selected ref in baseRefName.
     let baseRefNameForConfig: string | undefined;
     let comparisonRef: string | undefined;
-    if (input.newRefName !== undefined && input.baseRefName !== undefined) {
+    // `HEAD` names no branch to compare with, and Git's own can point at an unrelated one.
+    if (
+      input.newRefName !== undefined &&
+      input.baseRefName !== undefined &&
+      input.baseRefName !== "HEAD"
+    ) {
+      yield* JjProcess.exportBookmarks(process, operation, paths.mainWorkspaceRoot).pipe(
+        mapJjFailure(operation, input.cwd, "Could not export bookmarks to Git."),
+      );
       let fullRef: string | undefined;
       if (input.baseRefName.startsWith("refs/remotes/")) {
         fullRef = input.baseRefName;
@@ -300,10 +309,11 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
     const bookmarks = yield* driver
       .listBookmarks(input.cwd)
       .pipe(mapJjFailure(operation, input.cwd, "Could not list Jujutsu bookmarks."));
-    if (
-      paths.gitDir !== null &&
-      !bookmarks.some((bookmark) => bookmark.remote === null && bookmark.name === baseRef)
-    ) {
+    if (bookmarks.some((bookmark) => bookmark.remote === null && bookmark.name === baseRef)) {
+      // A bookmark outranks any other reading of the name.
+    } else if (baseRef === "HEAD") {
+      baseRevset = HEAD_REVSET;
+    } else {
       const resolved = yield* JjProcess.colocatedGitCommand(
         process,
         operation,

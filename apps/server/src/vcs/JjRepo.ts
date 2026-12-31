@@ -19,12 +19,22 @@ export interface VcsMarkerRoot {
 export interface JjRepoPaths {
   /** Workspace root for `cwd`, the directory holding the `.jj` this cwd belongs to. */
   readonly workspaceRoot: string;
-  /** Root of the `default` workspace, the only one that can hold `.git`. */
+  /** Root of the workspace whose `.jj/repo` is the repository itself, not a pointer to it. */
   readonly mainWorkspaceRoot: string;
-  /** `<mainWorkspaceRoot>/.git` when the repo is colocated; `null` otherwise. */
+  /** The Git store jj commits into; `null` when it is missing or the backend is not Git. */
   readonly gitDir: string | null;
+  /**
+   * Where a tool that finds Git from its cwd (`gh`, GitManager) must run: the main workspace when
+   * it holds the store as `.git`, else the store itself. Null exactly when `gitDir` is.
+   */
+  readonly gitDiscoveryRoot: string | null;
   /** True when `<workspaceRoot>/.jj/repo` is a file (a secondary workspace). */
   readonly isSecondaryWorkspace: boolean;
+}
+
+export interface UsableJjRepoPaths extends JjRepoPaths {
+  readonly gitDir: string;
+  readonly gitDiscoveryRoot: string;
 }
 
 const isDirectory = (fileSystem: FileSystem.FileSystem, candidate: string) =>
@@ -116,6 +126,21 @@ export function mainWorkspaceRootFromRepoPointer(
   return NodePath.dirname(NodePath.dirname(resolved));
 }
 
+/** jj records its Git store in `store/git_target`, relative to `store` unless it is absolute. */
+const resolveGitStore = Effect.fn("JjRepo.resolveGitStore")(function* (
+  fileSystem: FileSystem.FileSystem,
+  path: Path.Path,
+  mainWorkspaceRoot: string,
+): Effect.fn.Return<string | null, never> {
+  const store = path.join(mainWorkspaceRoot, ".jj", "repo", "store");
+  const target = yield* fileSystem
+    .readFileString(path.join(store, "git_target"))
+    .pipe(Effect.orElseSucceed(() => ""));
+  if (target.trim() === "") return null;
+  const gitDir = path.resolve(store, target.trim());
+  return (yield* isDirectory(fileSystem, gitDir)) ? gitDir : null;
+});
+
 export const resolveJjRepoPaths = Effect.fn("JjRepo.resolveJjRepoPaths")(function* (
   fileSystem: FileSystem.FileSystem,
   path: Path.Path,
@@ -146,13 +171,13 @@ export const resolveJjRepoPaths = Effect.fn("JjRepo.resolveJjRepoPaths")(functio
       .pipe(Effect.orElseSucceed(() => pointedRoot));
   }
 
-  const gitDirCandidate = path.join(mainWorkspaceRoot, ".git");
-  const colocated = yield* isDirectory(fileSystem, gitDirCandidate);
+  const gitDir = yield* resolveGitStore(fileSystem, path, mainWorkspaceRoot);
 
   return {
     workspaceRoot: resolvedWorkspaceRoot,
     mainWorkspaceRoot,
-    gitDir: colocated ? gitDirCandidate : null,
+    gitDir,
+    gitDiscoveryRoot: gitDir === path.join(mainWorkspaceRoot, ".git") ? mainWorkspaceRoot : gitDir,
     isSecondaryWorkspace: !isMainWorkspace,
   } satisfies JjRepoPaths;
 });
