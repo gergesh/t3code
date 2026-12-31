@@ -645,7 +645,7 @@ function AdaptiveWorkspaceLayoutContent(
     const listFilters = saved?.threadListFilters;
     const environments = appAtomRegistry.get(workspaceConnections.environmentsAtom);
     const listEnvironmentId = newTaskListEnvironmentId(listFilters?.environmentId, environments);
-    const filteredScope = resolveHomeProjectFilterScope(
+    const projectScope = resolveHomeProjectFilterScope(
       buildHomeProjectScopes({ projects, environmentId: listEnvironmentId, projectGroupingMode }),
       projects,
       { selectedProjectKey: listFilters?.projectKey ?? null, projectGroupingMode },
@@ -660,14 +660,16 @@ function AdaptiveWorkspaceLayoutContent(
       requestId: uuidv4(),
       useLastProject: saved?.useLastProjectForNewThreads,
       currentProject: environmentId && projectId ? { environmentId, projectId } : undefined,
-      filteredProject: filteredScope
-        ? newTaskFilteredProject(
-            filteredScope,
-            listEnvironmentId,
-            connectedEnvironmentIds,
-            saved?.lastThreadProject,
-          )
-        : undefined,
+      filteredProject: newTaskFilteredProject({
+        projectScope,
+        environmentId: listEnvironmentId,
+        scopes:
+          listEnvironmentId === null
+            ? []
+            : buildHomeProjectScopes({ projects, environmentId: null, projectGroupingMode }),
+        connectedEnvironmentIds,
+        lastProject: saved?.lastThreadProject,
+      }),
       lastProject: saved?.lastThreadProject,
       onReadyMachine: readNewThreadProject,
     });

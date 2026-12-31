@@ -1,16 +1,14 @@
-import { useGT, useMessages } from "gt-react-native";
+import { useMessages } from "gt-react-native";
 import { useEffect, useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 
+import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardCommands";
 import { getConnectionAwareBrandHeaderOptions } from "./brand-header-options";
 import { createWorkspaceListHeaderItems } from "./workspace-list-header-items";
 import { useRememberThreadSearch } from "../../home/useThreadSearchHistory";
-import {
-  workspaceListFilterIcon,
-  type WorkspaceListHeaderProps,
-} from "./WorkspaceListHeader.types";
+import type { WorkspaceListHeaderProps } from "./WorkspaceListHeader.types";
 
 export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
   return props.sidebar ? <SidebarColumnHeader {...props} sidebar={props.sidebar} /> : null;
@@ -21,10 +19,10 @@ function SidebarColumnHeader(
     readonly sidebar: NonNullable<WorkspaceListHeaderProps["sidebar"]>;
   },
 ) {
-  const gt = useGT();
   const m = useMessages();
   const { search, sidebar } = props;
   const searchBarRef = useRef<SearchBarCommands>(null);
+  const { colors } = useControlTheme();
   const lastNativeQueryRef = useRef(search.value);
   const rememberSearch = useRememberThreadSearch();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes externally selected recent searches into the native UISearchBar
@@ -45,12 +43,8 @@ function SidebarColumnHeader(
     return true;
   });
   const items = createWorkspaceListHeaderItems({
-    filter: {
-      accessibilityLabel: gt`Filter threads`,
-      icon: workspaceListFilterIcon(props.filter.customized),
-      title: gt`Thread list options`,
-      items: props.filter.items,
-    },
+    filters: props.filters,
+    selectedTintColor: colors["--color-primary"],
     onOpenSettings: props.onOpenSettings,
     resolve: m,
   });
