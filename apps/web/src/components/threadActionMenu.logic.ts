@@ -10,6 +10,7 @@ export type ThreadActionMenuId =
   | "find"
   | "popout"
   | "new-thread-on-branch"
+  | "filter-by-project"
   | "turn-into-project"
   | "project-settings"
   | "pin"
@@ -119,6 +120,10 @@ export interface ThreadActionMenuState {
   readonly branch: string | null;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
+  readonly projectFilter?: {
+    readonly label: string;
+    readonly isActive: boolean;
+  } | null;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
   readonly canSnoozeNow: boolean;
@@ -444,6 +449,17 @@ export function buildSidebarThreadMenuItems(
             id: "move-workspace" as const,
             label: resolve(msg("Move to project…")),
             disabled: state.isRunning,
+          },
+        ]
+      : []),
+    ...(state.projectFilter
+      ? [
+          {
+            id: "filter-by-project" as const,
+            label: state.projectFilter.isActive
+              ? resolve(msg("Show all projects"))
+              : resolve(msg`Filter by ${{ project: state.projectFilter.label }}`),
+            icon: "folder-tree",
           },
         ]
       : []),

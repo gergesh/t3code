@@ -1619,6 +1619,9 @@ function ChatsContent() {
             onPress: () => toggleProjectFolderShowAll(entry.folderKey),
           },
         });
+      } else if (entry.type === "list-active-divider") {
+        // Nitro has no section divider row; Active rows follow the Working shelf unlabeled.
+        continue;
       } else {
         const kind: ShelfKind =
           entry.type === "list-working-shelf"
