@@ -114,6 +114,21 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
+  it.effect("runs upstream's migrations past a fork migration recorded at an older id", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const [mediaId] = migrationManifest.find(([, name]) => name === "MediaComments")!;
+      // A fork build before the rebase recorded MediaComments where upstream's next migration now sits.
+      yield* runMigrations({ toMigrationInclusive: 161 });
+      yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (162, 'MediaComments')`;
+      assert.notStrictEqual(mediaId, 162);
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* history, migrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
   it.effect("keeps the migrations that finished before a later one failed", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

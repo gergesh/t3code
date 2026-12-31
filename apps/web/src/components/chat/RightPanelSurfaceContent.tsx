@@ -40,6 +40,7 @@ import {
   loadPullRequestDetailPanel,
   ThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
+import { ThreadMediaLinksPanel } from "./ThreadMediaLinksPanel";
 
 const PreviewPanel = lazyPanel(async () => ({
   default: (await import("../preview/PreviewPanel")).PreviewPanel,
@@ -409,6 +410,15 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
       );
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
+    case "media-links":
+      return (
+        <ThreadMediaLinksPanel
+          threadRef={threadRef}
+          workspaceRoot={props.files.workspaceRoot}
+          projectId={props.files.projectId}
+          composerDraftTarget={props.composerDraftTarget}
+        />
+      );
     case "thread":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (
