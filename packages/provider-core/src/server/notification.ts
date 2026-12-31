@@ -15,7 +15,12 @@ export type BackgroundWork = {
   readonly label?: string | undefined;
 } & (
   | { readonly kind: "subagent"; readonly childThreadId?: ThreadId | undefined }
-  | { readonly kind: "command"; readonly exitCode?: number | undefined }
+  | {
+      readonly kind: "command";
+      readonly exitCode?: number | undefined;
+      /** The full command line, which the label only names. */
+      readonly command?: string | undefined;
+    }
   | { readonly kind: "monitor" }
   | { readonly kind: "background_task" }
 );
@@ -159,6 +164,9 @@ export function backgroundWorkNotification(
   const [first, ...rest] = reports;
   if (first === undefined) return null;
   const outcome = combinedOutcome(reports.map((report) => report.outcome));
+  const commands = reports.flatMap((report) =>
+    report.kind === "command" && report.command?.trim() ? [report.command.trim()] : [],
+  );
   const command = rest.length === 0 && first.kind === "command" ? first.label?.trim() : undefined;
   // A lone subagent's thread is the source's own.
   const threads =
@@ -174,7 +182,11 @@ export function backgroundWorkNotification(
     outcome,
     summary: reportsSummary([first, ...rest]),
     ...(threads.length === 0 ? {} : { threads }),
-    ...(command && command !== reportLabel(command) ? { detail: command } : {}),
+    ...(commands.length > 0
+      ? { detail: commands.join("\n\n") }
+      : command && command !== reportLabel(command)
+        ? { detail: command }
+        : {}),
   };
 }
 
