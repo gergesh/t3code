@@ -62,6 +62,8 @@
         "src/claude-history-worker.ts!",
         // The server reads these scripts as text and embeds them in the CLI bundle.
         "src/**/*.raw.{js,mjs,cjs}!",
+        // The standalone executable build aliases a package to this stand-in.
+        "src/cli/opentuiStandalone.ts!",
         "scripts/cli.ts",
         "scripts/fetch-expo-schema.ts",
         "scripts/update-test-shard-weights.ts",
@@ -79,12 +81,15 @@
       "ignoreDependencies": [
         "@effect/platform-node-shared",
         "@t3tools/web",
+        "@opentui/core",
         "ffi-rs",
         "koffi",
         "speech-rule-engine",
+        "get-east-asian-width",
         "transcribe-cpp",
         // Required by name inside the cleanup tagger's inline worker.
         "onnxruntime-node",
+        "web-tree-sitter",
       ],
     },
     "apps/desktop": {

@@ -27,6 +27,7 @@ To work from a [phone or browser](./remote-access.md), keep that computer awake.
 - [Git, diffs, pull requests and issues](./source-control.md)
 - [Subagents and delegation](./subagents.md)
 - [Terminal](./terminal.md)
+- [Chat from the terminal](./terminal-chat.md)
 
 ### Workspace tools & media
 
