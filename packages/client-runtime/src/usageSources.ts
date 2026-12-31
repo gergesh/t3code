@@ -45,6 +45,18 @@ export const usageSourceName = ({
 }: Pick<UsageLimitSourceConfig, "label" | "url">): string =>
   label?.trim() || parseUrl(url)?.host || url;
 
+/** How a hub was told to route its accounts. The forms don't show it, so a save has to carry it. */
+export const usageSourceRouting = (
+  source: UsageLimitSourceConfig | undefined,
+): Pick<UsageLimitSourceConfig, "routeBySoonestReset" | "balancedQuotaRouting"> => ({
+  ...(source?.routeBySoonestReset === undefined
+    ? {}
+    : { routeBySoonestReset: source.routeBySoonestReset }),
+  ...(source?.balancedQuotaRouting === undefined
+    ? {}
+    : { balancedQuotaRouting: source.balancedQuotaRouting }),
+});
+
 /** The ID to save a source under: that of the same one, or one no other source uses. */
 export function usageSourceId(
   url: string,
@@ -446,6 +458,7 @@ export async function saveUsageSource(
       usageLimitSources: {
         [id]: {
           ...source,
+          ...usageSourceRouting(saved),
           managementKey: secretForUrlOrSaved(
             saved === undefined ? null : { url: saved.url, secret: saved.managementKey },
             source.url,

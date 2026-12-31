@@ -44,6 +44,16 @@ Open **Settings → Providers → Usage sources → Add source → CLIProxyAPI h
 
 If Claude threads run through the hub, also [set it up to keep Claude's prompt cache](./providers-claude.md#openrouter-and-local-routers).
 
+Expired hub logins stay visible as **Needs sign-in**. Choose **Sign in**, open the sign-in page, and use the same account. When prompted, paste the final callback URL and choose **Finish sign-in**, even if the callback page did not load; this also works with a remote hub. For a device-code sign-in, approve the displayed code and choose **Check sign-in**. Reauthentication requires permission to manage providers and a hub with the v8 targeted sign-in API. The existing account and its routing settings are preserved.
+
+Turn on **Spend soonest reset first** for a hub to spend the account whose weekly quota resets soonest first, so usage is not lost at reset. After every usage check T3 Code rewrites each account's hub priority; the hub sends new conversations to the highest-priority account it can use, and the next one takes over when it runs out or cools down. A spent session window only takes an account out until it refills. Works with any `routing.strategy`; turn on `routing.session-affinity` to keep a conversation on one account. While on, T3 Code replaces any priorities set on the hub's accounts; turning it off or removing the hub resets them. If T3 Code stops, the last priorities stay in place.
+
+Hub accounts on the Usage page show their current routing weight and priority. Save a manual override to keep it across refreshes, or choose **Automatic** to return the account to T3's policy. Zero weight excludes an account when the hub uses `weighted-round-robin`; higher priorities are selected before lower ones, and weights distribute traffic within a priority. Keep session affinity enabled to preserve conversations.
+
+For balanced spending, set `balancedQuotaRouting: true` and `routeBySoonestReset: false` on the hub. This requires `weighted-round-robin`. New conversations are weighted by remaining allowance divided by time until its reset. Accounts with exhausted or unreadable quota are excluded. T3 clears an old quota cooldown only after a fresh usage check confirms that the account's reported session and weekly windows have room; other cooldowns remain intact.
+
+Available Claude and Codex usage resets appear with each hub account. Review which allowance the reset refills before confirming redemption. A successful redemption refreshes the account and clears its hub quota cooldown. Only one T3 environment should manage a hub's routing.
+
 ## Connect an HTTP quota source
 
 Open **Settings → Providers → Usage sources → Add source → HTTP quota source** (**Add usage source** on mobile) with a GET endpoint (and optional bearer token) returning:

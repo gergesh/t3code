@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { useServerConfigs } from "../../state/entities";
 import { Button } from "../ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import { Menu, MenuCheckboxItem, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { UsageLimitSourceDialog, type UsageSourceTarget } from "./AddUsageLimitSourceDialog";
 import {
   RemoveSettingsItemDialog,
@@ -107,6 +107,32 @@ export function UsageProviderSettings({
               }
               enabled={source.enabled}
               readOnly={readOnly}
+              menuItems={
+                source.kind === "cliproxy" ? (
+                  <MenuCheckboxItem
+                    variant="switch"
+                    className="max-w-72"
+                    checked={source.routeBySoonestReset === true}
+                    onCheckedChange={(checked) =>
+                      updateSettings({
+                        usageLimitSources: { [id]: { ...source, routeBySoonestReset: checked } },
+                      })
+                    }
+                  >
+                    <span className="grid py-0.5">
+                      <span>
+                        <T>Spend soonest reset first</T>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        <T>
+                          Sets the hub's account priorities so the account whose weekly quota resets
+                          soonest takes every new conversation until it runs out.
+                        </T>
+                      </span>
+                    </span>
+                  </MenuCheckboxItem>
+                ) : null
+              }
               onEnabledChange={(enabled) =>
                 updateSettings({ usageLimitSources: { [id]: { ...source, enabled } } })
               }
