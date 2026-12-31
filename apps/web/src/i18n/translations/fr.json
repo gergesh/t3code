@@ -43119,5 +43119,99 @@
   "9e73a818e5311445": "Sort Active by latest message",
   "9b7de01a924c4a9b": "Reset Active sort to default",
   "5dd63b7859273e86": "Order Active by the last message you sent instead of a position you drag. Applies while the Working section is off.",
-  "fc73223aa90af687": "order inbox sidebar threads last message sent drag reorder"
+  "fc73223aa90af687": "order inbox sidebar threads last message sent drag reorder",
+  "48340d313b1ee61e": "Browse folders",
+  "d19851bfc37024a5": "Connect to an environment to browse its folders.",
+  "4ed4f6f3063392ac": "This folder is too large to sort by size or date, so it is listed by name.",
+  "0bf4e1de7a8666bf": "Could not revoke the link",
+  "25b35084075fd21d": "Shared folders",
+  "db8b7d3091f04929": "Folders anyone with a link can browse and download, read-only. Hidden files are never served.",
+  "c560a72510d9539a": "No folders are shared. Open a folder in Browse folders and choose Share folder.",
+  "e82241402ee77dc8": [
+    "Shared ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "39ee05286a29618f": "Never expires",
+  "893f9cf8e723223e": [
+    "Expired ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5827fc8628c435a6": [
+    "Expires ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "7577e150a2ccaba3": "Until I revoke it",
+  "51bc0e376d49308f": "1 hour",
+  "e2eda3619661f16f": "1 day",
+  "49bb7f81c1487d65": "Share this folder",
+  "6367e11f587e06bb": "Anyone with the link can browse and download this folder and its subfolders, with no account. Hidden files stay private, and guests can only read. You can revoke the link in Settings, under Sharing & access.",
+  "2bc9ae08490babe2": "Link ready. This is the only time it is shown.",
+  "9ddf5f6cd7127434": "This address only works on this computer. Pick one your guests can reach, such as your Tailscale or T3 Connect address.",
+  "090a0335f6c10d6a": "Link works for",
+  "7c4bc288cfb8e392": "Size",
+  "d1358a12d37ed061": "Modified",
+  "f98de901dc2aa1a0": "Clipboard API is unavailable while copying the folder link.",
+  "6e6ea7b51b9eb88e": "Failed to copy the folder link to the clipboard.",
+  "768fb13495c5d8eb": "Address this app is connected through",
+  "1e73da30a922cc33": "Could not share this folder.",
+  "85a52700c61c0ced": "Address",
+  "87985179ed88dc56": "Folder link",
+  "80a7f06f8ece7a72": "Link duration",
+  "31508bb572ccc651": "Home folder",
+  "3b89afbe41e33667": "Folder path",
+  "49dc40e7a978756a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Managed folder shares ",
+          [
+            "count"
+          ],
+          " time"
+        ],
+        "other": [
+          "Managed folder shares ",
+          [
+            "count"
+          ],
+          " times"
+        ]
+      }
+    ]
+  ],
+  "44b55a63450fa5af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Tried to manage folder shares ",
+          [
+            "count"
+          ],
+          " time"
+        ],
+        "other": [
+          "Tried to manage folder shares ",
+          [
+            "count"
+          ],
+          " times"
+        ]
+      }
+    ]
+  ],
+  "7452dcfdeb2a40cb": "Hidden files",
+  "6290309ab782ed98": "Share folder"
 }

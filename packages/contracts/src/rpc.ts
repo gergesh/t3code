@@ -255,6 +255,16 @@ import {
   GuestShareCreateResult,
   GuestShareListResult,
 } from "./guestShare.ts";
+import {
+  FolderListError,
+  FolderListInput,
+  FolderListResult,
+  FolderShareCreateInput,
+  FolderShareCreateResult,
+  FolderShareError,
+  FolderShareListResult,
+  FolderShareRevokeInput,
+} from "./folderShare.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
 import {
   PullRequestActionInput,
@@ -764,6 +774,10 @@ export const WS_METHODS = {
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
   guestShareCreate: "guestShare.create",
   guestShareList: "guestShare.list",
+  foldersList: "folders.list",
+  folderSharesCreate: "folderShares.create",
+  folderSharesList: "folderShares.list",
+  folderSharesRevoke: "folderShares.revoke",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
 
@@ -2874,6 +2888,29 @@ const WsGuestShareListRpc = Rpc.make(WS_METHODS.guestShareList, {
   error: Schema.Union([OrchestrationV2GetShellSnapshotError, EnvironmentAuthorizationError]),
 });
 
+const WsFoldersListRpc = Rpc.make(WS_METHODS.foldersList, {
+  payload: FolderListInput,
+  success: FolderListResult,
+  error: Schema.Union([FolderListError, EnvironmentAuthorizationError]),
+});
+
+const WsFolderSharesCreateRpc = Rpc.make(WS_METHODS.folderSharesCreate, {
+  payload: FolderShareCreateInput,
+  success: FolderShareCreateResult,
+  error: Schema.Union([FolderShareError, EnvironmentAuthorizationError]),
+});
+
+const WsFolderSharesListRpc = Rpc.make(WS_METHODS.folderSharesList, {
+  payload: Schema.Struct({}),
+  success: FolderShareListResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsFolderSharesRevokeRpc = Rpc.make(WS_METHODS.folderSharesRevoke, {
+  payload: FolderShareRevokeInput,
+  error: Schema.Union([FolderShareError, EnvironmentAuthorizationError]),
+});
+
 const WsSecretsAnswerRequestRpc = Rpc.make(WS_METHODS.secretsAnswerRequest, {
   payload: SecretRequestAnswerInput,
   error: Schema.Union([SecretRequestError, EnvironmentAuthorizationError]),
@@ -2945,6 +2982,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersBindProjectRpc,
   WsGuestShareCreateRpc,
   WsGuestShareListRpc,
+  WsFoldersListRpc,
+  WsFolderSharesCreateRpc,
+  WsFolderSharesListRpc,
+  WsFolderSharesRevokeRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,
