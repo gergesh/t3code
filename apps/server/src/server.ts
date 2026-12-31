@@ -192,6 +192,8 @@ import * as VcsProvisioningService from "./vcs/VcsProvisioningService.ts";
 import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
 import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
+import * as JjLayers from "./jj/JjLayers.ts";
+import { makeMarkLinkedCheckout } from "./project/linkedCheckout.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
 import * as PullRequestReadCache from "./pullRequest/PullRequestReadCache.ts";
@@ -488,7 +490,9 @@ const layerPlatformServices = DocumentText.layer.pipe(
 
 const layerPersistence = Layer.empty.pipe(Layer.provideMerge(SqlitePersistence.layerConfig));
 
-const layerVcsDriverRegistry = VcsDriverRegistry.layer.pipe(Layer.provide(VcsProjectConfig.layer));
+const layerVcsDriverRegistry = JjLayers.withJjDriver(JjLayers.layerVcsDriverRegistry)(
+  VcsDriverRegistry.layer.pipe(Layer.provide(VcsProjectConfig.layer)),
+);
 
 const layerSourceControlProviderRegistry = SourceControlProviderRegistry.layer.pipe(
   Layer.provideMerge(SourceControlBuiltInDrivers.layer),
@@ -500,8 +504,10 @@ const layerRepositoryIdentityResolver = Layer.effect(
   RepositoryIdentityResolver.RepositoryIdentityResolver,
   Effect.gen(function* () {
     const registry = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+    const markLinkedCheckout = yield* makeMarkLinkedCheckout;
     return yield* RepositoryIdentityResolver.make({
-      refine: Effect.fn(function* (identity: RepositoryIdentity) {
+      refine: Effect.fn(function* (resolved: RepositoryIdentity) {
+        const identity = yield* markLinkedCheckout(resolved);
         const claimed = identity.provider !== undefined && identity.provider !== "unknown";
         for (const { kind } of sourceControlDefinitions.definitions) {
           // A host refines only identities it claimed or no host did, so others stay unloaded.
@@ -553,12 +559,13 @@ const layerGit = Layer.empty.pipe(
   Layer.provideMerge(GitVcsDriver.layer),
 );
 
-const layerGitWorkflow = GitWorkflowService.layer.pipe(
-  Layer.provideMerge(layerVcsDriverRegistry),
-  Layer.provideMerge(layerGit),
-);
+const layerGitWorkflow = JjLayers.withJjWorkflow(JjLayers.layerGitWorkflowService)(
+  GitWorkflowService.layer,
+).pipe(Layer.provideMerge(layerVcsDriverRegistry), Layer.provideMerge(layerGit));
 
-const layerSourceControlRepositoryService = SourceControlRepositoryService.layer.pipe(
+const layerSourceControlRepositoryService = JjLayers.withJjDriver(
+  JjLayers.layerSourceControlRepositoryService,
+)(SourceControlRepositoryService.layer).pipe(
   Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerSourceControlProviderRegistry),
 );
@@ -567,12 +574,11 @@ const layerProjectCloneTracker = ProjectCloneTracker.layer.pipe(
   Layer.provide(layerSourceControlRepositoryService),
 );
 
-const layerKnownWorkspaces = KnownWorkspaces.layer.pipe(
-  Layer.provide(ProjectStore.layer),
-  Layer.provide(GitVcsDriver.layer),
-);
+const layerKnownWorkspaces = JjLayers.withJjDriver(JjLayers.layerKnownWorkspaces)(
+  KnownWorkspaces.layer,
+).pipe(Layer.provide(ProjectStore.layer), Layer.provide(GitVcsDriver.layer));
 
-const layerReview = ReviewService.layer.pipe(
+const layerReview = JjLayers.withJjDriver(JjLayers.layerReviewService)(ReviewService.layer).pipe(
   Layer.provideMerge(layerKnownWorkspaces),
   Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerVcsDriverRegistry),
@@ -602,7 +608,9 @@ const layerVcs = Layer.empty.pipe(
   ),
 );
 
-const layerCheckpointStore = CheckpointStore.layer.pipe(Layer.provide(layerVcsDriverRegistry));
+const layerCheckpointStore = JjLayers.withJjDriver(JjLayers.layerCheckpointStore)(
+  CheckpointStore.layer,
+).pipe(Layer.provide(layerVcsDriverRegistry));
 
 const layerPortScanner = PortScanner.layer.pipe(
   Layer.provide(ProcessRunner.layer),
