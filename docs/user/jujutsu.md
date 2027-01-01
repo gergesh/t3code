@@ -17,6 +17,31 @@ A worktree thread in a jj project gets its own jj workspace, next to where Git w
 workspace starts without a bookmark; your first commit or push creates one with the thread's branch
 name. Idle workspaces are cleaned up with the same rules as worktrees (Settings → Storage).
 
+### Files that can be rebuilt
+
+Mark the ignore rules for dependencies, build output and caches in `.gitignore`:
+
+```gitignore
+# jw:trash
+node_modules
+dist
+
+.env.local
+```
+
+A `# jw:trash` section ends at the next blank line. On Linux, T3 Code then:
+
+- deletes those files from a worktree about a minute after all its threads settle, unless a terminal,
+  session or other program still uses it. Threads that were settled earlier follow in the background.
+  This also works in Git worktrees.
+- copies them back from the project folder when you reopen the thread, and runs the project's setup
+  action. Setup is skipped if an ignored file, such as `.env.local`, differs from the project
+  folder's, because setup actions often copy those files over.
+- keeps a worktree that cleanup would delete if it holds any other ignored file that the project
+  folder has no identical copy of.
+
+Without the marker nothing changes. Only worktrees in T3 Code's own worktree folder are touched.
+
 ### Virtual workspaces (beta, Linux)
 
 With **Settings → Labs → Virtual Jujutsu workspaces** on, a new worktree thread opens a mounted
@@ -25,7 +50,15 @@ quickly and takes little space however large the project is. Agents, editors, bu
 like any folder, and everything written there is recorded in the repository as it happens.
 
 Ignored files, such as `.env`, build output and `node_modules`, are not recorded. They take up real
-space in T3 Code's data folder and are deleted with the workspace. Package managers can't link files
+space in T3 Code's data folder and are deleted with the workspace.
+
+If the project marks [files that can be rebuilt](#files-that-can-be-rebuilt) and T3 Code's data folder
+is on the same btrfs disk, a new workspace starts with the project folder's dependencies, sharing their
+disk space, and with its other ignored files, such as `.env.local`. Settling the thread then removes the
+workspace, and reopening it brings back the same change with its edits and its own ignored files. The
+workspace stays if something in it would be lost, such as a repository cloned into it.
+
+Otherwise a workspace starts without them. Package managers can't link files
 from their cache into a virtual workspace, so an install writes a full copy of the dependencies. For
 Bun on btrfs, T3 Code makes that copy share the cache's disk space shortly afterwards, if
 `jjfsd-share` is installed too.
