@@ -486,7 +486,7 @@ export function installMovedThreadDrafts(): () => void {
  * Opens a queued message in the composer, in a draft of its own; the edit ends by itself if the
  * run starts.
  */
-export function beginQueuedRunEdit(ref: ThreadRef, edit: QueuedRunEdit) {
+export function beginQueuedRunEdit(ref: ThreadRef, edit: QueuedRunEdit, onClosed?: () => void) {
   const key = threadKey(ref);
   if (isQueuedRunEditSaving(ref)) return;
   // Only Save or Cancel ends an edit, so asking again, from its own row or another message's,
@@ -516,6 +516,7 @@ export function beginQueuedRunEdit(ref: ThreadRef, edit: QueuedRunEdit) {
       ),
     }),
     onRunLeftQueue: (_key, left) => exitQueuedRunEdit(ref, left),
+    onClosed,
   });
 }
 

@@ -324,6 +324,7 @@ import {
   OrchestrationV2GetNativeChildWorkError,
   OrchestrationV2MoveCommandToBackgroundError,
   OrchestrationV2StopWorkflowError,
+  OrchestrationV2WithdrawSteerError,
   OrchestrationV2ForceStopThreadError,
   OrchestrationV2DispatchCommandError,
   OrchestrationV2GetShellSnapshotError,
@@ -2615,6 +2616,12 @@ const WsOrchestrationV2MoveCommandToBackgroundRpc = Rpc.make(
   },
 );
 
+const WsOrchestrationV2WithdrawSteerRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.withdrawSteer, {
+  payload: OrchestrationV2RpcSchemas.withdrawSteer.input,
+  success: OrchestrationV2RpcSchemas.withdrawSteer.output,
+  error: Schema.Union([OrchestrationV2WithdrawSteerError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2StopWorkflowRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.stopWorkflow, {
   payload: OrchestrationV2RpcSchemas.stopWorkflow.input,
   success: OrchestrationV2RpcSchemas.stopWorkflow.output,
@@ -3247,6 +3254,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetNativeChildWorkRpc,
   WsOrchestrationV2StopWorkflowRpc,
   WsOrchestrationV2MoveCommandToBackgroundRpc,
+  WsOrchestrationV2WithdrawSteerRpc,
   WsOrchestrationV2ForceStopThreadRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,

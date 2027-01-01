@@ -2736,6 +2736,38 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
+  it.effect.each(["cancelled", "delivered"] as const)(
+    "takes back a steer only if OpenCode had not read it (%s)",
+    (receipt) =>
+      Effect.gen(function* () {
+        const { harness, thread } = yield* openResumed([
+          ...promptSeq(),
+          execStart(),
+          ...steerSeq(STEER_ID, "follow up"),
+          ...req("session.inbox.cancel", { sessionID: SESSION, inboxID: STEER_ID }),
+          receipt === "delivered"
+            ? delivered(STEER_ID)
+            : ev("session.inbox.cancelled", { sessionID: SESSION, inboxID: STEER_ID }),
+          ...(receipt === "cancelled" ? steerSeq(`${STEER_ID}:1`, "better") : []),
+          ...(receipt === "cancelled" ? [delivered(`${STEER_ID}:1`)] : []),
+          execOk(),
+        ]);
+        const turn = yield* thread.startTurn("hi");
+        const messageId = yield* turn.steer("follow up");
+        const withdrawn = yield* harness.session.withdrawSteer!({
+          providerThread: thread.currentProviderThread(),
+          messageId,
+        });
+        assert.equal(withdrawn, receipt === "cancelled");
+        if (withdrawn) yield* turn.steer("better", { messageId });
+        assert.equal((yield* turn.awaitTerminal()).status, "completed");
+        assert.deepEqual(
+          harness.eventsOf("steer.updated").map((e) => e.status),
+          withdrawn ? ["pending", "pending", "completed"] : ["pending", "completed"],
+        );
+      }),
+  );
+
   it.effect("keeps a steer accepted when moving a Code Mode script fails", () =>
     Effect.gen(function* () {
       const script = toolOk("call-script", "execute", { code: "work()" }, [

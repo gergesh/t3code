@@ -141,6 +141,20 @@ export function threadSteersDuringCompaction(
   );
 }
 
+/** The running turn's provider can give back a steer the agent has not read. */
+export function threadCanWithdrawSteers(
+  projection: (ProviderSessionSource & Pick<Projection, "turnItems">) | null | undefined,
+): boolean {
+  if (projection == null) return false;
+  const activeRun = resolveActiveThreadRun(projection);
+  return (
+    activeRun !== null &&
+    resolveThreadProviderSession(projection, activeRun)?.capabilities.turns
+      .supportsSteerWithdrawal === true &&
+    !runStopRequested(projection, activeRun.id)
+  );
+}
+
 function supportsSteering(turns: OrchestrationV2ProviderCapabilities["turns"]): boolean {
   return (
     turns.supportsActiveSteering ||

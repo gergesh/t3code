@@ -799,6 +799,7 @@ function makeReplayQueryRunner(
           replayEffect(() => {
             assertNextOutboundFrame({ type: "query.stop_task", taskId });
           }),
+        cancelQueuedMessage: () => Effect.die("unexpected steer withdrawal in replay"),
         backgroundTasks: (toolUseId) =>
           replayEffect(() => {
             assertNextOutboundFrame({ type: "query.background_tasks", toolUseId });

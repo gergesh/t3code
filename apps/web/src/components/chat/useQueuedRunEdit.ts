@@ -1,6 +1,10 @@
 import { getMessages, useMessages, msg } from "gt-react";
 import { trimMessageText } from "@t3tools/shared/model";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -67,6 +71,7 @@ import {
   threadEnvironment,
 } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { steerWithdrawal } from "../../state/withdrawnSteer";
 import { useSendQueuedRun } from "./useSendQueuedRun";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import type { ChatComposerHandle } from "./ChatComposer";
@@ -341,7 +346,12 @@ export function useQueuedRunEdit(input: {
   const isSaveInFlight = () => editKey in appAtomRegistry.get(queuedRunEdits.savingAtom);
 
   // `resume` reopens an edit whose draft outlived it, keeping what the draft holds.
-  const openEdit = (request: EditQueuedRunRequest, resume: boolean) => {
+  const openEdit = (
+    request: EditQueuedRunRequest,
+    resume: boolean,
+    withdrawnSteer?: { readonly projection: ThreadStructure },
+  ) => {
+    const source = withdrawnSteer?.projection ?? serverProjection;
     if (activeThreadId === null || isSaveInFlight()) return;
     const target = queuedRunEditDraftId(routeThreadRef, request.runId);
     const savedDraft = useComposerDraftStore.getState().getComposerDraft(target);
@@ -354,14 +364,14 @@ export function useQueuedRunEdit(input: {
     // Only Save or Cancel ends an edit; opening another would drop what was typed.
     if (editing !== null && editing.runId !== request.runId) return;
     const sentText = stripAttachmentOnlyBootstrapPrompt(request.text);
-    const message = serverProjection?.messages.find((message) => message.id === request.messageId);
+    const message = source?.messages.find((message) => message.id === request.messageId);
     const context = message?.context;
     const referenced = new Set(collectInlineContextIds(sentText));
     const hydrated = hydrateQueuedEditContext({ threadId: activeThreadId, sentText, context });
-    const run = serverProjection?.runs.find((run) => run.id === request.runId);
+    const run = source?.runs.find((run) => run.id === request.runId);
     const followsThreadSelection = message?.followsThreadSelection === true;
     const originalModelSelection = followsThreadSelection
-      ? serverProjection?.thread.modelSelection
+      ? source?.thread.modelSelection
       : run?.modelSelection;
     if (!resume) {
       const store = useComposerDraftStore.getState();
@@ -415,6 +425,7 @@ export function useQueuedRunEdit(input: {
         originalContextRecords,
         originalPreviewAnnotations: hydrated.originalPreviewAnnotations,
         lossyAnnotationIds: hydrated.lossyAnnotationIds,
+        ...(withdrawnSteer === undefined ? {} : { steersWhenClosed: true as const }),
       },
       {
         runs: makeQueuedRunsAtom({
@@ -426,6 +437,9 @@ export function useQueuedRunEdit(input: {
               get(environmentThreadDetails.quietThreadAtom(threadRef))?.projection.runs ?? null,
           ),
         }),
+        ...(withdrawnSteer === undefined
+          ? {}
+          : { onClosed: () => void steerWithdrawal.steerAgain(threadRef, request.runId) }),
         // The run started or was cancelled from another client. A changed
         // edit moves into the thread's own draft when that draft is empty;
         // otherwise it is dropped. Edits outlive navigation, so the toast is
@@ -472,6 +486,45 @@ export function useQueuedRunEdit(input: {
     if (!resume) focusComposerSoon();
   };
   const beginEdit = useStableCallback((request: EditQueuedRunRequest) => openEdit(request, false));
+  const openWithdrawnSteer = useStableCallback(
+    (request: EditQueuedRunRequest, projection: ThreadStructure) =>
+      openEdit(request, false, { projection }),
+  );
+  const editSteer = useStableCallback(async (messageId: MessageId) => {
+    if (activeThreadId === null) return;
+    const blocked = queuedRunEditBlockedReason(
+      { openQuestionCount, otherEditOpen: editing !== null },
+      m,
+    );
+    if (blocked !== null) {
+      toastManager.add({ type: "info", title: blocked });
+      return;
+    }
+    const threadRef = { environmentId, threadId: activeThreadId };
+    const result = await steerWithdrawal.queue(threadRef, messageId);
+    if (result._tag === "Failure") {
+      if (isAtomCommandInterrupted(result)) return;
+      toastManager.add({
+        type: "error",
+        title: m(msg("Could not edit the steer")),
+        description:
+          errorDisplayMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+      });
+      return;
+    }
+    const { runId, projection } = result;
+    const message = projection?.messages.find((candidate) => candidate.id === messageId);
+    if (projection === null || message === undefined) return;
+    // The user left the thread, or opened another edit, while the provider answered.
+    if (currentRouteThreadKeyRef.current !== editKey || queuedRunEdits.get(editKey) !== null) {
+      await steerWithdrawal.steerAgain(threadRef, runId);
+      return;
+    }
+    openWithdrawnSteer(
+      { runId, messageId, text: message.text, attachments: message.attachments },
+      projection,
+    );
+  });
   const resumeEdit = useStableCallback((request: EditQueuedRunRequest) => openEdit(request, true));
 
   // The open edit lives in memory but its draft is saved, so after a reload or crash only the
@@ -708,6 +761,7 @@ export function useQueuedRunEdit(input: {
       promptRef.current = "";
       composerRef.current?.resetCursorState();
     }
+    if (editing.steersWhenClosed) return;
     // A plain submit means "Update queued message"; only the opposite-action shortcut or
     // modifier-click asks to steer, as it does for a new follow-up.
     if (submission?.submissionIntent === "alternate" && submission.dispatchMode === "steer") {
@@ -723,6 +777,7 @@ export function useQueuedRunEdit(input: {
     editingAttachments,
     removedEditingAttachments,
     beginEdit,
+    editSteer,
     cancelEdit,
     canMoveEditToStash,
     removeEditedRun,

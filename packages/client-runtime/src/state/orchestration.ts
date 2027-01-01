@@ -264,6 +264,10 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       label: "environment-data:orchestration:move-command-to-background",
       tag: ORCHESTRATION_V2_WS_METHODS.moveCommandToBackground,
     }),
+    withdrawSteer: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:orchestration:withdraw-steer",
+      tag: ORCHESTRATION_V2_WS_METHODS.withdrawSteer,
+    }),
     forceStopThread: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:orchestration:force-stop-thread",
       tag: ORCHESTRATION_V2_WS_METHODS.forceStopThread,

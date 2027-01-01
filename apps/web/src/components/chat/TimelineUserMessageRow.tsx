@@ -4,6 +4,17 @@ import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
+import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import { threadCanWithdrawSteers } from "@t3tools/client-runtime/state/thread-workflows";
+import { useThreadStructureValue } from "../../state/entities";
+import { orchestrationEnvironment } from "../../state/orchestration";
+import { steerWithdrawal } from "../../state/withdrawnSteer";
+import { toastManager } from "../ui/toast";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { findRevealRef } from "./markdownFindContext";
 import {
@@ -53,6 +64,7 @@ import {
   MonitorUpIcon,
   Redo2Icon,
   PencilIcon,
+  XIcon,
   LinkIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -1151,6 +1163,13 @@ function UserTimelineRow({
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
         )}
+        {ctx.onEditSteer !== undefined && isUnreadSteer(row) && (
+          <UnreadSteerActions
+            messageId={row.message.id}
+            // A guest's message must stay their words.
+            onEdit={row.message.context?.guest === undefined ? ctx.onEditSteer : undefined}
+          />
+        )}
         {copyText && (
           <MessageCopyButton
             text={contextClipboardFragment ? copyText : plainText}
@@ -1487,6 +1506,84 @@ function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: 
       {problem ? <span aria-hidden="true">·</span> : null}
       {problem}
     </SharedTooltipTrigger>
+  );
+}
+
+const isUnreadSteer = (row: Extract<TimelineRow, { kind: "message" }>) =>
+  // `continuesSteer` only merges the labels of grouped steers; each has its own actions.
+  resolveUserMessageDelivery({
+    intent: row.message.inputIntent,
+    status: row.projectedItem?.item.status,
+    continuesSteer: false,
+  })?.state === "unread";
+
+/** Takes back a steer the agent has not read, where its provider can. */
+function UnreadSteerActions({
+  messageId,
+  onEdit,
+}: {
+  messageId: MessageId;
+  onEdit: ((messageId: MessageId) => Promise<void>) | undefined;
+}) {
+  const { threadRef, activeThreadEnvironmentId } = use(TimelineRowCtx);
+  const gt = useGT();
+  const m = useMessages();
+  const [busy, setBusy] = useState(false);
+  const supported = useThreadStructureValue(threadRef, threadCanWithdrawSteers);
+  const permitted = useAtomValue(
+    orchestrationEnvironment.withdrawSteer.permissionAtom(activeThreadEnvironmentId),
+  );
+  if (threadRef === null || !supported || !permitted) return null;
+  const run = async (action: () => Promise<void> | void) => {
+    setBusy(true);
+    await action();
+    setBusy(false);
+  };
+  const cancel = async () => {
+    const result = await steerWithdrawal.cancel(threadRef, messageId);
+    if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
+    toastManager.add({
+      type: "error",
+      title: gt`Could not cancel the steer`,
+      description:
+        errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`An error occurred.`,
+    });
+  };
+  return (
+    <>
+      {onEdit && (
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => void run(() => onEdit(messageId))}
+              aria-label={gt`Edit steer`}
+            />
+          }
+          label={gt`Edit steer`}
+        >
+          <PencilIcon className="size-3" />
+        </SharedTooltipTrigger>
+      )}
+      <SharedTooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void run(cancel)}
+            aria-label={gt`Cancel steer`}
+          />
+        }
+        label={gt`Cancel steer`}
+      >
+        <XIcon className="size-3" />
+      </SharedTooltipTrigger>
+    </>
   );
 }
 

@@ -418,6 +418,8 @@ export const OrchestrationV2TurnCapabilities = Schema.Struct({
   activeSteeringAcceptsAttachments: Schema.optional(Schema.Boolean),
   // Only where a steer leaves a running automatic compaction intact; otherwise clients queue.
   activeSteeringDuringCompaction: Schema.optional(Schema.Boolean),
+  // A steer the agent has not read can be taken back, to edit or cancel it.
+  supportsSteerWithdrawal: Schema.optional(Schema.Boolean),
   supportsSteeringByInterruptRestart: Schema.Boolean,
   supportsQueuedMessages: Schema.Boolean,
   terminalStatusQuality: Schema.Literals(["strong", "weak", "none"]),
@@ -4653,6 +4655,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
   moveCommandToBackground: "orchestration.moveCommandToBackground",
+  withdrawSteer: "orchestration.withdrawSteer",
   forceStopThread: "orchestration.forceStopThread",
   getTurnItem: "orchestration.getTurnItem",
   launchThread: "orchestration.launchThread",
@@ -5259,6 +5262,43 @@ export class OrchestrationV2MoveCommandToBackgroundError extends Schema.TaggedEr
   }
 }
 
+export const OrchestrationV2WithdrawSteerInput = Schema.Struct({
+  threadId: ThreadId,
+  messageId: MessageId,
+  /** `queue` keeps it as the thread's queued message, so it can be edited; `cancel` drops it. */
+  outcome: Schema.Literals(["queue", "cancel"]),
+});
+export type OrchestrationV2WithdrawSteerInput = typeof OrchestrationV2WithdrawSteerInput.Type;
+
+export const OrchestrationV2WithdrawSteerResult = Schema.Struct({
+  /** The queued run that holds the message now, already cancelled for `cancel`. */
+  runId: RunId,
+});
+export type OrchestrationV2WithdrawSteerResult = typeof OrchestrationV2WithdrawSteerResult.Type;
+
+export class OrchestrationV2WithdrawSteerError extends Schema.TaggedError<OrchestrationV2WithdrawSteerError>()(
+  "OrchestrationV2WithdrawSteerError",
+  {
+    threadId: ThreadId,
+    messageId: MessageId,
+    reason: Schema.Literals(["already-read", "unsupported", "unavailable", "failed"]),
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    switch (this.reason) {
+      case "already-read":
+        return "The agent already has this message.";
+      case "unsupported":
+        return "This provider cannot take back a message it was sent.";
+      case "unavailable":
+        return "This message has no live provider session.";
+      case "failed":
+        return "Failed to take back the message.";
+    }
+  }
+}
+
 export const OrchestrationV2ForceStopThreadInput = Schema.Struct({
   threadId: ThreadId,
   /** The run the user saw ignore Stop; Force stop refuses once a newer run has started. */
@@ -5557,6 +5597,10 @@ export const OrchestrationV2RpcSchemas = {
   moveCommandToBackground: {
     input: OrchestrationV2MoveCommandToBackgroundInput,
     output: Schema.Void,
+  },
+  withdrawSteer: {
+    input: OrchestrationV2WithdrawSteerInput,
+    output: OrchestrationV2WithdrawSteerResult,
   },
   forceStopThread: {
     input: OrchestrationV2ForceStopThreadInput,

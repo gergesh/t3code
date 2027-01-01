@@ -414,6 +414,7 @@ import {
   resolveWorkspaceRelativeFilePath,
 } from "../files/filePath";
 import { useForkFromRun } from "./useForkFromRun";
+import { UnreadSteerActions } from "./UnreadSteerActions";
 import { resolveUserMessageIntentBadge } from "./userMessageIntentBadge";
 import {
   fileChipClipboardPath,
@@ -3148,6 +3149,21 @@ function renderFeedEntry(
                 >
                   <SymbolView name="pencil" size={14} tintColor={iconSubtleColor} />
                 </Pressable>
+              ) : null}
+              {resolveUserMessageDelivery({
+                intent: message.inputIntent,
+                status: message.projectedItem?.item.status,
+                // Grouped steers share one label, but each has its own actions.
+                continuesSteer: false,
+              })?.state === "unread" ? (
+                <UnreadSteerActions
+                  target={scopeThreadRef(props.environmentId, props.threadId)}
+                  messageId={message.id}
+                  canEdit={
+                    props.onEditPendingMessage !== null && presentation.attribution !== "guest"
+                  }
+                  tintColor={iconSubtleColor}
+                />
               ) : null}
               {renderedText.trim().length > 0 ? (
                 <UserMessageCopyButton

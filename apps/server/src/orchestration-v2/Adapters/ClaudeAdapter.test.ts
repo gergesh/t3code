@@ -5433,6 +5433,46 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("takes back an unread steer, which can be sent again under a new uuid", () =>
+    Effect.gen(function* () {
+      const cancelled: string[] = [];
+      const started = new Set<string>();
+      const h = yield* makeClaudeHarness({
+        query: {
+          onCancelQueuedMessage: (uuid) =>
+            Effect.sync(() => {
+              cancelled.push(uuid);
+              return !started.has(uuid);
+            }),
+        },
+      });
+      const turn = yield* h.startTurn("Run the slow build.");
+      const messageId = MessageId.make("message-steer");
+      const withdraw = h.harness.session.withdrawSteer!({
+        providerThread: turn.providerThread,
+        messageId,
+      });
+      yield* h.steerTurn(turn, "Steer", { messageId });
+      assert.isTrue(yield* withdraw);
+      assert.isFalse(yield* withdraw);
+
+      yield* h.steerTurn(turn, "Better steer", { messageId });
+      const resent = h.claude.promptUuid(2);
+      assert.notEqual(resent, h.claude.promptUuid(1));
+      started.add(resent);
+      assert.isFalse(yield* withdraw);
+      assert.deepEqual(cancelled, [h.claude.promptUuid(1), resent]);
+
+      yield* h.claude.emitAndWait(F.commandLifecycle(resent, "started"));
+      yield* h.claude.emitAndWait(F.result({ result: "Done.", userMessageUuid: resent }));
+      assert.equal((yield* h.awaitTerminal(1)).status, "completed");
+      assert.deepEqual(
+        h.harness.eventsOf("steer.updated").map((e) => e.status),
+        ["pending", "pending", "completed"],
+      );
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   it.effect.each([
     { reason: "completed", status: "completed" },
     // A cancelled approval, once Claude has read both steers.

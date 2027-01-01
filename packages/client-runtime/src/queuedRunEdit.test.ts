@@ -66,6 +66,28 @@ describe("makeQueuedRunEditStore", () => {
     expect(store.get("env:thread")).toBeNull();
   });
 
+  it("reports a cancelled or saved edit as closed, but not one whose run left the queue", () => {
+    const { registry, runs, store } = setup();
+    let closed = 0;
+    const begin = () =>
+      store.begin(
+        "env:thread",
+        { runId: RUN, text: "draft" },
+        { runs, onRunLeftQueue: () => {}, onClosed: () => closed++ },
+      );
+    begin();
+    store.end("env:thread");
+    expect(closed).toBe(1);
+    begin();
+    store.startSave("env:thread")?.(false);
+    expect(closed).toBe(1);
+    store.startSave("env:thread")?.(true);
+    expect(closed).toBe(2);
+    begin();
+    registry.set(runs, []);
+    expect(closed).toBe(2);
+  });
+
   it("holds the exit during a save and replays it when the save fails", () => {
     const { registry, runs, store, exits, begin } = setup();
     begin();

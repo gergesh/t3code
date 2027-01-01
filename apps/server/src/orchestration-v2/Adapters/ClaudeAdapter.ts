@@ -1134,7 +1134,8 @@ async function sendClaudeControlRequest(
       | "list_permission_rules"
       | "rename_session"
       | "mcp_authenticate"
-      | "mcp_oauth_callback_url";
+      | "mcp_oauth_callback_url"
+      | "cancel_async_message";
     readonly [key: string]: unknown;
   },
 ): Promise<unknown> {
@@ -1446,10 +1447,16 @@ export type ClaudeAgentSdkProtocolLogEvent =
   | {
       readonly direction: "outgoing";
       readonly stage: "decoded";
-      readonly payload: {
-        readonly type: "query.background_tasks";
-        readonly toolUseId: string;
-      };
+      readonly payload:
+        | {
+            readonly type: "query.cancel_async_message";
+            readonly messageUuid: string;
+            readonly cancelled: boolean;
+          }
+        | {
+            readonly type: "query.background_tasks";
+            readonly toolUseId: string;
+          };
     }
   | {
       readonly direction: "outgoing";
@@ -2605,6 +2612,24 @@ export const makeClaudeQueryRunner = (
                 direction: "outgoing",
                 stage: "decoded",
                 payload: { type: "query.stop_task", taskId },
+              }),
+            ),
+          ),
+        cancelQueuedMessage: (uuid) =>
+          Effect.tryPromise({
+            try: () =>
+              sendClaudeControlRequest(queryRuntime, {
+                subtype: "cancel_async_message",
+                message_uuid: uuid,
+              }),
+            catch: (cause) => queryRunnerError(cause, "cancelQueuedMessage"),
+          }).pipe(
+            Effect.map((reply) => Predicate.isObject(reply) && reply.cancelled === true),
+            Effect.tap((cancelled) =>
+              logProtocolEvent({
+                direction: "outgoing",
+                stage: "decoded",
+                payload: { type: "query.cancel_async_message", messageUuid: uuid, cancelled },
               }),
             ),
           ),
@@ -4478,12 +4503,18 @@ export function isClaudePromptUuid(value: string): value is NonNullable<SDKUserM
 }
 
 /** Derived, so a restarted server can find the steer in Claude's transcript. */
-function claudeSteerUuid(steer: {
-  readonly providerTurnId: ProviderTurnId;
-  readonly messageId: MessageId;
-}): NonNullable<SDKUserMessage["uuid"]> {
+/** How many times a turn can take a steer back before recovery stops recognizing the next send. */
+const CLAUDE_MAX_RECOGNIZED_WITHDRAWALS = 20;
+
+/** Claude ignores a uuid it has seen, so a steer sent again after a withdrawal needs another. */
+function claudeSteerUuid(
+  steer: { readonly providerTurnId: ProviderTurnId; readonly messageId: MessageId },
+  withdrawals = 0,
+): NonNullable<SDKUserMessage["uuid"]> {
   const hex = NodeCrypto.createHash("sha256")
-    .update(`${steer.providerTurnId}\0${steer.messageId}`)
+    .update(
+      `${steer.providerTurnId}\0${steer.messageId}${withdrawals === 0 ? "" : `\0${withdrawals}`}`,
+    )
     .digest("hex");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
@@ -6673,6 +6704,8 @@ interface ActiveClaudeTurnContext {
       readonly appContextBefore: ReadonlyMap<string, string> | undefined;
     }
   >;
+  /** Times each steer was taken back this turn. */
+  readonly steerWithdrawals: Map<MessageId, number>;
   // Claude may settle a turn with a result that echoes only a steer's uuid.
   readonly steerUuids: Set<string>;
   readonly steerBackgroundMoves: Map<string, Latch.Latch>;
@@ -7798,7 +7831,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
       if (nativeThreadId == null) return [];
       const recorded = new Set(yield* recordedSteers(cwd, nativeThreadId));
       return steers.flatMap((steer) =>
-        recorded.has(claudeSteerUuid(steer)) ? [steer.messageId] : [],
+        // A withdrawn send is never recorded, so any match is the one Claude read.
+        Array.from({ length: CLAUDE_MAX_RECOGNIZED_WITHDRAWALS + 1 }, (_, withdrawals) =>
+          claudeSteerUuid(steer, withdrawals),
+        ).some((uuid) => recorded.has(uuid))
+          ? [steer.messageId]
+          : [],
       );
     }),
     openSession: Effect.fn("ClaudeAdapter.openSession")(
@@ -12512,15 +12550,23 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
           // Claude removed the steer before reading it. Its item stays pending, so the orchestrator
           // sends it as the next turn once this run ends.
-          const dropped =
+          if (
             lifecycle !== null &&
             (lifecycle.state === "cancelled" ||
               lifecycle.state === "discarded" ||
               lifecycle.state === "refused")
-              ? context.pendingSteers.get(lifecycle.uuid)
-              : undefined;
-          if (dropped === undefined || lifecycle === null) return;
-          context.pendingSteers.delete(lifecycle.uuid);
+          ) {
+            yield* dropUnreadSteer(context, lifecycle.uuid);
+          }
+        });
+
+        const dropUnreadSteer = Effect.fnUntraced(function* (
+          context: ActiveClaudeTurnContext,
+          uuid: string,
+        ) {
+          const dropped = context.pendingSteers.get(uuid);
+          if (dropped === undefined) return;
+          context.pendingSteers.delete(uuid);
           // The follow-up turn sends the same files and notes again.
           if (
             dropped.appContextOffered !== undefined &&
@@ -18360,6 +18406,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               gatedFramesBeforeEcho: 0,
               heldRootFrames: [],
               pendingSteers: new Map(),
+              steerWithdrawals: new Map(),
               steerUuids: new Set(),
               steerBackgroundMoves: new Map(),
               movedForSteer: new Set(),
@@ -18861,10 +18908,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               }
             }
             // Claude echoes this uuid once it accepts the steer.
-            const steerUuid = claudeSteerUuid({
-              providerTurnId: turnInput.providerTurnId,
-              messageId: turnInput.message.messageId,
-            });
+            const steerUuid = claudeSteerUuid(
+              {
+                providerTurnId: turnInput.providerTurnId,
+                messageId: turnInput.message.messageId,
+              },
+              currentTurn.steerWithdrawals.get(turnInput.message.messageId),
+            );
             const pdfReservation = yield* reserveClaudePdfBudget(
               pdfBudgets.get(existing.nativeThreadId) ??
                 makeClaudeAttachmentBudget({
@@ -19018,6 +19068,33 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ),
             ),
         );
+
+        const withdrawSteer = Effect.fn("ClaudeAdapter.withdrawSteer")(function* ({
+          messageId,
+        }: {
+          readonly messageId: MessageId;
+        }) {
+          const turn = yield* Ref.get(activeTurn);
+          const held = [...(turn?.pendingSteers ?? [])].find(
+            ([, steer]) => steer.messageId === messageId,
+          );
+          if (turn === null || held === undefined) return false;
+          const [uuid, steer] = held;
+          const cancelled = yield* steer.liveQuery.query.cancelQueuedMessage(uuid).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CLAUDE_PROVIDER,
+                  detail: "Taking back the steer failed",
+                  cause,
+                }),
+            ),
+          );
+          if (!cancelled) return false;
+          turn.steerWithdrawals.set(messageId, (turn.steerWithdrawals.get(messageId) ?? 0) + 1);
+          yield* dropUnreadSteer(turn, uuid);
+          return true;
+        });
 
         const closeSession = Effect.fnUntraced(function* () {
           const existing = yield* Ref.get(queryContext);
@@ -19981,6 +20058,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ),
           reportsSteerAcceptance: true,
           steerTurn,
+          withdrawSteer,
           mcpApps: {
             listTools: Effect.fn("ClaudeAdapter.listMcpTools")(function* ({
               providerThread,

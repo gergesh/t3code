@@ -67,6 +67,7 @@ export const make = (quiescence: QuiescenceTracker) => {
     startTurn: [],
     compactThread: [],
     steerTurn: [],
+    withdrawSteer: [],
     interruptTurn: [],
     respondToRuntimeRequest: [],
     rollbackThread: [],

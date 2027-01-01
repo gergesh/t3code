@@ -360,6 +360,7 @@ interface MessagesTimelineProps {
   threadStartCheckpointAvailable?: boolean;
   availableRevertTurnCounts?: ReadonlyMap<RunId | null, number> | undefined;
   onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
+  onEditSteer?: ((messageId: MessageId) => Promise<void>) | undefined;
   onUseArtifactTemplate?: (template: CodexArtifactTemplate) => void;
   onSendAppMessage?: (text: string) => Promise<void>;
   onRunShellCommand?: (command: string) => void;
@@ -482,6 +483,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   threadStartCheckpointAvailable = false,
   availableRevertTurnCounts,
   onRevertToTurnCount,
+  onEditSteer,
   onUseArtifactTemplate = NOOP_USE_ARTIFACT_TEMPLATE,
   onSendAppMessage,
   onRunShellCommand,
@@ -1556,6 +1558,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     findActive,
     onImageExpand,
     onFileOpen,
+    onEditSteer,
     onUseArtifactTemplate,
     onSendAppMessage,
     onAppFullscreenChange,

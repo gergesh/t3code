@@ -42,6 +42,7 @@ import {
   isListedThreadLineage,
   isOrchestrationV2WorkActive,
   OrchestrationV2StopWorkflowError,
+  OrchestrationV2WithdrawSteerError,
   OrchestrationV2ForceStopThreadError,
   OrchestrationV2MoveCommandToBackgroundError,
   type OrchestrationV2MoveCommandToBackgroundInput,
@@ -670,6 +671,7 @@ export interface ThreadManagementServiceShape {
   readonly moveCommandToBackground: (
     input: OrchestrationV2MoveCommandToBackgroundInput,
   ) => Effect.Effect<void, OrchestrationV2MoveCommandToBackgroundError>;
+  readonly withdrawSteer: Orchestrator.OrchestratorV2["Service"]["withdrawSteer"];
   /**
    * Kills the thread's agent for a provider that no longer responds, then ends
    * its turn as interrupted. Never kills a process other working threads share.
@@ -2698,6 +2700,35 @@ const make = Effect.gen(function* () {
       (effect, input) => effect.pipe((effect) => threadDispatch.withLock(input.threadId, effect)),
     );
 
+  const withdrawSteer: ThreadManagementServiceShape["withdrawSteer"] = Effect.fn(
+    "ThreadManagementService.withdrawSteer",
+  )(function* (input) {
+    const unavailable = (cause?: unknown) =>
+      new OrchestrationV2WithdrawSteerError({
+        threadId: input.threadId,
+        messageId: input.messageId,
+        reason: "unavailable",
+        ...(cause === undefined ? {} : { cause }),
+      });
+    const { thread } = yield* orchestrator
+      .getThreadRecords(input.threadId, [])
+      .pipe(Effect.mapError(unavailable));
+    const limit = yield* DispatchModeLimit;
+    const mode = limit === undefined ? undefined : exceededDispatchModeLimit(limit, thread);
+    if (limit !== undefined && mode !== undefined) {
+      if (limit.refused !== undefined) {
+        yield* Ref.set(limit.refused, {
+          threadId: input.threadId,
+          runtimeMode: thread.runtimeMode,
+          interactionMode: thread.interactionMode,
+          mode,
+        });
+      }
+      return yield* unavailable();
+    }
+    return yield* orchestrator.withdrawSteer(input);
+  });
+
   const awaitBackgroundTasks: ThreadManagementServiceShape["awaitBackgroundTasks"] = Effect.fn(
     "ThreadManagementService.awaitBackgroundTasks",
   )(function* (input) {
@@ -3118,6 +3149,7 @@ const make = Effect.gen(function* () {
     stopDelegatedTasks,
     stopWorkflow,
     moveCommandToBackground,
+    withdrawSteer,
     forceStopThread,
     awaitBackgroundTasks,
     getThreadEventSequence: orchestrator.getThreadEventSequence,

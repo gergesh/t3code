@@ -241,6 +241,8 @@ interface ActiveTurn {
   goalShowStarts: number | undefined;
   readonly steers: Map<string, SteerAdmission>;
   readonly settledInbox: Set<string>;
+  /** Times each steer was taken back this turn, by message ID. */
+  readonly steerWithdrawals: Map<string, number>;
   steerReconciliation: Fiber.Fiber<void> | undefined;
   // Reconnects replay finished tools, so each nested html_render / send_to_user takes its record only once.
   readonly takenPages: Set<string>;
@@ -426,6 +428,8 @@ interface SteerAdmission {
   status: "preparing" | "sent" | "accepted";
   /** The MCP app notes sent with it. A retry repeats them, since OpenCode knows the steer by its ID. */
   appNotes: AppNotes | undefined;
+  /** Set once T3 asks for the steer back: whether OpenCode gave it up unread. */
+  withdrawal?: Deferred.Deferred<boolean>;
 }
 
 type Rule = Permission.Rule;
@@ -843,8 +847,11 @@ type ModelRef = ReturnType<typeof Model.Ref.make>;
 // so the ID also carries the time the turn was sent.
 const turnPromptId = (sessionId: string, attemptId: string, sentAt: DateTime.Utc) =>
   SessionMessage.ID.make(`msg_t3_turn_${sessionId}:${attemptId}:${DateTime.toEpochMillis(sentAt)}`);
-const steerPromptId = (sessionId: string, messageId: string) =>
-  SessionMessage.ID.make(`msg_t3_steer_${sessionId}:${messageId}`);
+/** OpenCode knows a prompt by its ID, so a steer sent again after a withdrawal needs another. */
+const steerPromptId = (sessionId: string, messageId: string, withdrawals = 0) =>
+  SessionMessage.ID.make(
+    `msg_t3_steer_${sessionId}:${messageId}${withdrawals === 0 ? "" : `:${withdrawals}`}`,
+  );
 const isOwnPrompt = (inboxId: string) => inboxId.startsWith("msg_t3_");
 
 const promptOf = (turn: OrchestrationV2ProviderTurn) => {
@@ -2146,6 +2153,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       goalShowStarts: undefined,
       steers: new Map(),
       settledInbox: new Set(),
+      steerWithdrawals: new Map(),
       steerReconciliation: undefined,
       takenPages: new Set(),
       takenSentMessages: new Map(),
@@ -3023,7 +3031,12 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           status: "completed",
           ...(atPromptStart ? { atPromptStart: true } : {}),
         });
+      } else if (steer.withdrawal !== undefined) {
+        // Its item stays pending until the orchestrator requeues it.
+        const { messageId } = steer.event;
+        turn.steerWithdrawals.set(messageId, (turn.steerWithdrawals.get(messageId) ?? 0) + 1);
       } else if (!turn.interrupted) yield* emit({ ...steer.event, status: "cancelled" });
+      if (steer.withdrawal !== undefined) yield* Deferred.succeed(steer.withdrawal, !delivered);
       yield* Deferred.succeed(steer.admitted, undefined);
     });
 
@@ -7114,7 +7127,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               detail: `OpenCode turn ${steerInput.providerTurnId} is not active`,
             });
           }
-          const inboxID = steerPromptId(sessionId, steerInput.message.messageId);
+          const inboxID = steerPromptId(
+            sessionId,
+            steerInput.message.messageId,
+            turn.steerWithdrawals.get(steerInput.message.messageId),
+          );
           if (turn.settledInbox.has(inboxID)) return;
           const steer = {
             type: "steer.updated",
@@ -7254,6 +7271,33 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                     driver,
                     providerThreadId: steerInput.providerThread.id,
                     providerTurnId: steerInput.providerTurnId,
+                    cause,
+                  }),
+            ),
+          ),
+      ),
+      withdrawSteer: Effect.fn("OpenCode2Adapter.withdrawSteer")(
+        function* ({ providerThread, messageId }) {
+          const sessionId = yield* sessionIdOf(providerThread);
+          const turn = threads.get(sessionId)?.active;
+          if (turn === undefined || turn.interrupted) return false;
+          const inboxID = steerPromptId(sessionId, messageId, turn.steerWithdrawals.get(messageId));
+          const steer = turn.steers.get(inboxID);
+          if (steer?.status !== "accepted") return false;
+          // OpenCode answers the same for a steer it already delivered; only its event tells. The
+          // marker outlives a failed request, which may still have removed the steer.
+          const withdrawal = (steer.withdrawal ??= yield* Deferred.make<boolean>());
+          yield* client.session.inbox.cancel({ sessionID: Session.ID.make(sessionId), inboxID });
+          return yield* Deferred.await(withdrawal);
+        },
+        (effect) =>
+          effect.pipe(
+            Effect.mapError((cause) =>
+              isProviderAdapterError(cause)
+                ? cause
+                : new ProviderAdapter.ProviderAdapterProtocolError({
+                    driver,
+                    detail: "Taking back the steer failed",
                     cause,
                   }),
             ),

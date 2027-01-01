@@ -71,6 +71,11 @@ export type Step =
       readonly expected: boolean;
     }
   | { readonly _tag: "ResumeQueuedRuns" }
+  | {
+      readonly _tag: "WithdrawSteer";
+      readonly threadId: ThreadId;
+      readonly outcome: "queue" | "cancel";
+    }
   | { readonly _tag: "FailWrites"; readonly failing: boolean | "refused" }
   | { readonly _tag: "Advance"; readonly by: Duration.Input }
   | {
@@ -171,6 +176,13 @@ export const browserFocus = (threadId: ThreadId, expected: boolean): Step => ({
   _tag: "BrowserFocus",
   threadId,
   expected,
+});
+
+/** The user takes back the thread's latest steer; the provider's `withdrawSteer` call is left to answer. */
+export const withdrawSteer = (threadId: ThreadId, outcome: "queue" | "cancel"): Step => ({
+  _tag: "WithdrawSteer",
+  threadId,
+  outcome,
 });
 
 export const resumeQueuedRuns = (): Step => ({ _tag: "ResumeQueuedRuns" });
