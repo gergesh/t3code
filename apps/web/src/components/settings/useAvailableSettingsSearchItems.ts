@@ -53,6 +53,12 @@ export function useAvailableSettingsSearchItems() {
         environment.connection.phase === "connected" &&
         environment.serverConfig?.environment.capabilities.deleteOldToolCalls === true,
     ) === true;
+  const hasJjVirtualWorkspacesEnvironment =
+    environments.some(
+      (environment) =>
+        environment.connection.phase === "connected" &&
+        environment.serverConfig?.environment.capabilities.jjVirtualWorkspaces === true,
+    ) === true;
   const hasAgentFeedbackEnvironment =
     environments.some(
       (environment) =>
@@ -100,6 +106,7 @@ export function useAvailableSettingsSearchItems() {
     hasFastWorktreeCheckoutEnvironment,
     hasDeleteOldToolCallsEnvironment,
     hiddenSettingsVisible: showsHiddenSettings,
+    hasJjVirtualWorkspacesEnvironment,
     hasAgentFeedbackEnvironment,
     hasTextGeneratorsEnvironment,
     hasPrimaryEnvironment: primaryEnvironmentId !== null,

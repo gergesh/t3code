@@ -34582,6 +34582,8 @@
     "."
   ],
   "3bc863e1b606f92e": "Wklej JSON",
+  "ac1a726ecb8cccc7": "Wirtualne przestrzenie robocze Jujutsu",
+  "097316023c06bd1d": "W systemie Linux nowe wątki z worktree w projektach Jujutsu otwierają zamontowany folder zamiast zapisywać każdy plik na dysku. Wymaga jj-daemon, jjfsd i ich kompilacji jj na tym komputerze. Gdy to niemożliwe, zapisuje pliki jak zwykle.",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",

@@ -28491,6 +28491,8 @@
     "."
   ],
   "3bc863e1b606f92e": "Klistra in JSON",
+  "ac1a726ecb8cccc7": "Virtuella Jujutsu-arbetsytor",
+  "097316023c06bd1d": "På Linux öppnar nya worktree-trådar i Jujutsu-projekt en monterad mapp i stället för att skriva varje fil till disken. Kräver jj-daemon, jjfsd och deras jj-bygge på den datorn. Skriver filerna som vanligt när det inte går.",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",

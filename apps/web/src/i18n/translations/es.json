@@ -43317,6 +43317,9 @@
   ],
   "e093287cf174e3bb": "Sin permiso para cambiarlo",
   "2b2a670d42a82cb0": "Desactivado",
+  "ac1a726ecb8cccc7": "Espacios de trabajo virtuales de Jujutsu",
+  "097316023c06bd1d": "En Linux, los nuevos hilos con worktree en proyectos de Jujutsu abren una carpeta montada en lugar de escribir todos los archivos en el disco. Necesita jj-daemon, jjfsd y su compilación de jj en esa máquina. Si no es posible, escribe los archivos como siempre.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux",
   "4fe0b9b034d6538b": [
     [
       "count"

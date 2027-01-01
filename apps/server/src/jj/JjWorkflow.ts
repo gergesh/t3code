@@ -33,6 +33,7 @@ import { makeJjRefs } from "./JjRefs.ts";
 import { makeJjRemotes, type JjPublishResult } from "./JjRemotes.ts";
 import { makeJjStackedAction } from "./JjStackedAction.ts";
 import { makeJjStatus } from "./JjStatus.ts";
+import { jjVfsRoot, superviseJjVfs } from "./JjVfs.ts";
 import { makeJjWorkspaces } from "./JjWorkspaces.ts";
 
 export class JjWorkflow extends Context.Service<
@@ -119,6 +120,8 @@ export const make = Effect.gen(function* () {
 
   const remotes = makeJjRemotes({ driver, process });
   const refs = yield* makeJjRefs({ driver, process });
+  const vfsRoot = jjVfsRoot(path, config.stateDir);
+  const platform = yield* HostProcess.Platform;
   const workspaceOps = makeJjWorkspaces({
     driver,
     process,
@@ -126,6 +129,13 @@ export const make = Effect.gen(function* () {
     path,
     worktreesDir: config.worktreesDir,
     bookmarkTo: remotes.bookmarkTo,
+    virtualWorkspaces: {
+      root: vfsRoot,
+      enabled: serverSettingsService.getSettings.pipe(
+        Effect.map((settings) => platform === "linux" && settings.jjVirtualWorkspaces),
+        Effect.orElseSucceed(() => false),
+      ),
+    },
   });
   const projectSettingsFor = (input: Parameters<typeof readProjectSettings>[0]) =>
     readProjectSettings(input).pipe(
@@ -261,4 +271,18 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(JjWorkflow, make);
+/** Runs with the setting off too: threads made while it was on still need their folders. */
+const layerVfsSupervisor = Layer.effectDiscard(
+  Effect.gen(function* () {
+    if ((yield* HostProcess.Platform) !== "linux") return;
+    const { stateDir } = yield* ServerConfig;
+    const deps = {
+      fileSystem: yield* FileSystem.FileSystem,
+      path: yield* Path.Path,
+      process: yield* VcsProcess.VcsProcess,
+    };
+    yield* superviseJjVfs(deps, jjVfsRoot(deps.path, stateDir));
+  }),
+);
+
+export const layer = Layer.merge(Layer.effect(JjWorkflow, make), layerVfsSupervisor);

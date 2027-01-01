@@ -110,6 +110,13 @@ export function SettingsLabsRouteScreen() {
           description={gt`Permanently delete outdated tool calls from old threads.`}
         />
         <MachineBetaSection
+          title={gt`Virtual Jujutsu workspaces`}
+          icon="internaldrive"
+          capability="jjVirtualWorkspaces"
+          setting="jjVirtualWorkspaces"
+          description={gt`On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t.`}
+        />
+        <MachineBetaSection
           title={gt`Background compaction`}
           icon="arrow.down.right.and.arrow.up.left"
           setting="backgroundCompactionEnabled"
@@ -380,6 +387,7 @@ export function NewThreadSettingsSection() {
 
 type MachineBetaSetting =
   | "deleteOldToolCalls"
+  | "jjVirtualWorkspaces"
   | "threadGroupsEnabled"
   | "backgroundCompactionEnabled";
 
@@ -393,7 +401,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "deleteOldToolCalls" | "threadGroups";
+  readonly capability?: "deleteOldToolCalls" | "jjVirtualWorkspaces" | "threadGroups";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {

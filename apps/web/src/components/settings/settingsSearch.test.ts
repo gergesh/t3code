@@ -202,6 +202,7 @@ describe("searchSettings", () => {
       managedTunnelActive: true,
       hasPeerLinkHost: true,
       hasFastWorktreeCheckoutEnvironment: true,
+      hasJjVirtualWorkspacesEnvironment: true,
       hasAgentFeedbackEnvironment: true,
       hasTextGeneratorsEnvironment: true,
       hasSecretProvidersEnvironment: true,
@@ -214,7 +215,7 @@ describe("searchSettings", () => {
       )
       .map((item) => item.id);
 
-    expect(blockedInAllScope).toEqual([]);
+    expect(blockedInAllScope).toEqual(["jj-virtual-workspaces"]);
   });
 
   it("follows settings that left Labs and lists its hidden one only while shown", () => {

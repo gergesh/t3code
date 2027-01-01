@@ -43138,6 +43138,9 @@
   ],
   "e093287cf174e3bb": "Ingen behörighet att ändra",
   "2b2a670d42a82cb0": "Avstängd",
+  "ac1a726ecb8cccc7": "Virtuella Jujutsu-arbetsytor",
+  "097316023c06bd1d": "På Linux öppnar nya worktree-trådar i Jujutsu-projekt en monterad mapp i stället för att skriva varje fil till disken. Kräver jj-daemon, jjfsd och deras jj-bygge på den datorn. Skriver filerna som vanligt när det inte går.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux",
   "4fe0b9b034d6538b": [
     [
       "count"

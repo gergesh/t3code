@@ -43221,6 +43221,9 @@
   ],
   "e093287cf174e3bb": "No permission to change it",
   "2b2a670d42a82cb0": "Turned off",
+  "ac1a726ecb8cccc7": "Virtual Jujutsu workspaces",
+  "097316023c06bd1d": "On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux",
   "4fe0b9b034d6538b": [
     [
       "count"

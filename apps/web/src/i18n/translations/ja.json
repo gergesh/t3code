@@ -38903,6 +38903,9 @@
   ],
   "e093287cf174e3bb": "変更する権限がありません",
   "2b2a670d42a82cb0": "オフ",
+  "ac1a726ecb8cccc7": "Jujutsu の仮想ワークスペース",
+  "097316023c06bd1d": "Linux では、Jujutsu プロジェクトの新しい worktree スレッドが、すべてのファイルをディスクに書き込む代わりに、マウントされたフォルダを開きます。そのマシンに jj-daemon、jjfsd、およびそれらに対応する jj のビルドが必要です。利用できない場合は、通常どおりファイルを書き込みます。",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux",
   "4fe0b9b034d6538b": [
     [
       "count"

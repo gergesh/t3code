@@ -89,8 +89,24 @@ Without a `worktreeLayout` in `t3.json`, a jj project's thread workspaces come f
 `GitWorkflowService.createWorktree`, which the decorator sends to `jj workspace add`. A project's own
 `worktreeLayout.create` command may make a jj workspace instead of a Git worktree; `TaskFolders`
 then calls [`adoptJjWorkspace`](../../apps/server/src/jj/JjAdoption.ts), which gives it the T3 name
-and records the thread's branch, so it behaves exactly like one T3 made. A virtual (for example FUSE)
-jj workspace plugs in at the same place.
+and records the thread's branch, so it behaves exactly like one T3 made.
+
+## Virtual workspaces are ordinary workspaces with another root
+
+[`JjVfs.ts`](../../apps/server/src/jj/JjVfs.ts) makes a thread's folder a jj-vfs mount. The rest of the
+jj lane does not know: `jj` run in the mount answers every command with the mount as its workspace
+root, and [`resolveJjRepoPaths`](../../apps/server/src/vcs/JjRepo.ts) follows the mount to its backing
+workspace for the repository. Keep it that way; a check for "is this virtual" outside creation,
+removal and path resolution means that something below should be fixed instead.
+
+This depends on the `jj` build that falls back to stock commands in a mount. jj-daemon itself only
+answers a dozen of them, so an upstream build without the fallback fails the `jj root` probe in
+`create`, and the thread gets a regular workspace.
+
+`jj-daemon` and `jjfsd` are deliberately not children of the server: a server update must not unmount
+a folder that a terminal or editor is using. Under systemd each runs in its own scope, because stopping
+the service kills whatever is left in its control group. The supervisor finds them again by their socket and mount.
+A mount point cannot be renamed, so storage cleanup skips its rename-aside check for virtual workspaces.
 
 ## Idle workspace cleanup
 

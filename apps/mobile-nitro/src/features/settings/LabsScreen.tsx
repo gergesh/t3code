@@ -37,6 +37,7 @@ interface LabsEnvironment {
 
 type MachineBetaSetting =
   | "deleteOldToolCalls"
+  | "jjVirtualWorkspaces"
   | "threadGroupsEnabled"
   | "backgroundCompactionEnabled";
 
@@ -74,6 +75,9 @@ export function LabsScreen() {
   const oldToolCalls = environments.filter(
     (entry) => entry.config.environment.capabilities.deleteOldToolCalls === true,
   );
+  const virtualWorkspaces = environments.filter(
+    (entry) => entry.config.environment.capabilities.jjVirtualWorkspaces === true,
+  );
   return (
     <SettingsPage>
       {preferencesLoaded && !noticeDismissed ? <LabsNotice key="labs-notice" /> : null}
@@ -105,6 +109,25 @@ export function LabsScreen() {
               key={entry.environmentId}
               environment={entry}
               setting="deleteOldToolCalls"
+            />
+          ))}
+        </GroupedSection>
+      )}
+      {virtualWorkspaces.length === 0 ? null : (
+        <GroupedSection
+          key="virtual-workspaces"
+          title={m(msg`Beta: ${{ feature: m(msg("Virtual Jujutsu workspaces")) }}`)}
+          footer={m(
+            msg(
+              "On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t.",
+            ),
+          )}
+        >
+          {virtualWorkspaces.map((entry) => (
+            <MachineBetaRow
+              key={entry.environmentId}
+              environment={entry}
+              setting="jjVirtualWorkspaces"
             />
           ))}
         </GroupedSection>
