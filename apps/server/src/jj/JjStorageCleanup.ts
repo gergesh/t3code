@@ -13,11 +13,12 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { resolveWorkspaceRefName } from "./JjStatus.ts";
 import { removeVirtualWorkspace } from "./JjVfs.ts";
 import { workspaceNameForRef, workspacePruneLock } from "./JjWorkspaces.ts";
+import { listIgnoredFiles, preciousKeepReason } from "../workspace/ignoredFiles.ts";
 
 // Its own driver and crypto, so the upstream sweep that calls in needs no jj services of its own.
-const cleanupLayer = JjVcsDriver.layer.pipe(
-  Layer.provideMerge(VcsProcess.layer),
-  Layer.provide(NodeCrypto.layer),
+// Built on use: the driver's module reaches this one through the jj workspace code.
+const cleanupLayer = Layer.suspend(() =>
+  JjVcsDriver.layer.pipe(Layer.provideMerge(VcsProcess.layer), Layer.provide(NodeCrypto.layer)),
 );
 
 class JjStorageCleanupRecoveryError extends Schema.TaggedError<JjStorageCleanupRecoveryError>()(
@@ -25,9 +26,12 @@ class JjStorageCleanupRecoveryError extends Schema.TaggedError<JjStorageCleanupR
   { message: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {}
 
-const inspectDisk = Effect.fn("JjStorageCleanup.inspectDisk")(function* (
+/** Why `commitId` does not hold all that is in the workspace, or null. */
+export const inspectDisk = Effect.fn("JjStorageCleanup.inspectDisk")(function* (
   process: VcsProcess.VcsProcess["Service"],
-  gitPaths: JjProcess.ColocatedGitInput,
+  gitPaths: JjProcess.ColocatedGitInput & { readonly workTree: string },
+  /** Null leaves precious files to the caller. */
+  mainRoot: string | null,
   commitId: string,
   keepWhen: WorktreeKeepWhen,
 ) {
@@ -73,8 +77,27 @@ const inspectDisk = Effect.fn("JjStorageCleanup.inspectDisk")(function* (
       );
       if (tracked.exitCode !== 0 || tracked.stderr.trim() !== "" || tracked.stderrTruncated)
         return "has unsnapshotted tracked changes or could not verify tracked files";
+      const marked = yield* listIgnoredFiles({
+        gitDir: gitPaths.gitDir,
+        workTree: gitPaths.workTree,
+        env,
+        alsoTracked: null,
+      });
+      const precious =
+        mainRoot === null
+          ? null
+          : yield* preciousKeepReason(
+              gitPaths.workTree,
+              mainRoot,
+              marked,
+              keepWhen === "any-local-files",
+            );
+      if (precious !== null) return precious;
       if (keepWhen === "tracked-changes") return null;
-      for (const ignored of keepWhen === "any-local-files" ? [false, true] : [false]) {
+      // What is left of a marked repository's ignored files can be rebuilt.
+      for (const ignored of keepWhen === "any-local-files" && !marked.marked
+        ? [false, true]
+        : [false]) {
         const listed = yield* JjProcess.colocatedGitCommand(
           process,
           operation,
@@ -210,6 +233,7 @@ const inspect = Effect.fn("JjStorageCleanup.inspect")(function* (
   const localFilesReason = yield* inspectDisk(
     process,
     { cwd: paths.workspaceRoot, gitDir: paths.gitDir, workTree: paths.workspaceRoot },
+    paths.mainWorkspaceRoot,
     change.commitId,
     keepWhen,
   );
@@ -435,6 +459,7 @@ export const removeJjStorageCleanup = Effect.fn("JjStorageCleanup.remove")(funct
               const reason = yield* inspectDisk(
                 process,
                 { cwd: paths.mainWorkspaceRoot, gitDir, workTree: held },
+                paths.mainWorkspaceRoot,
                 before?.commitId ?? expectedCommitId,
                 keepWhen ?? "uncommitted-changes",
               );

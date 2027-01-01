@@ -49,7 +49,7 @@ const holdsFiles = (fs: typeof NodeFS, folder: string): boolean =>
  * link to a library another program has loaded, such as one from uv's cache. unlinkSync deletes
  * both. Read-only files are not made writable: that would reach their other hard links.
  */
-function deleteTree(target: string) {
+export function deleteTree(target: string) {
   const fs = unpatchedFs();
   const remove = () => fs.rmSync(target, { recursive: true, force: true, maxRetries: 3 });
   const unlinkFiles = (path: string) => {
@@ -339,4 +339,32 @@ export function removeRebuildableFolders(folders: ReadonlyArray<string>) {
       if ((cause as NodeJS.ErrnoException).code !== "ENOTEMPTY") throw cause;
     }
   }
+}
+
+/**
+ * Deletes ignored files and folders of a worktree that stays, each on its own: one that is a
+ * repository, a mount or reached through a link is left alone and reported once the rest is gone.
+ */
+export function removeIgnoredPaths(root: string, entries: ReadonlyArray<string>) {
+  const fs = unpatchedFs();
+  const failures: string[] = [];
+  for (const entry of entries) {
+    try {
+      const target = NodePath.join(root, entry);
+      if (!target.startsWith(`${root}${NodePath.sep}`)) throw new Error(`'${entry}' is outside`);
+      const stat = fs.lstatSync(target, { throwIfNoEntry: false });
+      if (stat === undefined) continue;
+      const parent = NodePath.dirname(target);
+      if (fs.realpathSync(parent) !== parent) throw new Error(`'${entry}' is behind a link`);
+      // A link goes as a link; what it names stays.
+      if (!stat.isDirectory()) fs.unlinkSync(target);
+      else {
+        refuseMountPoints(fs, target);
+        removeRebuildableFolders([target]);
+      }
+    } catch (cause) {
+      failures.push(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+  if (failures.length > 0) throw new Error(failures.join("; "));
 }
