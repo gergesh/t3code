@@ -13534,5 +13534,8 @@
   "b6a3887f9f88accc": ["Gemischt · verbunden auf ", ["count"], " von ", ["total"]],
   "48f84d1e9a268072": ["Gemischt · angemeldet auf ", ["count"], " von ", ["total"]],
   "e093287cf174e3bb": "Keine Berechtigung zum Ändern",
-  "2b2a670d42a82cb0": "Ausgeschaltet"
+  "2b2a670d42a82cb0": "Ausgeschaltet",
+  "ac1a726ecb8cccc7": "Virtuelle Jujutsu-Arbeitsbereiche",
+  "097316023c06bd1d": "Unter Linux öffnen neue Worktree-Threads in Jujutsu-Projekten einen eingehängten Ordner, statt jede Datei auf die Festplatte zu schreiben. Benötigt jj-daemon, jjfsd und den dazugehörigen jj-Build auf diesem Rechner. Wenn das nicht geht, werden die Dateien wie gewohnt geschrieben.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux"
 }

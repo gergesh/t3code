@@ -8341,5 +8341,7 @@
   "090873a9148d7a14": "Använd högst 48 tecken.",
   "e16b34af251301d1": "Ett annat tema har redan det namnet.",
   "b1735c6043d3add0": ["Ange en färg, till exempel ", ["example"], "."],
-  "3bc863e1b606f92e": "Klistra in JSON"
+  "3bc863e1b606f92e": "Klistra in JSON",
+  "ac1a726ecb8cccc7": "Virtuella Jujutsu-arbetsytor",
+  "097316023c06bd1d": "På Linux öppnar nya worktree-trådar i Jujutsu-projekt en monterad mapp i stället för att skriva varje fil till disken. Kräver jj-daemon, jjfsd och deras jj-bygge på den datorn. Skriver filerna som vanligt när det inte går."
 }

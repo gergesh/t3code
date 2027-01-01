@@ -8089,5 +8089,7 @@
   "090873a9148d7a14": "Use 48 characters or fewer.",
   "e16b34af251301d1": "Another theme has this name.",
   "b1735c6043d3add0": ["Enter a color such as ", ["example"], "."],
-  "3bc863e1b606f92e": "Paste JSON"
+  "3bc863e1b606f92e": "Paste JSON",
+  "ac1a726ecb8cccc7": "Virtual Jujutsu workspaces",
+  "097316023c06bd1d": "On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t."
 }

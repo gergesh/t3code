@@ -14153,5 +14153,8 @@
   "b6a3887f9f88accc": ["Różnie · połączono na ", ["count"], " z ", ["total"]],
   "48f84d1e9a268072": ["Różnie · zalogowano na ", ["count"], " z ", ["total"]],
   "e093287cf174e3bb": "Brak uprawnień do zmiany",
-  "2b2a670d42a82cb0": "Wyłączone"
+  "2b2a670d42a82cb0": "Wyłączone",
+  "ac1a726ecb8cccc7": "Wirtualne przestrzenie robocze Jujutsu",
+  "097316023c06bd1d": "W systemie Linux nowe wątki z worktree w projektach Jujutsu otwierają zamontowany folder zamiast zapisywać każdy plik na dysku. Wymaga jj-daemon, jjfsd i ich kompilacji jj na tym komputerze. Gdy to niemożliwe, zapisuje pliki jak zwykle.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux"
 }

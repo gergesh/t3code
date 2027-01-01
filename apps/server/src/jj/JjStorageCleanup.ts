@@ -11,6 +11,7 @@ import { STATUS_UPSTREAM_REFRESH_ENV } from "../vcs/GitVcsDriverCore.ts";
 import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { resolveWorkspaceRefName } from "./JjStatus.ts";
+import { removeVirtualWorkspace } from "./JjVfs.ts";
 import { workspaceNameForRef, workspacePruneLock } from "./JjWorkspaces.ts";
 
 // Its own driver and crypto, so the upstream sweep that calls in needs no jj services of its own.
@@ -382,6 +383,18 @@ export const removeJjStorageCleanup = Effect.fn("JjStorageCleanup.remove")(funct
     const gitDir = paths.gitDir;
     if (gitDir === null) return "workspace has no colocated Git metadata";
     const workspaceName = workspaceNameForRef(expectedBookmark);
+    // A mount can't be renamed aside to look at it once more, and needn't be: unmounting fails
+    // while anything uses it, and records what was written since the inspection as a commit.
+    if (
+      yield* removeVirtualWorkspace(
+        { fileSystem, path, process },
+        paths.workspaceRoot,
+        workspaceName,
+      )
+    ) {
+      yield* driver.invalidateRepoCaches(paths.mainWorkspaceRoot);
+      return null;
+    }
     const before = yield* driver.changeAt(paths.mainWorkspaceRoot, `${workspaceName}@`);
     // App writers are serialized by the lease and live sessions/terminals are excluded.
     // Rename closes the normal path-based write window; open file descriptors remain

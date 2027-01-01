@@ -12526,5 +12526,8 @@
   "b6a3887f9f88accc": ["혼합 · 연결됨 ", ["count"], " / ", ["total"]],
   "48f84d1e9a268072": ["혼합 · 로그인됨 ", ["count"], " / ", ["total"]],
   "e093287cf174e3bb": "변경 권한 없음",
-  "2b2a670d42a82cb0": "꺼짐"
+  "2b2a670d42a82cb0": "꺼짐",
+  "ac1a726ecb8cccc7": "Jujutsu 가상 작업 공간",
+  "097316023c06bd1d": "Linux에서 Jujutsu 프로젝트의 새 worktree 스레드는 모든 파일을 디스크에 쓰는 대신 마운트된 폴더를 엽니다. 해당 컴퓨터에 jj-daemon, jjfsd와 이에 맞는 jj 빌드가 필요합니다. 사용할 수 없으면 평소처럼 파일을 씁니다.",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux"
 }

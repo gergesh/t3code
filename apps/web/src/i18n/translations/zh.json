@@ -12313,5 +12313,8 @@
   "b6a3887f9f88accc": ["不一致 · 已连接 ", ["count"], " / ", ["total"]],
   "48f84d1e9a268072": ["不一致 · 已登录 ", ["count"], " / ", ["total"]],
   "e093287cf174e3bb": "无权更改",
-  "2b2a670d42a82cb0": "已关闭"
+  "2b2a670d42a82cb0": "已关闭",
+  "ac1a726ecb8cccc7": "Jujutsu 虚拟工作区",
+  "097316023c06bd1d": "在 Linux 上，Jujutsu 项目中新的 worktree 线程会打开一个挂载的文件夹，而不是将每个文件写入磁盘。该机器上需要 jj-daemon、jjfsd 及其配套的 jj 版本。无法使用时会照常写入文件。",
+  "aadb2285b3f95818": "beta jj jujutsu vfs fuse mount virtual filesystem worktree linux"
 }

@@ -82,6 +82,7 @@ export interface SettingsSearchItem {
   readonly deleteOldToolCallsOnly?: boolean;
   /** Listed only while the hidden Labs section shows. */
   readonly hiddenOnly?: boolean;
+  readonly jjVirtualWorkspacesOnly?: boolean;
   readonly agentFeedbackOnly?: boolean;
   readonly textGeneratorsOnly?: boolean;
   readonly secondary?: boolean;
@@ -101,6 +102,7 @@ export interface SettingsSearchAvailability {
   readonly hasFastWorktreeCheckoutEnvironment?: boolean;
   readonly hasDeleteOldToolCallsEnvironment?: boolean;
   readonly hiddenSettingsVisible?: boolean;
+  readonly hasJjVirtualWorkspacesEnvironment?: boolean;
   readonly hasAgentFeedbackEnvironment?: boolean;
   /** An environment without a provider allow-list, which hides text generators. */
   readonly hasTextGeneratorsEnvironment?: boolean;
@@ -699,6 +701,14 @@ const SETTINGS_ROWS = [
     scope: "environment-defaults",
     deleteOldToolCallsOnly: true,
     searchTerms: [msg("beta database size disk storage cleanup retention tool output reasoning")],
+  },
+  {
+    id: "jj-virtual-workspaces",
+    title: msg("Virtual Jujutsu workspaces"),
+    to: "/settings/labs",
+    scope: "environment",
+    jjVirtualWorkspacesOnly: true,
+    searchTerms: [msg("beta jj jujutsu vfs fuse mount virtual filesystem worktree linux")],
   },
   {
     id: "voice-transcription-destination",
@@ -2233,6 +2243,7 @@ export function filterAvailableSettingsSearchItems(
         availability.hasFastWorktreeCheckoutEnvironment === true) &&
       (!item.deleteOldToolCallsOnly || availability.hasDeleteOldToolCallsEnvironment === true) &&
       (!item.hiddenOnly || availability.hiddenSettingsVisible === true) &&
+      (!item.jjVirtualWorkspacesOnly || availability.hasJjVirtualWorkspacesEnvironment === true) &&
       (!item.agentFeedbackOnly || availability.hasAgentFeedbackEnvironment === true) &&
       (!item.textGeneratorsOnly || availability.hasTextGeneratorsEnvironment === true) &&
       (!item.secretProvidersOnly || availability.hasSecretProvidersEnvironment === true),

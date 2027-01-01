@@ -43,6 +43,7 @@ export function LabsSettingsPanel() {
         <BackgroundCompactionRow />
         {isElectron && !isMacPlatform(navigator.platform) ? <KeepRunningInTrayRow /> : null}
         <DeleteOldToolCallsRow />
+        <JjVirtualWorkspacesRow />
       </SettingsSection>
       <HiddenSettingsSection />
     </SettingsPageContainer>
@@ -366,6 +367,41 @@ function DeleteOldToolCallsRow() {
           checked={settings.deleteOldToolCalls}
           onCheckedChange={(checked) => updateSettings({ deleteOldToolCalls: Boolean(checked) })}
           aria-label={gt`Delete old tool calls`}
+        />
+      }
+    />
+  );
+}
+
+/** Shows only when every machine in scope runs Linux, since only Linux servers honor it. */
+function JjVirtualWorkspacesRow() {
+  const searchableSetting = useSearchableSetting();
+  const { scope, connectedEnvironments } = useSettingsScope();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  if (
+    scope.kind === "project" ||
+    scope.kind === "checkout" ||
+    connectedEnvironments.length === 0 ||
+    connectedEnvironments.some(
+      (environment) =>
+        environment.serverConfig?.environment.capabilities.jjVirtualWorkspaces !== true,
+    )
+  )
+    return null;
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("jj-virtual-workspaces")}
+      settingKeys={["jjVirtualWorkspaces"]}
+      description={gt`On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["jjVirtualWorkspaces"]}
+          checked={settings.jjVirtualWorkspaces}
+          onCheckedChange={(checked) => updateSettings({ jjVirtualWorkspaces: Boolean(checked) })}
+          aria-label={gt`Virtual Jujutsu workspaces`}
         />
       }
     />

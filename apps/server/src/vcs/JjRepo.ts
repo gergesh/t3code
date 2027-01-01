@@ -141,6 +141,41 @@ const resolveGitStore = Effect.fn("JjRepo.resolveGitStore")(function* (
   return (yield* isDirectory(fileSystem, gitDir)) ? gitDir : null;
 });
 
+/** Where a jj-vfs directory keeps the workspaces that jj runs a mount's commands in. */
+export const JJ_VFS_BACKING_DIRECTORY = "backing";
+
+/**
+ * The virtual workspace mounted at `workspaceRoot`, or null for any other folder. A mount's `.jj`
+ * only names the workspace and links to jj-daemon's socket, `<root>/run/daemon.sock`; the
+ * repository is found through its backing workspace, `<root>/backing/<repositoryId>/<id>`.
+ */
+export const virtualWorkspaceOf = Effect.fn("JjRepo.virtualWorkspaceOf")(function* (
+  fileSystem: FileSystem.FileSystem,
+  path: Path.Path,
+  workspaceRoot: string,
+) {
+  const dotJj = path.join(workspaceRoot, ".jj");
+  return yield* Effect.gen(function* () {
+    const type = yield* fileSystem.readFileString(path.join(dotJj, "working_copy", "type"));
+    if (type !== "jj_daemon") return null;
+    const identity = yield* fileSystem.readFileString(
+      path.join(dotJj, "working_copy", "workspace"),
+    );
+    const socket = yield* fileSystem.readLink(path.join(dotJj, "daemon.sock"));
+    const field = (key: string) =>
+      new RegExp(`^${key} = "([0-9a-f-]+)"$`, "m").exec(identity)?.[1] ?? null;
+    const repositoryId = field("repository_id");
+    const id = field("workspace_name");
+    if (repositoryId === null || id === null) return null;
+    const root = path.dirname(path.dirname(socket));
+    return {
+      root,
+      id,
+      backingRoot: path.join(root, JJ_VFS_BACKING_DIRECTORY, repositoryId, id),
+    };
+  }).pipe(Effect.orElseSucceed(() => null));
+});
+
 export const resolveJjRepoPaths = Effect.fn("JjRepo.resolveJjRepoPaths")(function* (
   fileSystem: FileSystem.FileSystem,
   path: Path.Path,
@@ -149,7 +184,9 @@ export const resolveJjRepoPaths = Effect.fn("JjRepo.resolveJjRepoPaths")(functio
   const resolvedWorkspaceRoot = yield* fileSystem
     .realPath(workspaceRoot)
     .pipe(Effect.orElseSucceed(() => workspaceRoot));
-  const repoPointer = path.join(resolvedWorkspaceRoot, ".jj", "repo");
+  const virtual = yield* virtualWorkspaceOf(fileSystem, path, resolvedWorkspaceRoot);
+  const metadataRoot = virtual?.backingRoot ?? resolvedWorkspaceRoot;
+  const repoPointer = path.join(metadataRoot, ".jj", "repo");
   const isMainWorkspace = yield* isDirectory(fileSystem, repoPointer);
 
   let mainWorkspaceRoot = resolvedWorkspaceRoot;
@@ -165,7 +202,7 @@ export const resolveJjRepoPaths = Effect.fn("JjRepo.resolveJjRepoPaths")(functio
           }),
       ),
     );
-    const pointedRoot = mainWorkspaceRootFromRepoPointer(resolvedWorkspaceRoot, pointerContents);
+    const pointedRoot = mainWorkspaceRootFromRepoPointer(metadataRoot, pointerContents);
     mainWorkspaceRoot = yield* fileSystem
       .realPath(pointedRoot)
       .pipe(Effect.orElseSucceed(() => pointedRoot));

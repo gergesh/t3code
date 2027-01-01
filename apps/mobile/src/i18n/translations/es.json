@@ -8575,5 +8575,7 @@
   "090873a9148d7a14": "Usa 48 caracteres o menos.",
   "e16b34af251301d1": "Otro tema ya tiene este nombre.",
   "b1735c6043d3add0": ["Introduce un color como ", ["example"], "."],
-  "3bc863e1b606f92e": "Pegar JSON"
+  "3bc863e1b606f92e": "Pegar JSON",
+  "ac1a726ecb8cccc7": "Espacios de trabajo virtuales de Jujutsu",
+  "097316023c06bd1d": "En Linux, los nuevos hilos con worktree en proyectos de Jujutsu abren una carpeta montada en lugar de escribir todos los archivos en el disco. Necesita jj-daemon, jjfsd y su compilación de jj en esa máquina. Si no es posible, escribe los archivos como siempre."
 }
