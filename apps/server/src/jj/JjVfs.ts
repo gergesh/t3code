@@ -8,9 +8,9 @@ import * as NodeCrypto from "node:crypto";
 
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import type * as FileSystem from "effect/FileSystem";
+import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
-import type * as Path from "effect/Path";
+import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
@@ -18,8 +18,10 @@ import type { GitCommandError } from "@t3tools/contracts/git";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as JjProcess from "../vcs/JjProcess.ts";
 import { JJ_VFS_BACKING_DIRECTORY, virtualWorkspaceOf } from "../vcs/JjRepo.ts";
-import type * as VcsProcess from "../vcs/VcsProcess.ts";
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { jjFailure } from "./JjFailure.ts";
+import { prefillOverlay, removeStateAside, repositoryIdOf } from "./JjVfsBase.ts";
+import { dropSettled, readSettled } from "./JjVfsSettledRecord.ts";
 
 const OPERATION = "JjVfs";
 /** `sun_path` holds 108 bytes, with the terminating NUL. */
@@ -61,7 +63,7 @@ const VirtualWorkspace = Schema.Struct({
   mount: Schema.String,
   mainWorkspaceRoot: Schema.String,
 });
-type VirtualWorkspace = typeof VirtualWorkspace.Type;
+export type VirtualWorkspace = typeof VirtualWorkspace.Type;
 const VirtualWorkspaceJson = Schema.fromJsonString(VirtualWorkspace);
 const decodeWorkspace = Schema.decodeUnknownEffect(VirtualWorkspaceJson);
 const encodeWorkspace = Schema.encodeEffect(VirtualWorkspaceJson);
@@ -86,12 +88,20 @@ const layout = (path: Path.Path, root: string) => ({
   state: (id: string) => path.join(root, "state", id),
 });
 
-const make = (deps: JjVfsDeps, root: string) => {
+export const make = (deps: JjVfsDeps, root: string) => {
   const { fileSystem, path, process } = deps;
+  const withServices = <A, E, R>(
+    effect: Effect.Effect<A, E, R | FileSystem.FileSystem | Path.Path | VcsProcess.VcsProcess>,
+  ) =>
+    effect.pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+      Effect.provideService(VcsProcess.VcsProcess, process),
+    );
   const paths = layout(path, root);
 
   const shared = <A, E>(effect: Effect.Effect<A, E>) => locks.withLock(root, effect);
-  const exclusive = <A, E>(id: string, effect: Effect.Effect<A, E>) =>
+  const exclusive = <A, E, R>(id: string, effect: Effect.Effect<A, E, R>) =>
     locks.withLock(`${root}\0${id}`, effect);
 
   const run = (
@@ -232,14 +242,8 @@ const make = (deps: JjVfsDeps, root: string) => {
     return commandLine.includes(`/${id}\0`);
   });
 
-  /**
-   * Takes the mount down and removes everything T3 Code made for it, but not the commits. Bytes
-   * that no snapshot saw stay in the state folder, where jjfsd puts them.
-   */
-  const discard = Effect.fn("JjVfs.discard")(function* (
-    workspace: VirtualWorkspace,
-    workspaceName: string,
-  ) {
+  /** Takes the mount down, which fails while anything uses it, and waits for the last snapshot. */
+  const unmount = Effect.fn("JjVfs.unmount")(function* (workspace: VirtualWorkspace) {
     if (yield* isMounted(workspace.mount)) {
       // The snapshot the unmount would otherwise have to wait for.
       yield* run("jj", workspace.mount, ["--no-pager", "log", "-r", "none()"], {
@@ -257,7 +261,30 @@ const make = (deps: JjVfsDeps, root: string) => {
         "jjfsd is still saving this workspace. Try again in a moment.",
       );
     }
-    yield* shared(
+  });
+
+  /** Folders in which jjfsd put bytes that no snapshot saw. */
+  const lostFolders = (id: string) =>
+    fileSystem.readDirectory(paths.state(id)).pipe(
+      Effect.orElseSucceed(() => [] as ReadonlyArray<string>),
+      Effect.map((entries) =>
+        entries
+          .filter((entry) => entry.startsWith("lost-"))
+          .map((entry) => path.join(paths.state(id), entry)),
+      ),
+    );
+
+  /**
+   * Removes everything T3 Code made for an unmounted workspace, but not the commits, nor bytes that
+   * no snapshot saw. Its record goes last, so that a removal cut short can be finished.
+   */
+  const destroy = Effect.fn("JjVfs.destroy")(function* (
+    workspace: VirtualWorkspace,
+    workspaceName: string,
+    /** A workspace that was never whole: an entry left in jj-daemon's registry must not keep it. */
+    unfinished = false,
+  ) {
+    const unregister = shared(
       run("jj-daemon", root, [
         "workspace",
         "remove",
@@ -269,6 +296,7 @@ const make = (deps: JjVfsDeps, root: string) => {
         workspace.id,
       ]),
     );
+    yield* unfinished ? unregister.pipe(Effect.ignore) : unregister;
     yield* JjProcess.jjCommand(
       process,
       OPERATION,
@@ -277,25 +305,20 @@ const make = (deps: JjVfsDeps, root: string) => {
       { ignoreWorkingCopy: true, allowNonZeroExit: true, timeoutMs: 30_000 },
     ).pipe(Effect.ignore);
     const state = paths.state(workspace.id);
-    const unsaved = (yield* fileSystem
-      .readDirectory(state)
-      .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>))).filter((entry) =>
-      entry.startsWith("lost-"),
-    );
+    const unsaved = yield* lostFolders(workspace.id);
     if (unsaved.length > 0) {
       yield* Effect.logWarning("kept files of a virtual workspace that no snapshot saw", {
         workspace: workspaceName,
-        folders: unsaved.map((entry) => path.join(state, entry)),
+        folders: unsaved,
       });
     } else {
-      yield* fileSystem.remove(state, { recursive: true, force: true }).pipe(Effect.ignore);
+      yield* withServices(removeStateAside(root, state)).pipe(Effect.ignore({ log: true }));
     }
     yield* Effect.forEach(
       [
         paths.backing(workspace),
         path.join(paths.logs, `jjfsd-${workspace.id}.log`),
         path.join(paths.logs, `jjfsd-${workspace.id}.pid`),
-        paths.record(workspace.id),
       ],
       (target) => fileSystem.remove(target, { recursive: true, force: true }),
       { discard: true },
@@ -309,7 +332,13 @@ const make = (deps: JjVfsDeps, root: string) => {
       ),
       Effect.ignore,
     );
+    yield* fileSystem
+      .remove(paths.record(workspace.id), { force: true })
+      .pipe(failedFs("Could not remove the virtual workspace's record."));
   });
+
+  const discard = (workspace: VirtualWorkspace, workspaceName: string) =>
+    unmount(workspace).pipe(Effect.andThen(destroy(workspace, workspaceName)));
 
   const records = fileSystem.readDirectory(paths.records).pipe(
     Effect.orElseSucceed(() => [] as ReadonlyArray<string>),
@@ -328,17 +357,24 @@ const make = (deps: JjVfsDeps, root: string) => {
     readonly mainWorkspaceRoot: string;
     readonly workspaceName: string;
     readonly startRevset: string;
+    /** What a settled thread's workspace had: the change it was on, and files no commit holds. */
+    readonly resume?: {
+      readonly edit: boolean;
+      readonly saved: { readonly folder: string; readonly paths: ReadonlyArray<string> };
+    };
   }) {
     if (Buffer.byteLength(paths.socket) > SOCKET_PATH_MAX_BYTES) {
       return yield* jjFailure(OPERATION, root, `The socket path ${paths.socket} is too long.`);
     }
+    const parent = path.dirname(input.mount);
+    const realParent = yield* fileSystem
+      .realPath(parent)
+      .pipe(failedFs(`Could not resolve ${parent}.`));
     const workspace: VirtualWorkspace = {
       id: NodeCrypto.randomUUID(),
-      repositoryId: NodeCrypto.createHash("sha256")
-        .update(input.mainWorkspaceRoot)
-        .digest("hex")
-        .slice(0, 16),
-      mount: input.mount,
+      repositoryId: repositoryIdOf(input.mainWorkspaceRoot),
+      // As jj and the kernel name it.
+      mount: path.join(realParent, path.basename(input.mount)),
       mainWorkspaceRoot: input.mainWorkspaceRoot,
     };
     const backing = paths.backing(workspace);
@@ -348,8 +384,32 @@ const make = (deps: JjVfsDeps, root: string) => {
       { discard: true },
     ).pipe(failedFs("Could not create the jj-vfs folder."));
     yield* ensureDaemon();
-    yield* Effect.gen(function* () {
-      yield* JjProcess.jjCommand(
+    const build = Effect.gen(function* () {
+      const start = yield* JjProcess.jjCommand(
+        process,
+        OPERATION,
+        input.mainWorkspaceRoot,
+        ["log", "--no-graph", "--limit", "1", "-T", "commit_id", "-r", input.startRevset],
+        { ignoreWorkingCopy: true },
+      ).pipe(
+        Effect.mapError((cause) =>
+          jjFailure(OPERATION, root, "Could not read the base revision.", cause),
+        ),
+      );
+      yield* fileSystem
+        .makeDirectory(paths.states, { recursive: true, mode: 0o700 })
+        .pipe(failedFs("Could not create the jj-vfs state folder."));
+      const prefill = withServices(
+        prefillOverlay({
+          root,
+          repositoryId: workspace.repositoryId,
+          mainWorkspaceRoot: input.mainWorkspaceRoot,
+          commitId: start.stdout.trim(),
+          state: paths.state(workspace.id),
+          ...(input.resume === undefined ? {} : { saved: input.resume.saved }),
+        }),
+      ).pipe(failedFs("Could not put back the files saved when the thread was settled."));
+      const addBacking = JjProcess.jjCommand(
         process,
         OPERATION,
         input.mainWorkspaceRoot,
@@ -371,7 +431,17 @@ const make = (deps: JjVfsDeps, root: string) => {
         Effect.mapError((cause) =>
           jjFailure(OPERATION, root, "Could not add the backing workspace.", cause),
         ),
+        // Before the mount, so that jjfsd starts with the thread's own change as the working copy.
+        // jj refuses one that became immutable, and the thread then goes on in a child of it.
+        Effect.andThen(
+          input.resume?.edit === true
+            ? JjProcess.jjCommand(process, OPERATION, backing, ["edit", start.stdout.trim()], {
+                allowNonZeroExit: true,
+              }).pipe(Effect.ignore)
+            : Effect.void,
+        ),
       );
+      yield* Effect.all([addBacking, prefill], { concurrency: 2, discard: true });
       yield* shared(
         run("jj-daemon", root, [
           "workspace",
@@ -388,18 +458,27 @@ const make = (deps: JjVfsDeps, root: string) => {
           backing,
         ]),
       );
+      // Before the mount: a server killed from here on mounts it when it starts again, and one
+      // killed earlier leaves only a backing workspace, which the next attempt replaces.
+      yield* encodeWorkspace(workspace).pipe(
+        Effect.flatMap((json) => fileSystem.writeFileString(paths.record(workspace.id), json)),
+        failedFs("Could not record the virtual workspace."),
+      );
       yield* ensureMounted(workspace);
       // Stock jj refuses to run in a mount, and an older build lacks most commands: `jj root` is
       // one that only a suitable jj answers there.
       yield* run("jj", workspace.mount, ["--no-pager", "root"]);
-      const mount = yield* fileSystem
-        .realPath(workspace.mount)
-        .pipe(failedFs("Could not resolve the mounted folder."));
-      yield* encodeWorkspace({ ...workspace, mount }).pipe(
-        Effect.flatMap((json) => fileSystem.writeFileString(paths.record(workspace.id), json)),
-        failedFs("Could not record the virtual workspace."),
-      );
-    }).pipe(Effect.onError(() => discard(workspace, input.workspaceName).pipe(Effect.ignore)));
+    }).pipe(
+      Effect.onError(() =>
+        unmount(workspace).pipe(
+          Effect.ignore,
+          Effect.andThen(destroy(workspace, input.workspaceName, true)),
+          Effect.ignore,
+        ),
+      ),
+    );
+    // The supervisor must not mount it too once it is recorded.
+    yield* exclusive(workspace.id, build);
   });
 
   const recorded = (id: string) => exists(paths.record(id));
@@ -416,7 +495,11 @@ const make = (deps: JjVfsDeps, root: string) => {
 
   return {
     create,
+    destroy,
     discard,
+    lostFolders,
+    paths,
+    unmount,
     ensureDaemon,
     ensureMounted,
     exclusive,
@@ -453,6 +536,19 @@ export const removeVirtualWorkspace = Effect.fn("JjVfs.removeVirtualWorkspace")(
   return true;
 });
 
+/** Whether `directory` is the backing workspace of a virtual one that was never finished. */
+export const isAbandonedBacking = Effect.fn("JjVfs.isAbandonedBacking")(function* (
+  deps: JjVfsDeps,
+  root: string,
+  directory: string,
+) {
+  const vfs = make(deps, root);
+  return (
+    directory.startsWith(`${deps.path.join(root, JJ_VFS_BACKING_DIRECTORY)}${deps.path.sep}`) &&
+    !(yield* vfs.recorded(deps.path.basename(directory)))
+  );
+});
+
 /** Mounts every virtual workspace that is not mounted. `report` gets each one that could not be. */
 export const mountVirtualWorkspaces = Effect.fn("JjVfs.mountVirtualWorkspaces")(function* (
   deps: JjVfsDeps,
@@ -478,6 +574,13 @@ export const mountVirtualWorkspaces = Effect.fn("JjVfs.mountVirtualWorkspaces")(
         Effect.gen(function* () {
           // It may have been removed since the records were read.
           if (!(yield* vfs.recorded(workspace.id))) return;
+          // The server stopped while it settled this workspace (see JjVfsSettle.ts).
+          const settled = yield* readSettled(deps, root, workspace.id);
+          if (settled?.phase === "removing") {
+            yield* attempt(workspace.mount, vfs.destroy(workspace, settled.workspaceName));
+            return;
+          }
+          if (settled !== null) yield* dropSettled(deps, root, settled);
           yield* attempt(workspace.mount, vfs.ensureMounted(workspace));
         }),
       ),

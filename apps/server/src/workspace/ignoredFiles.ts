@@ -285,21 +285,24 @@ export const ignoredAtCommit = Effect.fn("IgnoredFiles.ignoredAtCommit")(functio
   return new Set(ignored.filter(Boolean));
 });
 
-const sameBytes = async (left: string, right: string) => {
+const sameBytes = async (left: string, right: string, size: number) => {
   const [a, b] = await Promise.all([NodeFSP.open(left, "r"), NodeFSP.open(right, "r")]).catch(
     () => [null, null] as const,
   );
   if (a === null || b === null) return false;
   try {
-    const buffers = [Buffer.alloc(COMPARE_CHUNK_BYTES), Buffer.alloc(COMPARE_CHUNK_BYTES)] as const;
+    // One byte more than the file, so that one read also shows its end.
+    const length = Math.min(size + 1, COMPARE_CHUNK_BYTES);
+    const buffers = [Buffer.allocUnsafe(length), Buffer.allocUnsafe(length)] as const;
     for (let position = 0; ;) {
       const [x, y] = await Promise.all([
-        a.read(buffers[0], 0, COMPARE_CHUNK_BYTES, position),
-        b.read(buffers[1], 0, COMPARE_CHUNK_BYTES, position),
+        a.read(buffers[0], 0, length, position),
+        b.read(buffers[1], 0, length, position),
       ]);
       if (x.bytesRead !== y.bytesRead) return false;
       if (x.bytesRead === 0) return true;
       if (buffers[0].compare(buffers[1], 0, y.bytesRead, 0, x.bytesRead) !== 0) return false;
+      if (x.bytesRead < length) return true;
       position += x.bytesRead;
     }
   } finally {
@@ -316,12 +319,21 @@ const identicalCopy = async (left: string, right: string, budget: { left: number
     return (
       b.isFile() &&
       a.size === b.size &&
-      ((a.ino === b.ino && a.dev === b.dev) || (await sameBytes(left, right)))
+      ((a.ino === b.ino && a.dev === b.dev) || (await sameBytes(left, right, a.size)))
     );
   if (!a.isDirectory() || !b.isDirectory()) return false;
-  for (const name of await NodeFSP.readdir(left))
-    if (!(await identicalCopy(`${left}/${name}`, `${right}/${name}`, budget))) return false;
-  return true;
+  const names = (await NodeFSP.readdir(left)).values();
+  let same = true;
+  // A few at a time: a folder can hold thousands of small files, and a mount answers each slowly.
+  const worker = async () => {
+    for (const name of names)
+      if (!same || !(await identicalCopy(`${left}/${name}`, `${right}/${name}`, budget))) {
+        same = false;
+        return;
+      }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return same;
 };
 
 /** The first of `precious` that `mainRoot` holds no identical copy of, or null. Doubt names one. */

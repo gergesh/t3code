@@ -25,6 +25,17 @@ export async function runCliCommand() {
     const { text } = await import("node:stream/consumers");
     // A worktree can hold more folders than fit in a Windows command line.
     removeRebuildableFolders(JSON.parse(await text(process.stdin)) as string[]);
+  } else if (command === "__remove-ignored-paths") {
+    const { removeIgnoredPaths } = await import("./vcs/worktreeContentsWorker.ts");
+    const { text } = await import("node:stream/consumers");
+    removeIgnoredPaths(process.argv[3]!, JSON.parse(await text(process.stdin)) as string[]);
+  } else if (command === "__delete-tree") {
+    const { deleteTree } = await import("./vcs/worktreeContentsWorker.ts");
+    deleteTree(process.argv[3]!);
+  } else if (command === "__write-vfs-overlay") {
+    const { writeOverlay } = await import("./jj/vfsOverlayWorker.ts");
+    const { text } = await import("node:stream/consumers");
+    writeOverlay(JSON.parse(await text(process.stdin)) as Parameters<typeof writeOverlay>[0]);
   } else if (command === "__document-text") {
     const { extractOfficeText } = await import("./provider/officeText.ts");
     try {
