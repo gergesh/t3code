@@ -21,6 +21,7 @@ import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as LayoutCommandApprovals from "../workspace/LayoutCommandApprovals.ts";
+import { recordRemovedTrash } from "../workspace/removedTrash.ts";
 import * as WorktreeRestore from "../workspace/restoreMissingWorktree.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
@@ -457,6 +458,28 @@ it.effect("keeps files written since a worktree removal was stopped", () =>
     assert.equal(yield* read(worktreePath, ".env"), "SECRET=1\n");
     assert.equal(yield* read(aside, "src", "both.txt"), "old\n");
     assert.isFalse(yield* fs.exists(path.join(adminDir, "t3-removing")));
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.live("brings back what settling deleted once, before setup that could overwrite files", () =>
+  Effect.gen(function* () {
+    const { fs, path, workspaceRoot, worktreePath, git, restore, thread } = yield* fixture;
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    yield* git(workspaceRoot, ["worktree", "add", "-b", thread.branch, worktreePath]);
+    yield* fs.writeFileString(
+      path.join(worktreePath, ".gitignore"),
+      "# jw:trash\nnode_modules\n\n.env\n",
+    );
+    yield* fs.writeFileString(path.join(worktreePath, ".env"), "mine");
+    assert.isUndefined(yield* restore.pendingSetup(thread));
+
+    yield* recordRemovedTrash(stateDir, worktreePath, ["node_modules"]);
+    const pending = yield* restore.pendingSetup(thread);
+    assert.isFalse(yield* pending!.bringBackTrash!);
+    yield* fs.writeFileString(path.join(workspaceRoot, ".env"), "mine");
+    assert.isTrue(yield* pending!.bringBackTrash!);
+    yield* restore.setupDone(worktreePath);
+    assert.isUndefined(yield* restore.pendingSetup(thread));
   }).pipe(Effect.provide(layerTest)),
 );
 

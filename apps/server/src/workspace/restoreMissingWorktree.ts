@@ -21,6 +21,7 @@ import { scratchFolderRoot } from "../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { makeIsManagedWorktreePath } from "../worktreesDirectory.ts";
 import { isWithinRoot } from "./KnownWorkspaces.ts";
+import { bringBackTrash, forgetRemovedTrash, readRemovedTrash } from "./removedTrash.ts";
 import { withWorkspaceLease } from "./workspaceLease.ts";
 import * as TaskFolders from "./TaskFolders.ts";
 import { TerminalCwdRecovery } from "../terminal/Manager.ts";
@@ -57,6 +58,8 @@ const PENDING_SUBMODULES_MARK = "t3-submodules-pending";
 export interface RecreatedWorktree {
   readonly project: Project;
   readonly worktreePath: string;
+  /** Set when only rebuildable files were deleted. False if setup must not run after it. */
+  readonly bringBackTrash?: Effect.Effect<boolean>;
 }
 
 interface WorktreeThread {
@@ -553,6 +556,22 @@ export const layerThreadWorktreeRestore = Layer.effect(
             Effect.flatMap((marker) => fileSystem.exists(marker)),
             Effect.orElseSucceed(() => false),
           );
+    const withFiles = <A, E>(
+      effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>,
+    ): Effect.Effect<A, E> =>
+      effect.pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+    // Files that settling deleted (see settledTrash.ts) come back the way setup runs: once, on
+    // the next turn. Like the marker above, this costs every other turn one failed file lookup.
+    const hasRemovedTrash = (worktreePath: string) =>
+      readRemovedTrash(stateDir, worktreePath).pipe(
+        Effect.map((entries) => entries !== null),
+        withFiles,
+      );
+    const bringBackDeleted = (worktreePath: string) =>
+      bringBackTrash(stateDir, worktreePath).pipe(withFiles);
     const markSetupPending = Effect.fn("ThreadWorktreeRestore.markSetupPending")(function* (
       worktreePath: string,
     ) {
@@ -590,16 +609,21 @@ export const layerThreadWorktreeRestore = Layer.effect(
         worktreePath,
       }: Pick<WorktreeThread, "projectId" | "worktreePath">) {
         if (worktreePath === null || setupRunning.has(path.resolve(worktreePath))) return undefined;
-        if (!(yield* hasPendingSetup(worktreePath))) return undefined;
+        const trash = yield* hasRemovedTrash(worktreePath);
+        if (!trash && !(yield* hasPendingSetup(worktreePath))) return undefined;
         // A failed lookup leaves the marker, so setup runs on the next turn.
         const project = yield* projects.getById(projectId).pipe(
           Effect.map(Option.getOrUndefined),
           Effect.orElseSucceed(() => undefined),
         );
-        return project === undefined ? undefined : { project, worktreePath };
+        if (project === undefined) return undefined;
+        return trash
+          ? { project, worktreePath, bringBackTrash: bringBackDeleted(worktreePath) }
+          : { project, worktreePath };
       }),
       // A marker left behind would rerun setup on the retried start, so this fails instead.
       setupDone: Effect.fn("ThreadWorktreeRestore.setupDone")(function* (worktreePath: string) {
+        yield* forgetRemovedTrash(stateDir, worktreePath).pipe(withFiles);
         const marker = yield* pendingSetupMarker(worktreePath);
         yield* fileSystem.remove(marker, { force: true }).pipe(
           // A regular file in place of the setup directory means the marker cannot exist.
@@ -627,8 +651,13 @@ export const layerThreadWorktreeRestore = Layer.effect(
               ? Effect.undefined
               : recreated
                 ? setup
-                : Effect.flatMap(hasPendingSetup(worktreePath), (pending) =>
-                    pending ? setup : Effect.undefined,
+                : Effect.flatMap(
+                    Effect.zipWith(
+                      hasRemovedTrash(worktreePath),
+                      hasPendingSetup(worktreePath),
+                      (trash, pending) => trash || pending,
+                    ),
+                    (pending) => (pending ? setup : Effect.undefined),
                   ),
           (claimed) => Effect.sync(() => claimed && setupRunning.delete(key)),
         );

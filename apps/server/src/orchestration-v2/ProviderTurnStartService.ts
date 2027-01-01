@@ -71,6 +71,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import {
   makeFindRemovedWorktree,
   makeRestoreMissingWorktree,
+  type RecreatedWorktree,
   ThreadWorktreeRestore,
 } from "../workspace/restoreMissingWorktree.ts";
 import type * as TaskFolders from "../workspace/TaskFolders.ts";
@@ -1781,10 +1782,12 @@ export const layer: Layer.Layer<
       }
       if (recreateResult.success !== undefined)
         yield* worktreeRestore.markSetupPending(recreateResult.success.worktreePath);
-      const recreated =
-        recreateResult.success ?? (yield* worktreeRestore.pendingSetup(projection.thread));
+      // Asked for a recreated checkout too: it can have files that setup must not write over.
+      const recreated: RecreatedWorktree | undefined =
+        (yield* worktreeRestore.pendingSetup(projection.thread)) ??
+        (recreateResult.success || undefined);
       if (recreated !== undefined) {
-        const { project, worktreePath } = recreated;
+        const { project, worktreePath, bringBackTrash } = recreated;
         // Opening the setup terminal takes its own workspace lease.
         return {
           worktreeSetup: Effect.gen(function* () {
@@ -1792,6 +1795,8 @@ export const layer: Layer.Layer<
               worktreeRestore.runSetupOnce(
                 worktreePath,
                 Effect.gen(function* () {
+                  if (bringBackTrash !== undefined && !(yield* bringBackTrash))
+                    return yield* worktreeRestore.setupDone(worktreePath);
                   const setup = yield* setupScripts.runForThread({
                     threadId: projection.thread.id,
                     projectId: project.id,
@@ -1828,6 +1833,18 @@ export const layer: Layer.Layer<
                 { recreated: recreateResult.success !== undefined },
               ),
             );
+            if (setupResult._tag === "Failure" && bringBackTrash !== undefined) {
+              // The thread worked here before, and its agent can install what is still missing.
+              yield* Effect.logWarning(
+                "setup failed after bringing back a worktree's dependencies",
+                {
+                  worktreePath,
+                  cause: setupResult.failure,
+                },
+              );
+              yield* worktreeRestore.setupDone(worktreePath).pipe(Effect.ignore);
+              return true;
+            }
             if (setupResult._tag === "Failure") {
               yield* settleStartFailure({
                 signal: "worktree-setup-failure",
