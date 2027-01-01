@@ -50,6 +50,14 @@ const withProject = <A, E>(
     readonly mount: string;
     readonly deps: JjVfs.JjVfsDeps;
     readonly open: () => Effect.Effect<string, { readonly message: string }>;
+    /** Runs `before` at the last moment before the unmount, when everything has been saved. */
+    readonly settleAfter: (
+      before: () => void,
+    ) => Effect.Effect<
+      string | null,
+      { readonly message: string },
+      FileSystem.FileSystem | Path.Path
+    >;
     readonly settle: Effect.Effect<
       string | null,
       { readonly message: string },
@@ -63,7 +71,10 @@ const withProject = <A, E>(
     { prefix: "t3-vs-", seed: true },
     ({ base, driver, fileSystem, path, process, root }) =>
       Effect.gen(function* () {
-        write(root, { ".gitignore": "# jw:trash\nnode_modules\n\n.env*\nlocal\n" });
+        write(root, {
+          ".gitignore": "# jw:trash\nnode_modules\n/.alchemy\n\n.env*\nlocal\n/pkg/.alchemy\n",
+          "pkg/index.ts": "x",
+        });
         yield* runJj(root, ["commit", "-m", "rules"]);
         yield* runJj(root, ["bookmark", "move", "main", "--to", "@-"]);
         write(root, { "node_modules/a/index.js": "main", ".env": "main", ".env.same": "same" });
@@ -102,6 +113,18 @@ const withProject = <A, E>(
             ops
               .createWorktree({ cwd: root, refName: "main", newRefName: BRANCH, path: mount })
               .pipe(Effect.map(({ worktree }) => worktree.path)),
+          settleAfter: (before) =>
+            settleVirtualWorkspace(mount).pipe(
+              Effect.provideService(VcsProcess.VcsProcess, {
+                run: (input) =>
+                  Effect.suspend(() => {
+                    // Not the one that clears the way for mounting it again.
+                    if (input.command === "fusermount3" && !input.args.includes("-z")) before();
+                    return process.run(input);
+                  }),
+              }),
+              Effect.provide(layerCheckoutInspection),
+            ),
           settle: settleVirtualWorkspace(mount).pipe(Effect.provide(layerCheckoutInspection)),
           refresh: refreshVirtualBase(vfsRoot, repositoryIdOf(root), root).pipe(
             Effect.provideService(VcsProcess.VcsProcess, process),
@@ -116,8 +139,9 @@ const withProject = <A, E>(
 const age = (root: string) => {
   // A base is not built from files that changed just now.
   const past = 1_767_225_600;
-  for (const name of ["node_modules", ".gitignore"])
-    NodeFS.utimesSync(NodePath.join(root, name), past, past);
+  for (const name of ["node_modules", ".gitignore", ".alchemy"])
+    if (NodeFS.existsSync(NodePath.join(root, name)))
+      NodeFS.utimesSync(NodePath.join(root, name), past, past);
 };
 
 describe.skipIf(!JJ_VFS_AVAILABLE)("settling a virtual workspace", () => {
@@ -200,6 +224,45 @@ describe.skipIf(!JJ_VFS_AVAILABLE)("settling a virtual workspace", () => {
         yield* kept("could not be saved");
         NodeFS.chmodSync(`${vfsRoot}/settled`, 0o700);
         assert.isNull(yield* settle);
+      }),
+    ),
+  );
+
+  it.live("stays when a local file is written in place after it was saved or compared", () =>
+    withProject(({ root, vfsRoot, mount, deps, open, settle, settleAfter }) =>
+      Effect.gen(function* () {
+        write(root, { ".env.main": "as main", "local/a": "as main" });
+        yield* open();
+        write(mount, {
+          ".env": "mine",
+          ".env.main": "as main",
+          ".env.same": "same",
+          "local/a": "as main",
+        });
+        // Same length, so neither the overlay's index nor a size shows it.
+        const inPlace = (name: string, text: string) => () => {
+          const file = NodeFS.openSync(`${mount}/${name}`, "r+");
+          NodeFS.writeSync(file, text);
+          NodeFS.closeSync(file);
+        };
+        for (const [name, text] of [
+          [".env", "MINE"],
+          [".env.main", "AS MAIN"],
+          ["local/a", "AS MAIN"],
+        ] as const) {
+          assert.include(
+            yield* settleAfter(inPlace(name, text)),
+            `${name.split("/")[0]} was written to`,
+          );
+          assert.equal(read(mount, name), text);
+          assert.lengthOf(yield* listSettled(deps, vfsRoot), 0);
+        }
+        // What was written is then saved like any other local file.
+        assert.isNull(yield* settle);
+        yield* open();
+        assert.equal(read(mount, ".env"), "MINE");
+        assert.equal(read(mount, ".env.main"), "AS MAIN");
+        assert.equal(read(mount, "local/a"), "AS MAIN");
       }),
     ),
   );
@@ -306,6 +369,7 @@ describe.skipIf(!JJ_VFS_AVAILABLE)("a virtual workspace's dependencies", () => {
         const bases = `${vfsRoot}/bases/${repositoryIdOf(root)}`;
         yield* refresh;
         assert.isFalse(NodeFS.existsSync(`${bases}/base.json`), "files that change just now");
+        write(root, { ".alchemy/state/app": "main's resources", "pkg/.alchemy/state": "main's" });
         age(root);
         // What a server killed in the middle of a build leaves.
         NodeFS.mkdirSync(`${bases}/base-cut-short/data`, { recursive: true });
@@ -324,6 +388,8 @@ describe.skipIf(!JJ_VFS_AVAILABLE)("a virtual workspace's dependencies", () => {
         yield* open();
         assert.equal(read(mount, "node_modules/a/index.js"), "main");
         assert.equal(read(mount, ".env"), "main");
+        assert.isFalse(NodeFS.existsSync(`${mount}/.alchemy`));
+        assert.isFalse(NodeFS.existsSync(`${mount}/pkg/.alchemy`));
         write(mount, { "node_modules/a/index.js": "here", ".env": "here" });
         assert.equal(read(root, "node_modules/a/index.js"), "main");
         assert.include(yield* runJj(mount, ["st"]), "no changes");

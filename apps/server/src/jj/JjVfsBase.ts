@@ -22,6 +22,7 @@ import {
   layerCheckoutInspection,
   ignoredAtCommit,
   listIgnoredFiles,
+  mayLeaveCheckout,
   openCheckout,
   type Checkout,
 } from "../workspace/ignoredFiles.ts";
@@ -197,7 +198,7 @@ const inspectMain = Effect.gen(function* () {
       maxOutputBytes: 64 * 1024 * 1024,
       ...(checkout.git.env === undefined ? {} : { env: checkout.git.env }),
     });
-    const paths = files.trash.map((entry) => entry.path);
+    const paths = files.trash.map((entry) => entry.path).filter(mayLeaveCheckout);
     return {
       checkout,
       paths,
@@ -345,7 +346,9 @@ const fillOverlay = Effect.fnUntraced(function* (input: PrefillInput, useBase: b
   if (base === null && saved.length === 0) return false;
   const main = yield* openCheckout(input.mainWorkspaceRoot);
   if (main === null) return yield* new JjVfsBaseError({ detail: "the main checkout is missing" });
-  const precious = (yield* listIgnoredFiles(main.git)).precious.map((entry) => entry.path);
+  const precious = (yield* listIgnoredFiles(main.git)).precious
+    .map((entry) => entry.path)
+    .filter(mayLeaveCheckout);
   const basePaths = base?.paths ?? [];
   const usable = yield* ignoredAtCommit(main.git.gitDir, input.commitId, main.root, [
     ...basePaths,

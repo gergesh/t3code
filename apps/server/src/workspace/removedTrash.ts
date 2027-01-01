@@ -17,6 +17,7 @@ import {
   firstWithoutCopy,
   layerCheckoutInspection,
   listIgnoredFiles,
+  mayLeaveCheckout,
   openCheckout,
 } from "./ignoredFiles.ts";
 import { withWorkspaceLease } from "./workspaceLease.ts";
@@ -124,6 +125,7 @@ const cloneFromMain = Effect.fn("RemovedTrash.cloneFromMain")(function* (
     const target = path.join(root, entry);
     const parent = path.dirname(target);
     const free =
+      mayLeaveCheckout(entry) &&
       available.has(entry) &&
       target.startsWith(`${root}${path.sep}`) &&
       (yield* fileSystem.realPath(parent).pipe(Effect.orElseSucceed(() => null))) === parent &&

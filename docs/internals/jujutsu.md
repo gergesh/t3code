@@ -119,6 +119,8 @@ main checkout's rebuildable files, as a btrfs subvolume, and snapshots it for ea
   the revision does not ignore, which could be a secret, and sets one aside as `lost-*` where the
   revision tracks something.
 - The base never holds precious files. They are copied from the main checkout at creation.
+- `.alchemy` never goes from one checkout to another (`mayLeaveCheckout`), here or when a reopened
+  worktree gets its files back: it says which cloud resources a checkout deployed.
 - `/home` is usually mounted without `user_subvol_rm_allowed`: an owner may still empty a subvolume and
   `rmdir` it, so removal does not depend on `btrfs subvolume delete`.
 - Tracked files still get a new mtime in every mount, so a Cargo `target` from the base rebuilds.
@@ -129,7 +131,8 @@ main checkout's rebuildable files, as a btrfs subvolume, and snapshots it for ea
 `jj-vfs/settled/<id>`, pins the commit at `refs/t3/settled-workspaces/<id>` and removes the workspace.
 The record's `phase` decides what a restart does: `saved` means the workspace is still whole, so the
 copies are dropped; `removing` means the copies are the only ones, so the removal is finished and never
-mounted again half-removed. Reopening goes through the ordinary recreation of a missing worktree;
+mounted again half-removed. Precious files are compared once more after the unmount: the kernel writes
+ignored files without jjfsd, so a write in place changes neither the commit nor the overlay's index. Reopening goes through the ordinary recreation of a missing worktree;
 `jj edit` runs in the backing workspace before the mount, so the thread gets its own change back.
 
 ## Rebuildable ignored files

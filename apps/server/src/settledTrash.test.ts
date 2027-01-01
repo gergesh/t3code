@@ -1,6 +1,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- real Git worktrees with links, which a delete must not follow.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -40,6 +41,10 @@ const write = (root: string, files: Record<string, string>) => {
     NodeFS.writeFileSync(file, text);
   }
 };
+const read = (root: string, name: string) => NodeFS.readFileSync(NodePath.join(root, name), "utf8");
+const ON_BTRFS = NodeChildProcess.spawnSync("stat", ["-f", "-c", "%T", NodeOS.tmpdir()], {
+  encoding: "utf8",
+}).stdout?.startsWith("btrfs");
 const LONG_AGO = DateTime.makeUnsafe("2026-06-01T12:00:00.000Z");
 const shell = (id: string, worktreePath: string, overrides: object = {}) =>
   ({
@@ -83,7 +88,7 @@ const withSettledWorktree = <A, E, R>(
     NodeFS.mkdirSync(config.worktreesDir, { recursive: true });
     const worktree = NodePath.join(NodeFS.realpathSync(config.worktreesDir), "feature");
     write(main, {
-      ".gitignore": "# jw:trash\nnode_modules\ndist\n\n.env\n",
+      ".gitignore": "# jw:trash\nnode_modules\ndist\n.alchemy\n\n.env\n",
       "dist/tracked.js": "tracked",
     });
     git(main, "init", "-q", "-b", "main");
@@ -188,6 +193,21 @@ describe.skipIf(!NodeFS.existsSync("/proc/self/cwd"))("SettledTrash", () => {
         assert.isTrue(yield* bringBackTrash(stateDir, worktree));
         assert.deepEqual(yield* readRemovedTrash(stateDir, worktree), []);
         assert.equal(NodeFS.readFileSync(`${worktree}/.env`, "utf8"), "mine");
+      }),
+    ),
+  );
+
+  it.live("never brings a deployment's state over from the main checkout", () =>
+    withSettledWorktree(({ main, worktree, stateDir, trash }) =>
+      Effect.gen(function* () {
+        write(main, { ".alchemy/state/app": "main's resources" });
+        write(worktree, { ".alchemy/state/app": "its own" });
+        const result = yield* trash.clean(worktree);
+        assert.include("deleted" in result ? result.deleted : [], ".alchemy");
+        yield* bringBackTrash(stateDir, worktree);
+        assert.isFalse(NodeFS.existsSync(`${worktree}/.alchemy`));
+        // Only where blocks can be shared is anything copied at all.
+        if (ON_BTRFS) assert.equal(read(worktree, "node_modules/a/index.js"), "main");
       }),
     ),
   );

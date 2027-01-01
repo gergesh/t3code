@@ -67,6 +67,13 @@ interface IgnoredFiles {
   readonly precious: ReadonlyArray<IgnoredPath>;
 }
 
+/**
+ * PURE. False for what must never go from one checkout to another. `.alchemy` records which cloud
+ * resources a checkout deployed: with the main checkout's, `alchemy dev` in a thread would change
+ * or delete those.
+ */
+export const mayLeaveCheckout = (path: string) => !path.split("/").includes(".alchemy");
+
 /** PURE. The 1-based lines of a `.gitignore` inside trash sections, and the files it calls trash. */
 export function parseTrashRules(text: string): {
   readonly lines: ReadonlySet<number>;
@@ -310,7 +317,11 @@ const sameBytes = async (left: string, right: string, size: number) => {
   }
 };
 
-const identicalCopy = async (left: string, right: string, budget: { left: number }) => {
+export const identicalCopy = async (
+  left: string,
+  right: string,
+  budget = { left: COMPARE_ENTRY_LIMIT },
+) => {
   if (budget.left-- <= 0) return false;
   const [a, b] = await Promise.all([NodeFSP.lstat(left), NodeFSP.lstat(right)]);
   if (a.isSymbolicLink())

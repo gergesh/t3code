@@ -16,7 +16,9 @@ import * as JjVcsDriver from "../vcs/JjVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import {
   firstWithoutCopy,
+  identicalCopy,
   listIgnoredFiles,
+  mayLeaveCheckout,
   openCheckout,
   type IgnoredPath,
 } from "../workspace/ignoredFiles.ts";
@@ -59,6 +61,33 @@ const sameModes = async (left: string, right: string): Promise<boolean> => {
   for (const name of names)
     if (!(await sameModes(`${left}/${name}`, `${right}/${name}`))) return false;
   return true;
+};
+
+/** Whether `reference` has all that an unmounted overlay holds at `top`. False in doubt. */
+const overlayMatches = async (
+  overlay: string,
+  entries: ReturnType<typeof readOverlayIndex>,
+  top: string,
+  reference: string,
+) => {
+  let found = false;
+  try {
+    for (const [name, { kind, data }] of entries) {
+      if (name !== top && !name.startsWith(`${top}/`)) continue;
+      found = true;
+      const copy = `${reference}/${name}`;
+      const same =
+        kind === "d"
+          ? (await NodeFSP.lstat(copy)).isDirectory()
+          : kind === "l"
+            ? (await NodeFSP.readlink(copy)) === data
+            : await identicalCopy(`${overlay}/data/${data}`, copy);
+      if (!same) return false;
+    }
+  } catch {
+    return false;
+  }
+  return found;
 };
 
 /**
@@ -120,9 +149,21 @@ export const examineVirtualWorkspace = Effect.fn("JjVfsSettle.examine")(
     if (unrecorded !== null) return unrecorded;
     const own: IgnoredPath[] = [];
     for (const entry of files.precious)
-      if ((yield* firstWithoutCopy(directory, workspace.mainWorkspaceRoot, [entry])) !== null)
+      // What a new workspace would not get from the main checkout is its own, copy or not.
+      if (
+        !mayLeaveCheckout(entry.path) ||
+        (yield* firstWithoutCopy(directory, workspace.mainWorkspaceRoot, [entry])) !== null
+      )
         own.push(entry);
-    return { change, gitDir: checkout.git.gitDir, index, own, registered, workspace };
+    return {
+      change,
+      gitDir: checkout.git.gitDir,
+      index,
+      own,
+      precious: files.precious,
+      registered,
+      workspace,
+    };
   },
   Effect.scoped,
   Effect.catch((cause) =>
@@ -152,7 +193,7 @@ export const settleVirtualWorkspace = Effect.fn("JjVfsSettle.settle")(function* 
   const settle = Effect.gen(function* () {
     const examined = yield* examineVirtualWorkspace(directory);
     if (typeof examined === "string") return examined;
-    const { change, gitDir, index, own, registered, workspace } = examined;
+    const { change, gitDir, index, own, precious, registered, workspace } = examined;
     return yield* Effect.scoped(
       Effect.gen(function* () {
         const folder = settledFolder(path, root, id);
@@ -233,6 +274,24 @@ export const settleVirtualWorkspace = Effect.fn("JjVfsSettle.settle")(function* 
           return "it was written to while it was being removed";
         const [lost] = yield* vfs.lostFolders(id);
         if (lost !== undefined) return `jjfsd set files aside in ${lost}`;
+        // Writing in place changes neither: the kernel does it without jjfsd. So what is about to be
+        // deleted is read once more, now that nothing can write to it.
+        const saved = new Set(own);
+        const overlay = readOverlayIndex(index, true);
+        for (const entry of precious) {
+          const reference = saved.has(entry) ? target : workspace.mainWorkspaceRoot;
+          if (
+            !(yield* Effect.promise(() =>
+              overlayMatches(
+                path.join(vfs.paths.state(id), "overlay"),
+                overlay,
+                entry.path,
+                reference,
+              ),
+            ))
+          )
+            return `${entry.path} was written to while it was being removed`;
+        }
         yield* writeSettled(deps, root, { ...settled, phase: "removing" });
         // From here a stopped server finishes the removal when it starts again.
         yield* vfs.destroy(workspace, registered.name).pipe(
