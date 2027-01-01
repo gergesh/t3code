@@ -85,6 +85,8 @@ export interface EditingQueuedRun {
   readonly originalContextRecords: ReadonlyArray<ComposerContextRecord>;
   readonly originalPreviewAnnotations: HydratedQueuedEditContext["originalPreviewAnnotations"];
   readonly lossyAnnotationIds: HydratedQueuedEditContext["lossyAnnotationIds"];
+  /** Taken back from the running turn to edit, so saving or cancelling steers it again. */
+  readonly steersWhenClosed?: true;
 }
 
 // Keyed by the route thread, so an edit survives navigating away and back.

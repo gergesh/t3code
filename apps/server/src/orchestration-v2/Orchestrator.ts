@@ -80,6 +80,9 @@ import {
   orchestrationV2RunWorkStartedAt,
   RUN_STOPPED_BY_USER_REASON,
   WORKSPACE_MISSING_ERROR_CODE,
+  OrchestrationV2WithdrawSteerError,
+  type OrchestrationV2WithdrawSteerInput,
+  type OrchestrationV2WithdrawSteerResult,
 } from "@t3tools/contracts/orchestrationV2";
 import { orchestratorMcpQuestionBlocksSend } from "@t3tools/contracts/orchestratorMcp";
 import { ProviderInstanceId, type ProviderDriverKind } from "@t3tools/contracts/providerInstance";
@@ -614,8 +617,18 @@ export type QueuedRunEditCommand = Extract<
 type DispatchCommand =
   | Exclude<
       OrchestrationV2ServerCommand,
-      { readonly type: "run.interrupt" | "queued-run.edit" | "thread.metadata.update" }
+      {
+        readonly type:
+          | "run.interrupt"
+          | "queued-run.edit"
+          | "thread.metadata.update"
+          | "message.dispatch";
+      }
     >
+  | (Extract<OrchestrationV2ServerCommand, { readonly type: "message.dispatch" }> & {
+      /** The caller cancels this follow-up under the same lock, so the queue must not start it. */
+      readonly staysQueued?: true;
+    })
   | (Extract<OrchestrationV2ServerCommand, { readonly type: "thread.metadata.update" }> & {
       readonly automaticLimitRecovery?: true;
     })
@@ -769,6 +782,10 @@ export interface OrchestratorV2Shape {
     threadId: ThreadId,
     messageId: MessageId,
   ) => Effect.Effect<boolean, OrchestratorProjectionError>;
+  /** Takes back a steer the agent has not read, into the queue or dropped. */
+  readonly withdrawSteer: (
+    input: OrchestrationV2WithdrawSteerInput,
+  ) => Effect.Effect<OrchestrationV2WithdrawSteerResult, OrchestrationV2WithdrawSteerError>;
   /** Wait for all in-flight steers, or one message and the checkpoint blocking its requeue. */
   readonly awaitActiveSteerDelivery: (
     threadId: ThreadId,
@@ -4713,6 +4730,47 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     Effect.orElseSucceed(() => false),
   );
 
+  /** Queues a steer its run never read as a message of its own. */
+  const steerFollowUp = ({
+    commandId,
+    run,
+    message,
+    steer,
+    afterRunOrdinal,
+  }: {
+    readonly commandId: CommandId;
+    readonly run: OrchestrationV2Run;
+    readonly message: OrchestrationV2ConversationMessage;
+    readonly steer: { readonly modelSelection?: ModelSelection | undefined } | undefined;
+    readonly afterRunOrdinal: number;
+  }) =>
+    ({
+      type: "message.dispatch",
+      commandId,
+      threadId: run.threadId,
+      messageId: message.id,
+      steerFollowUpOfRunId: run.id,
+      steerFollowUpAfterRunOrdinal: afterRunOrdinal,
+      ...(message.followsThreadSelection === true || isLaunchCompletion(message)
+        ? {}
+        : { modelSelection: steer?.modelSelection ?? run.modelSelection }),
+      text: message.text,
+      ...(message.context ? { context: message.context } : {}),
+      attachments: message.attachments,
+      ...(message.delegatedCompletion === undefined
+        ? {}
+        : { delegatedCompletion: message.delegatedCompletion }),
+      ...(message.notification === undefined ? {} : { notification: message.notification }),
+      dispatchMode: { type: "queue_after_active" },
+      createdBy: message.createdBy,
+      creationSource: message.creationSource,
+      ...(message.scheduledTaskId === undefined
+        ? {}
+        : { scheduledTaskId: message.scheduledTaskId }),
+      ...(message.senderThreadId === undefined ? {} : { senderThreadId: message.senderThreadId }),
+      ...(message.linkedSender === undefined ? {} : { linkedSender: message.linkedSender }),
+    }) as const;
+
   const requeueUnreadSteers = Effect.fn("Orchestrator.requeueUnreadSteers")(function* (
     threadId: ThreadId,
     runIds?: ReadonlyArray<RunId>,
@@ -4838,32 +4896,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // Each requeue starts the queue once it commits, so earlier places go first.
     placed.sort((left, right) => left.queuePosition - right.queuePosition);
     for (const { run, message, steer, afterRunOrdinal } of placed) {
-      const followUp = {
-        type: "message.dispatch",
+      const followUp = steerFollowUp({
         commandId: CommandId.make(`command:unread-steer:${run.id}:${message.id}`),
-        threadId,
-        messageId: message.id,
-        steerFollowUpOfRunId: run.id,
-        steerFollowUpAfterRunOrdinal: afterRunOrdinal,
-        ...(message.followsThreadSelection === true || isLaunchCompletion(message)
-          ? {}
-          : { modelSelection: steer?.modelSelection ?? run.modelSelection }),
-        text: message.text,
-        ...(message.context ? { context: message.context } : {}),
-        attachments: message.attachments,
-        ...(message.delegatedCompletion === undefined
-          ? {}
-          : { delegatedCompletion: message.delegatedCompletion }),
-        ...(message.notification === undefined ? {} : { notification: message.notification }),
-        dispatchMode: { type: "queue_after_active" },
-        createdBy: message.createdBy,
-        creationSource: message.creationSource,
-        ...(message.scheduledTaskId === undefined
-          ? {}
-          : { scheduledTaskId: message.scheduledTaskId }),
-        ...(message.senderThreadId === undefined ? {} : { senderThreadId: message.senderThreadId }),
-        ...(message.linkedSender === undefined ? {} : { linkedSender: message.linkedSender }),
-      } as const;
+        run,
+        message,
+        steer,
+        afterRunOrdinal,
+      });
       yield* dispatchWithReceiptEffect(followUp).pipe(
         // Older servers recorded planning failures permanently. Only a confirmed
         // rejection may switch IDs, and recovery must reuse the same retry ID.
@@ -21394,7 +21433,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     if (
-      (command.type === "message.dispatch" && command.steerFollowUpOfRunId !== undefined) ||
+      (command.type === "message.dispatch" &&
+        command.steerFollowUpOfRunId !== undefined &&
+        command.staysQueued !== true) ||
       (command.type === "thread.handoff.update" &&
         command.expected === "pending" &&
         (command.handoff === null || command.handoff.state === "failed"))
@@ -21623,6 +21664,112 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     return yield* command.type === "runtime-request.respond"
       ? withSubagentParentLock(command.threadId, dispatch)
       : dispatch;
+  });
+
+  const withdrawSteer: OrchestratorV2Shape["withdrawSteer"] = Effect.fn(
+    "Orchestrator.withdrawSteer",
+  )(function* (input) {
+    const { threadId, messageId, outcome } = input;
+    const fail = (reason: OrchestrationV2WithdrawSteerError["reason"], cause?: unknown) =>
+      new OrchestrationV2WithdrawSteerError({
+        threadId,
+        messageId,
+        reason,
+        ...(cause === undefined ? {} : { cause }),
+      });
+    // The provider can only give back a steer it holds. Waited for outside the lock, which the
+    // delivery can need.
+    yield* effectOutbox.listUnsettledSteerEffectIds(threadId, messageId).pipe(
+      Effect.flatMap(Effect.forEach(effectOutbox.awaitSettled, { discard: true })),
+      Effect.timeout("15 seconds"),
+      Effect.mapError((cause) => fail("failed", cause)),
+    );
+    return yield* threadDispatch.withLock(
+      threadId,
+      Effect.gen(function* () {
+        const item = yield* projectionStore
+          .getTurnItem({ threadId, itemId: idAllocator.derive.userTurnItem({ messageId }) })
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        // Automatic deliveries are not the user's to edit or drop.
+        if (item?.type !== "user_message" || !isUnreadSteer(item)) {
+          return yield* fail("already-read");
+        }
+        const { thread, runs, messages, providerThreads } = yield* projectionStore
+          .getThreadRecords(threadId, ["runs", "messages", "providerThreads"], {
+            messageIds: [messageId],
+          })
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        const message = messages.find((candidate) => candidate.id === messageId);
+        const run = runs.find((candidate) => candidate.id === item.runId);
+        const providerThread = providerThreads.find(({ id }) => id === item.providerThreadId);
+        if (
+          thread.deletedAt !== null ||
+          thread.archivedAt !== null ||
+          message === undefined ||
+          message.delegatedCompletion !== undefined ||
+          message.notification !== undefined ||
+          run === undefined ||
+          message.runId !== run.id ||
+          providerThread?.providerSessionId == null
+        ) {
+          return yield* fail("unavailable");
+        }
+        // Stop already drops this steer.
+        const stopped = yield* projectionStore
+          .hasRunInterruptRequest(threadId, run.id)
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        if (!isActiveRun(run) || stopped) return yield* fail("unavailable");
+        const session = yield* providerSessions
+          .get(providerThread.providerSessionId)
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)));
+        if (Option.isNone(session)) return yield* fail("unavailable");
+        if (session.value.withdrawSteer === undefined) return yield* fail("unsupported");
+        const firstSteer = (yield* effectOutbox
+          .firstSteers(threadId, [messageId])
+          .pipe(Effect.mapError((cause) => fail("unavailable", cause)))).get(messageId);
+        // Bounded so a provider that never answers cannot hold the thread lock.
+        const withdrawn = yield* session.value.withdrawSteer({ providerThread, messageId }).pipe(
+          Effect.timeout("15 seconds"),
+          Effect.mapError((cause) => fail("failed", cause)),
+        );
+        if (!withdrawn) return yield* fail("already-read");
+        // Until this commits the item is still an unread steer, so a crash here requeues it.
+        // Each withdrawal leaves one more run for the message, so the count names this one.
+        const withdrawalId = `${messageId}:${
+          runs.filter((candidate) => candidate.userMessageId === messageId).length
+        }`;
+        const steer =
+          firstSteer?.request.type === "provider-turn.steer" ? firstSteer.request : undefined;
+        yield* dispatchWithReceiptEffect({
+          ...steerFollowUp({
+            commandId: CommandId.make(`command:withdraw-steer:${withdrawalId}`),
+            run,
+            message,
+            steer,
+            afterRunOrdinal:
+              steer?.steerFollowUpAfterRunOrdinal ??
+              Math.max(...runs.map((candidate) => candidate.ordinal)),
+          }),
+          ...(outcome === "cancel" ? { staysQueued: true as const } : {}),
+        }).pipe(Effect.mapError((cause) => fail("failed", cause)));
+        const queued = (yield* projectionStore
+          .getThreadRecords(threadId, ["runs"])
+          .pipe(Effect.mapError((cause) => fail("failed", cause)))).runs.findLast(
+          (candidate) => candidate.userMessageId === messageId,
+        );
+        if (queued === undefined) return yield* fail("failed");
+        if (outcome === "cancel") {
+          yield* dispatchWithReceiptEffect({
+            type: "queued-run.cancel",
+            commandId: CommandId.make(`command:cancel-steer:${withdrawalId}`),
+            threadId,
+            runId: queued.id,
+          }).pipe(Effect.mapError((cause) => fail("failed", cause)));
+        }
+        return { runId: queued.id };
+        // The provider has given the steer up, so a closed client must not strand it half-way.
+      }).pipe(Effect.uninterruptible),
+    );
   });
 
   const interruptRunFollowingRestart: OrchestratorV2Shape["interruptRunFollowingRestart"] =
@@ -22774,6 +22921,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ),
     ),
     awaitActiveSteerDelivery,
+    withdrawSteer,
     listAppOwnedChildThreadIds: Effect.fn("OrchestratorV2.listAppOwnedChildThreadIds")(
       function (threadId) {
         return projectionStore

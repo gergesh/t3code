@@ -120,6 +120,7 @@ interface ExitWatch<E> {
   readonly runs: QueuedRunsAtom;
   readonly runId: RunId;
   readonly onRunLeftQueue: (threadKey: string, edit: E) => void;
+  readonly onClosed?: (() => void) | undefined;
   cancel: (() => void) | null;
 }
 
@@ -216,6 +217,8 @@ export function makeQueuedRunEditStore<E extends { readonly runId: RunId }>(opti
       watch: {
         readonly runs: QueuedRunsAtom;
         readonly onRunLeftQueue: (threadKey: string, edit: E) => void;
+        /** Runs after a save or cancel ends the edit with its run still queued. */
+        readonly onClosed?: (() => void) | undefined;
       },
     ): boolean {
       if (isSaving(threadKey)) return false;
@@ -233,8 +236,10 @@ export function makeQueuedRunEditStore<E extends { readonly runId: RunId }>(opti
     /** Ends the open edit, or returns false without changing state while a save is in flight. */
     end(threadKey: string): boolean {
       if (isSaving(threadKey)) return false;
+      const onClosed = watches.get(threadKey)?.onClosed;
       stopWatch(threadKey);
       write(threadKey, null);
+      onClosed?.();
       return true;
     },
     /**
@@ -257,6 +262,7 @@ export function makeQueuedRunEditStore<E extends { readonly runId: RunId }>(opti
         if (succeeded) {
           stopWatch(threadKey);
           write(threadKey, null);
+          watch.onClosed?.();
           return true;
         }
         subscribe(threadKey, watch);

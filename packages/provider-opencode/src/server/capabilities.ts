@@ -121,6 +121,7 @@ export const OpenCode2ProviderCapabilities = {
     supportsInterrupt: true,
     supportsNativeResume: true,
     supportsActiveSteering: true,
+    supportsSteerWithdrawal: true,
     supportsSteeringByInterruptRestart: true,
     supportsQueuedMessages: true,
     terminalStatusQuality: "strong",

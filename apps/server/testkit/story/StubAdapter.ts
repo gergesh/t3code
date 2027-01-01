@@ -310,6 +310,10 @@ export const make = (input: {
               raw: steer,
             })
             .pipe(Effect.asVoid),
+        withdrawSteer: ({ providerThread, messageId }) =>
+          calls
+            .suspend("withdrawSteer", { ...threadOf(providerThread), messageId })
+            .pipe(Effect.map((withdrawn) => withdrawn ?? true)),
         interruptTurn: (interrupt) =>
           calls
             .suspend("interruptTurn", {

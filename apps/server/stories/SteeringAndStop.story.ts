@@ -981,6 +981,74 @@ describe("Regressions: Steering & Stop Safety", () => {
     },
   );
 
+  describe("taking back an unread steer", () => {
+    const unreadSteer = (t: ReturnType<typeof Thread.ref>) => [
+      ...[Story.runningTurn(t, "first")].flat(),
+      Story.when(Thread.steer(t, "update")),
+      Story.call(Provider.steerTurn, { threadId: t }),
+      Story.succeed(Provider.steerTurn),
+      Story.emit(Provider.steerUpdated(t, { status: "pending" })),
+    ];
+    const showsSteer = (t: ReturnType<typeof Thread.ref>, shown: boolean) =>
+      Story.projection(t, (p) =>
+        assert.equal(
+          p.visibleTurnItems.some(
+            ({ item }) => item.type === "user_message" && item.text === "update",
+          ),
+          shown,
+        ),
+      );
+
+    it.effect("queues it, and it can be edited and steered again", () => {
+      const t = Thread.ref("withdraw-edit");
+      return story(
+        ...unreadSteer(t),
+        Story.withdrawSteer(t, "queue"),
+        Story.call(Provider.withdrawSteer, { threadId: t }),
+        Story.succeed(Provider.withdrawSteer, true),
+        Story.runs(t, ["running", "queued"]),
+        showsSteer(t, false),
+        Story.when(Thread.editQueued(t, 0, { text: "better update" })),
+        Story.when(Thread.promoteQueued(t)),
+        Story.call(Provider.steerTurn, { threadId: t, text: "better update" }),
+        Story.succeed(Provider.steerTurn),
+        Story.emit(Provider.steerUpdated(t, { status: "pending" })),
+        // The same message can be taken back more than once.
+        Story.withdrawSteer(t, "cancel"),
+        Story.call(Provider.withdrawSteer, { threadId: t }),
+        Story.succeed(Provider.withdrawSteer, true),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.runs(t, ["completed", "cancelled", "cancelled"]),
+      );
+    });
+
+    it.effect("drops it without ever starting it", () => {
+      const t = Thread.ref("withdraw-cancel");
+      return story(
+        ...unreadSteer(t),
+        Story.withdrawSteer(t, "cancel"),
+        Story.call(Provider.withdrawSteer, { threadId: t }),
+        Story.succeed(Provider.withdrawSteer, true),
+        Story.runs(t, ["running", "cancelled"]),
+        showsSteer(t, false),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.runs(t, ["completed", "cancelled"]),
+      );
+    });
+
+    it.effect("leaves a steer the agent already took where it was", () => {
+      const t = Thread.ref("withdraw-late");
+      return story(
+        ...unreadSteer(t),
+        Story.withdrawSteer(t, "cancel"),
+        Story.call(Provider.withdrawSteer, { threadId: t }),
+        Story.succeed(Provider.withdrawSteer, false),
+        Story.runs(t, ["running"]),
+        showsSteer(t, true),
+      );
+    });
+  });
+
   it.effect("requeues an unread steer when the replacement drops its prompt", () => {
     const t = Thread.ref("dropped-restart");
     return story(

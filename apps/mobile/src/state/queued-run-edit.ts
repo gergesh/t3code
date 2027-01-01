@@ -165,6 +165,7 @@ export function beginQueuedRunEdit(
   threadKey: string,
   edit: QueuedRunEdit,
   runs: QueuedRunsAtom,
+  onClosed?: () => void,
 ): void {
   if (isQueuedRunEditSaving(threadKey)) return;
   const previous = getQueuedRunEdit(threadKey);
@@ -192,7 +193,7 @@ export function beginQueuedRunEdit(
   queuedRunEdits.begin(
     threadKey,
     { ...edit, originalText },
-    { runs, onRunLeftQueue: exitQueuedRunEdit },
+    { runs, onRunLeftQueue: exitQueuedRunEdit, onClosed },
   );
 }
 

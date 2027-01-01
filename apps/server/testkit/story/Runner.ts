@@ -429,6 +429,26 @@ const run = Effect.fn("Story.run")(function* (
         }
         return;
       }
+      case "WithdrawSteer": {
+        const threadId = resolve(step.threadId);
+        touched.add(threadId);
+        const { turnItems } = yield* orchestrator
+          .getThreadRecords(threadId, ["turnItems"])
+          .pipe(Effect.orDie);
+        const steer = turnItems.findLast(
+          (item) =>
+            item.type === "user_message" &&
+            (item.inputIntent === "steer" || item.inputIntent === "promoted_queued_to_steer"),
+        );
+        if (steer?.type !== "user_message") {
+          return yield* new StepFailed({ message: `${threadId} has no steer` });
+        }
+        // The provider's refusal is a result the following steps read from the projection.
+        yield* orchestrator
+          .withdrawSteer({ threadId, messageId: steer.messageId, outcome: step.outcome })
+          .pipe(Effect.ignore, Effect.forkScoped);
+        return yield* settle;
+      }
       case "ResumeQueuedRuns": {
         yield* orchestrator.resumeQueuedRuns.pipe(
           Effect.mapError((cause) => new StepFailed({ message: cause.message })),

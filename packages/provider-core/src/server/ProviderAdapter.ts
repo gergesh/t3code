@@ -1102,6 +1102,15 @@ export interface ProviderAdapterSessionRuntime {
   readonly steerTurn: (
     input: ProviderAdapterSteerInput,
   ) => Effect.Effect<void, ProviderAdapterError>;
+  /**
+   * Takes back a steer the agent has not read. True only once the provider confirms it will never
+   * read it, which ends the steer without a `steer.updated`. The caller may steer with the same
+   * message again. Set `supportsSteerWithdrawal` along with it.
+   */
+  readonly withdrawSteer?: (input: {
+    readonly providerThread: OrchestrationV2ProviderThread;
+    readonly messageId: MessageId;
+  }) => Effect.Effect<boolean, ProviderAdapterError>;
   /** Applies a thread's new selection to its running process where the provider can; otherwise it waits for the next turn. */
   readonly applyModelSelection?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;

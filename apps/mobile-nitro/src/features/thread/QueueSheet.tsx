@@ -1,8 +1,5 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import {
-  collectComposerModelMentions,
-  composerModelMentionsToPlainText,
-} from "@t3tools/client-runtime/composer-model-mentions";
+import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { queuedSkillRestart } from "@t3tools/client-runtime/state/thread-execution";
 import {
@@ -26,14 +23,8 @@ import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitation
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-  stripAttachmentOnlyBootstrapPrompt,
 } from "@t3tools/shared/composerContextReferences";
-import {
-  collectComposerInlineTokens,
-  composerFileLinksToPlainText,
-  restoreTrailingTokenSpace,
-} from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
+import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { T3UIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
@@ -44,7 +35,6 @@ import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope, useScheduledTaskTitle } from "../../state/server.ts";
 import {
-  beginQueuedRunEdit,
   isQueuedRunEditSaving,
   removeQueuedRun,
   reorderQueuedRun,
@@ -67,6 +57,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { useMentionedModels } from "./mentionLinks.ts";
+import { openQueuedRunEdit } from "./openQueuedRunEdit.ts";
 import { useMissingWorkspace } from "./useThreadWorkspace.ts";
 
 type QueueTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
@@ -162,32 +153,7 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
       // The row already being edited still leads back to the composer.
       const blocked = editing?.runId === runId ? openQuestionCount > 0 : editBlockedReason !== null;
       if (blocked || savingEdit || isQueuedRunEditSaving(target)) return;
-      const thread = appAtomRegistry.get(environmentThreadDetails.quietThreadAtom(target));
-      const followsThreadSelection = entry.message?.followsThreadSelection === true;
-      const originalText = restoreTrailingTokenSpace(
-        withoutVoiceReferences(
-          stripAttachmentOnlyBootstrapPrompt(entry.text),
-          entry.context,
-          entry.attachments,
-        ),
-        (text) => [
-          ...collectComposerInlineTokens(text, { findMath: markdownMathRanges }),
-          ...collectComposerModelMentions(text).filter((mention) =>
-            /\s/u.test(text[mention.end] ?? ""),
-          ),
-        ],
-      );
-      beginQueuedRunEdit(target, {
-        runId,
-        messageId: entry.messageId,
-        originalText,
-        existingAttachments: entry.attachments,
-        context: entry.context,
-        followsThreadSelection,
-        modelSelection: followsThreadSelection
-          ? (thread?.projection.thread.modelSelection ?? entry.run.modelSelection)
-          : entry.run.modelSelection,
-      });
+      openQueuedRunEdit(target, entry);
       uikit().dismissSheet();
       return;
     }

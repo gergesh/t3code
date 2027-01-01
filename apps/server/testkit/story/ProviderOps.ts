@@ -111,6 +111,11 @@ export interface ForkThreadCallView extends CallViewBase {
   readonly sourceTurnOrdinals: ReadonlyArray<number>;
 }
 
+export interface WithdrawSteerCallView extends CallViewBase {
+  readonly providerThreadId: ProviderThreadId;
+  readonly messageId: MessageId;
+}
+
 export interface StopSubagentCallView extends CallViewBase {
   readonly providerThreadId: ProviderThreadId;
   readonly nativeTaskId: string;
@@ -131,6 +136,7 @@ export interface ProviderOpSpec {
   readonly startTurn: { readonly view: StartTurnCallView; readonly reply: never };
   readonly compactThread: { readonly view: CompactThreadCallView; readonly reply: never };
   readonly steerTurn: { readonly view: SteerTurnCallView; readonly reply: never };
+  readonly withdrawSteer: { readonly view: WithdrawSteerCallView; readonly reply: boolean };
   readonly interruptTurn: { readonly view: InterruptTurnCallView; readonly reply: never };
   readonly respondToRuntimeRequest: {
     readonly view: RespondToRuntimeRequestCallView;
@@ -194,6 +200,7 @@ export const makeProviderOps = (instanceId?: ProviderInstanceId): ProviderOps =>
     startTurn: op("startTurn"),
     compactThread: op("compactThread"),
     steerTurn: op("steerTurn"),
+    withdrawSteer: op("withdrawSteer"),
     interruptTurn: op("interruptTurn"),
     respondToRuntimeRequest: op("respondToRuntimeRequest"),
     rollbackThread: op("rollbackThread"),

@@ -101,6 +101,7 @@ import { environmentThreadDetails, environmentThreadShells } from "../../state/t
 import { TABULAR_FONT } from "../../ui/fonts.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { UnreadSteerActions } from "./UnreadSteerActions.tsx";
 import { resolveUserMessageIntentBadge } from "./userMessageIntentBadge.ts";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
@@ -1015,6 +1016,18 @@ const UserMessage = memo(function UserMessage(props: {
           <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
             {formatMessageTime(message.createdAt)}
           </Text>
+          {resolveUserMessageDelivery({
+            intent: message.inputIntent,
+            status: message.projectedItem?.item.status,
+            // Grouped steers share one label, but each has its own actions.
+            continuesSteer: false,
+          })?.state === "unread" ? (
+            <UnreadSteerActions
+              target={threadRef}
+              messageId={message.id}
+              canEdit={presentation.attribution !== "guest"}
+            />
+          ) : null}
           {copied.trim().length > 0 ? <CopyButton text={copied} /> : null}
         </View>
       </View>
