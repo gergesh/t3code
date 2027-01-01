@@ -277,6 +277,12 @@ const make = Effect.gen(function* () {
             cause,
           }).pipe(Effect.as({ kept: "could not be inspected or emptied" })),
         ),
+        // The only trace of why a settled worktree still has its files.
+        Effect.tap((result) =>
+          "kept" in result
+            ? Effect.annotateCurrentSpan({ "settled_trash.kept": result.kept })
+            : Effect.void,
+        ),
         Effect.provide(layerCheckoutInspection),
         Effect.provideContext(services),
         slot.withPermits(1),
