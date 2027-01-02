@@ -12,13 +12,18 @@ import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { assert, describe, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as Queue from "effect/Queue";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "./config.ts";
+import { jjVfsRoot } from "./jj/JjVfs.ts";
+import { settledFolder, writeSettled } from "./jj/JjVfsSettledRecord.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as PendingSettleScripts from "./orchestration-v2/PendingSettleScripts.ts";
 import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
@@ -31,6 +36,7 @@ import * as TerminalManager from "./terminal/Manager.ts";
 import * as VcsProcess from "./vcs/VcsProcess.ts";
 import { bringBackTrash, readRemovedTrash } from "./workspace/removedTrash.ts";
 import { ThreadWorktreeRestore } from "./workspace/restoreMissingWorktree.ts";
+import { withWorkspaceLease } from "./workspace/workspaceLease.ts";
 
 const git = (cwd: string, ...args: string[]) =>
   NodeChildProcess.execFileSync("git", args, { cwd, stdio: "pipe" });
@@ -73,6 +79,10 @@ const withSettledWorktree = <A, E, R>(
     readonly worktree: string;
     readonly stateDir: string;
     readonly trash: SettledTrash.SettledTrash["Service"];
+    /** Hands the server an event, and returns once it has taken it. */
+    readonly emit: (type: string, thread: OrchestrationV2ThreadShell) => Effect.Effect<void>;
+    /** Done when the thread's missing workspace is being restored. */
+    readonly restored: Deferred.Deferred<void>;
     readonly state: {
       threads: OrchestrationV2ThreadShell[];
       projectRoots: string[];
@@ -110,13 +120,19 @@ const withSettledWorktree = <A, E, R>(
       terminals: [] as Array<{ status: string; cwd: string; worktreePath: string | null }>,
       queued: false,
     };
+    const events = yield* Queue.unbounded<{
+      readonly type: string;
+      readonly payload: OrchestrationV2ThreadShell;
+      readonly taken: Deferred.Deferred<void>;
+    }>();
+    const restored = yield* Deferred.make<void>();
     const context = yield* Layer.build(
       SettledTrash.layer.pipe(Layer.provide(VcsProcess.layer)),
     ).pipe(
       Effect.provideService(ThreadWorktreeRestore, {
-        restore: () => Effect.void,
+        restore: () => Deferred.succeed(restored, undefined).pipe(Effect.asVoid),
       } as unknown as ThreadWorktreeRestore["Service"]),
-      Effect.provideService(ServerActivation, Effect.never),
+      Effect.provideService(ServerActivation, Effect.void),
       Effect.provideService(Settings.ServerSettingsService, {
         getSettings: Effect.succeed(DEFAULT_SERVER_SETTINGS),
       } as unknown as Settings.ServerSettingsService["Service"]),
@@ -139,7 +155,16 @@ const withSettledWorktree = <A, E, R>(
         isLive: () => Effect.succeed(true),
       } as unknown as ProviderSessionManager.ProviderSessionManagerV2["Service"]),
       Effect.provideService(Orchestrator.OrchestratorV2, {
-        streamReactorEvents: () => Stream.empty,
+        streamReactorEvents: () =>
+          Stream.fromQueue(events).pipe(
+            Stream.flatMap((event) =>
+              Stream.concat(
+                Stream.make(event),
+                // Pulled once the event before it has been handled.
+                Stream.fromEffectDrain(Deferred.succeed(event.taken, undefined)),
+              ),
+            ),
+          ),
       } as unknown as Orchestrator.OrchestratorV2["Service"]),
       Effect.provideService(SqlClient.SqlClient, (() =>
         Effect.succeed([])) as unknown as SqlClient.SqlClient),
@@ -155,6 +180,12 @@ const withSettledWorktree = <A, E, R>(
       worktree,
       stateDir: config.stateDir,
       trash: Context.get(context, SettledTrash.SettledTrash),
+      restored,
+      emit: Effect.fnUntraced(function* (type, payload) {
+        const taken = yield* Deferred.make<void>();
+        yield* Queue.offer(events, { type, payload, taken });
+        yield* Deferred.await(taken);
+      }),
       state,
     });
   }).pipe(
@@ -209,6 +240,37 @@ describe.skipIf(!NodeFS.existsSync("/proc/self/cwd"))("SettledTrash", () => {
         // Only where blocks can be shared is anything copied at all.
         if (ON_BTRFS) assert.equal(read(worktree, "node_modules/a/index.js"), "main");
       }),
+    ),
+  );
+
+  it.live("mounts a virtual workspace again when its thread reopens during the removal", () =>
+    withSettledWorktree(({ main, worktree, stateDir, emit, restored }) =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = jjVfsRoot(path, stateDir);
+        // The removal holds this lease, and writes its record only near its end.
+        yield* withWorkspaceLease(
+          worktree,
+          Effect.gen(function* () {
+            yield* emit("thread.unsettled", shell("thread-1", worktree));
+            NodeFS.mkdirSync(settledFolder(path, root, "gone"), { recursive: true });
+            yield* writeSettled({ fileSystem, path, process: yield* VcsProcess.VcsProcess }, root, {
+              id: "gone",
+              phase: "removing",
+              mount: worktree,
+              mainWorkspaceRoot: main,
+              gitDir: `${main}/.git`,
+              workspaceName: "gone",
+              commitId: String(git(main, "rev-parse", "HEAD")).trim(),
+              changeId: "z",
+              edit: false,
+              saved: [],
+            });
+          }),
+        );
+        yield* Deferred.await(restored);
+      }).pipe(Effect.provide(VcsProcess.layer)),
     ),
   );
 

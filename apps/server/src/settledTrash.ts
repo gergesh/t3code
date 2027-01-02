@@ -344,7 +344,11 @@ const make = Effect.gen(function* () {
             Effect.asVoid,
           );
         // Ahead of the next message, which does the same if this has not finished.
-        return findSettledWorkspace(vfsDeps, vfsRoot, path.resolve(worktreePath)).pipe(
+        // A removal that still runs has the lease, and writes what to bring back only near its end.
+        return withWorkspaceLease(
+          worktreePath,
+          findSettledWorkspace(vfsDeps, vfsRoot, path.resolve(worktreePath)),
+        ).pipe(
           Effect.flatMap((settled) =>
             settled === null ? Effect.void : worktreeRestore.restore(thread),
           ),
