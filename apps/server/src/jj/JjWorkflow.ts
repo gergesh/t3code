@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Schedule from "effect/Schedule";
 
 import type { GitCommandError } from "@t3tools/contracts/git";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -17,6 +18,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { forkParked } from "../serverActivation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
@@ -33,6 +35,13 @@ import { makeJjRefs } from "./JjRefs.ts";
 import { makeJjRemotes, type JjPublishResult } from "./JjRemotes.ts";
 import { makeJjStackedAction } from "./JjStackedAction.ts";
 import { makeJjStatus } from "./JjStatus.ts";
+import { jjVfsRoot, superviseJjVfs } from "./JjVfs.ts";
+import {
+  emptyRemoved,
+  pruneVirtualBases,
+  refreshVirtualBase,
+  repositoryIdOf,
+} from "./JjVfsBase.ts";
 import { makeJjWorkspaces } from "./JjWorkspaces.ts";
 
 export class JjWorkflow extends Context.Service<
@@ -119,6 +128,8 @@ export const make = Effect.gen(function* () {
 
   const remotes = makeJjRemotes({ driver, process });
   const refs = yield* makeJjRefs({ driver, process });
+  const vfsRoot = jjVfsRoot(path, config.stateDir);
+  const platform = yield* HostProcess.Platform;
   const workspaceOps = makeJjWorkspaces({
     driver,
     process,
@@ -126,6 +137,13 @@ export const make = Effect.gen(function* () {
     path,
     worktreesDir: config.worktreesDir,
     bookmarkTo: remotes.bookmarkTo,
+    virtualWorkspaces: {
+      root: vfsRoot,
+      enabled: serverSettingsService.getSettings.pipe(
+        Effect.map((settings) => platform === "linux" && settings.jjVirtualWorkspaces),
+        Effect.orElseSucceed(() => false),
+      ),
+    },
   });
   const projectSettingsFor = (input: Parameters<typeof readProjectSettings>[0]) =>
     readProjectSettings(input).pipe(
@@ -261,4 +279,46 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(JjWorkflow, make);
+/** Runs with the setting off too: threads made while it was on still need their folders. */
+const layerVfsSupervisor = Layer.effectDiscard(
+  Effect.gen(function* () {
+    if ((yield* HostProcess.Platform) !== "linux") return;
+    const { stateDir } = yield* ServerConfig;
+    const deps = {
+      fileSystem: yield* FileSystem.FileSystem,
+      path: yield* Path.Path,
+      process: yield* VcsProcess.VcsProcess,
+    };
+    const root = jjVfsRoot(deps.path, stateDir);
+    yield* superviseJjVfs(deps, root);
+    const settings = yield* ServerSettings.ServerSettingsService;
+    const projects = yield* ProjectStore.ProjectStoreV2;
+    // One project at a time: an unchanged one costs a few Git commands.
+    const refreshBases = Effect.gen(function* () {
+      const enabled = (yield* settings.getSettings).jjVirtualWorkspaces;
+      const roots = new Set<string>();
+      if (enabled)
+        for (const project of yield* projects.listShells())
+          roots.add(
+            yield* deps.fileSystem
+              .realPath(project.workspaceRoot)
+              .pipe(Effect.orElseSucceed(() => project.workspaceRoot)),
+          );
+      yield* emptyRemoved(root);
+      yield* pruneVirtualBases(root, (mainWorkspaceRoot) => roots.has(mainWorkspaceRoot));
+      for (const project of roots)
+        if (yield* deps.fileSystem.exists(deps.path.join(project, ".jj")))
+          yield* refreshVirtualBase(root, repositoryIdOf(project), project);
+    }).pipe(
+      Effect.provideService(VcsProcess.VcsProcess, deps.process),
+      Effect.catch((cause) =>
+        Effect.logWarning("could not refresh the bases of virtual workspaces", { cause }),
+      ),
+    );
+    yield* forkParked(
+      refreshBases.pipe(Effect.repeat(Schedule.spaced("10 minutes")), Effect.delay("2 minutes")),
+    );
+  }),
+);
+
+export const layer = Layer.merge(Layer.effect(JjWorkflow, make), layerVfsSupervisor);

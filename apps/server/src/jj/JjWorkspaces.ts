@@ -4,9 +4,9 @@ import * as NodeCrypto from "node:crypto";
 import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
-import type * as FileSystem from "effect/FileSystem";
+import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
-import type * as Path from "effect/Path";
+import * as Path from "effect/Path";
 import * as Semaphore from "effect/Semaphore";
 
 import { T3_PROJECT_FILE_NAME } from "@t3tools/contracts/t3ProjectFile";
@@ -27,6 +27,11 @@ import type { JjVcsDriverShape } from "../vcs/JjVcsDriver.ts";
 import { clearWorkspaceBookmark, writeWorkspaceBookmark } from "../vcs/JjWorkspaceBookmark.ts";
 import type * as VcsProcess from "../vcs/VcsProcess.ts";
 import { jjFailure, mapJjFailure } from "./JjFailure.ts";
+import { recordRemovedTrash } from "../workspace/removedTrash.ts";
+import { createVirtualWorkspace, isAbandonedBacking, removeVirtualWorkspace } from "./JjVfs.ts";
+import { refreshVirtualBase, repositoryIdOf } from "./JjVfsBase.ts";
+import { findSettledWorkspace, settledRevision } from "./JjVfsSettle.ts";
+import { dropSettled, savedFilesFolder } from "./JjVfsSettledRecord.ts";
 import {
   assertBookmarkUsable,
   trackRemoteBookmark,
@@ -87,6 +92,11 @@ export interface JjWorkspaceOpsDeps {
   readonly path: Path.Path;
   readonly worktreesDir: string;
   readonly bookmarkTo: JjRemoteOps["bookmarkTo"];
+  /** Where virtual workspaces live, and whether new ones are made; absent writes files to disk. */
+  readonly virtualWorkspaces?: {
+    readonly root: string;
+    readonly enabled: Effect.Effect<boolean>;
+  };
 }
 
 export type JjWorkspaceOps = Pick<
@@ -135,6 +145,19 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
           cwd: paths.mainWorkspaceRoot,
           workspaceName: name,
         }),
+      ),
+    );
+
+  /** What T3 Code keeps for a virtual workspace that is about to be forgotten, if it is one. */
+  const discardVirtual = (workspace: { readonly name: string; readonly root: string }) =>
+    removeVirtualWorkspace(
+      { fileSystem, path, process },
+      workspace.root,
+      workspace.name,
+      deps.virtualWorkspaces?.root,
+    ).pipe(
+      Effect.catch((cause) =>
+        Effect.logWarning("could not remove a virtual workspace's data", { workspace, cause }),
       ),
     );
 
@@ -247,7 +270,15 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
 
     if (existing !== undefined) {
       const existingRoot = existing.root;
+      const abandoned =
+        deps.virtualWorkspaces !== undefined &&
+        (yield* isAbandonedBacking(
+          { fileSystem, path, process },
+          deps.virtualWorkspaces.root,
+          existingRoot,
+        ));
       const healthy =
+        !abandoned &&
         (yield* fileSystem.exists(existingRoot).pipe(Effect.orElseSucceed(() => false))) &&
         (yield* isJjWorkspaceDirectory(existingRoot));
       if (healthy) {
@@ -265,8 +296,13 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
       }
       // A registered workspace whose directory is gone, or that holds no `.jj`, is the
       // half-created state a failed `jj workspace add` leaves behind.
+      yield* discardVirtual(existing);
       yield* forgetWorkspace(operation, paths, workspaceName).pipe(Effect.ignore);
-      yield* removeIfOnlyJjMetadata(existingRoot);
+      if (abandoned) {
+        yield* fileSystem.remove(existingRoot, { recursive: true }).pipe(Effect.ignore);
+      } else {
+        yield* removeIfOnlyJjMetadata(existingRoot);
+      }
       // Forget cannot remove Git's registration when the directory was already deleted.
       yield* pruneGitWorktrees(operation, paths.gitDir, paths.mainWorkspaceRoot).pipe(
         workspacePruneLock.withPermit,
@@ -353,6 +389,15 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
       startRevset = defaultBookmark === null ? "trunk()" : localBookmarkRevset(defaultBookmark);
     }
 
+    const vfs = deps.virtualWorkspaces;
+    const services = { fileSystem, path, process };
+    // A settled thread's virtual workspace comes back on the commit and with the files it had.
+    const settled =
+      vfs === undefined
+        ? null
+        : yield* findSettledWorkspace(services, vfs.root, resolvedRequestedPath);
+    if (settled !== null) startRevset = yield* settledRevision(services, settled);
+
     // jj creates only the leaf directory; a missing parent fails with "Cannot access ...".
     yield* fileSystem
       .makeDirectory(path.dirname(worktreePath), { recursive: true })
@@ -368,8 +413,44 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
       mapJjFailure(operation, input.cwd, "Could not read the base revision's files."),
       Effect.map((result) => result.stdout.trim().length > 0),
     );
+    const savedFolder =
+      vfs === undefined || settled === null ? "" : savedFilesFolder(path, vfs.root, settled.id);
+    const virtual =
+      !colocate &&
+      vfs !== undefined &&
+      (yield* vfs.enabled) &&
+      (yield* createVirtualWorkspace(services, vfs.root, {
+        mount: worktreePath,
+        mainWorkspaceRoot: paths.mainWorkspaceRoot,
+        workspaceName,
+        startRevset,
+        ...(settled === null
+          ? {}
+          : {
+              resume: {
+                edit: settled.edit,
+                saved: { folder: savedFolder, paths: settled.saved },
+              },
+            }),
+      }).pipe(
+        Effect.as(true),
+        Effect.catch((cause) =>
+          // Files on disk instead would hide that, and it can work again on the next try.
+          settled !== null
+            ? jjFailure(
+                operation,
+                input.cwd,
+                `Could not mount this thread's workspace again: ${cause.detail} Its work is commit ${settled.commitId}${settled.saved.length === 0 ? "" : `, and its local files are in ${savedFolder}`}.`,
+                cause,
+              )
+            : Effect.logWarning("could not make a virtual workspace; writing its files to disk", {
+                worktreePath,
+                cause,
+              }).pipe(Effect.as(false)),
+        ),
+      ));
     // `-r X` means "@ is a fresh empty child of X": the thread's edits land in `@`.
-    yield* run(
+    const addWorkspace = run(
       operation,
       input.cwd,
       [
@@ -399,6 +480,49 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
         ),
       ),
     );
+    if (!virtual) yield* addWorkspace;
+    if (settled !== null && vfs !== undefined) {
+      if (!virtual) {
+        // Virtual workspaces were turned off since. The same work goes on in a regular one.
+        yield* Effect.gen(function* () {
+          if (settled.edit)
+            yield* run(operation, worktreePath, ["edit", startRevset], { allowNonZeroExit: true });
+          for (const file of settled.saved) {
+            yield* fileSystem.makeDirectory(path.dirname(path.join(worktreePath, file)), {
+              recursive: true,
+            });
+            yield* fileSystem.copy(path.join(savedFolder, file), path.join(worktreePath, file), {
+              preserveTimestamps: true,
+            });
+          }
+        }).pipe(
+          mapJjFailure(operation, input.cwd, `Could not put back the files in ${savedFolder}.`),
+          Effect.onError(() =>
+            run(operation, paths.mainWorkspaceRoot, ["workspace", "remove", workspaceName], {
+              allowNonZeroExit: true,
+            }).pipe(Effect.ignore),
+          ),
+        );
+      }
+      // The project's setup must not write the main checkout's files over the thread's own.
+      yield* recordRemovedTrash(path.dirname(vfs.root), worktreePath, []).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+        mapJjFailure(operation, input.cwd, "Could not record the reopened workspace."),
+      );
+      yield* dropSettled(services, vfs.root, settled);
+    }
+    if (virtual && vfs !== undefined) {
+      yield* refreshVirtualBase(
+        vfs.root,
+        repositoryIdOf(paths.mainWorkspaceRoot),
+        paths.mainWorkspaceRoot,
+      ).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+        Effect.forkDetach,
+      );
+    }
     if (recordedName !== undefined) {
       yield* writeWorkspaceBookmark(process, {
         gitDir: paths.gitDir,
@@ -577,6 +701,7 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
         .exists(matched.root)
         .pipe(Effect.orElseSucceed(() => false));
       if (!directoryExists) {
+        yield* discardVirtual(matched);
         yield* forgetWorkspace(operation, paths, matched.name).pipe(Effect.ignore);
         yield* driver.invalidateRepoCaches(paths.mainWorkspaceRoot);
         yield* pruneGitWorktrees(operation, paths.gitDir, paths.mainWorkspaceRoot).pipe(
@@ -626,9 +751,17 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
         );
       }
 
-      yield* run(operation, paths.mainWorkspaceRoot, ["workspace", "remove", matched.name], {
-        timeoutMs: WORKSPACE_ADD_TIMEOUT_MS,
-      }).pipe(mapJjFailure(operation, input.cwd, `Could not remove workspace ${matched.name}.`));
+      const removedVirtual = yield* removeVirtualWorkspace(
+        { fileSystem, path, process },
+        matched.root,
+        matched.name,
+        deps.virtualWorkspaces?.root,
+      ).pipe(mapJjFailure(operation, input.cwd, `Could not remove workspace ${matched.name}.`));
+      if (!removedVirtual) {
+        yield* run(operation, paths.mainWorkspaceRoot, ["workspace", "remove", matched.name], {
+          timeoutMs: WORKSPACE_ADD_TIMEOUT_MS,
+        }).pipe(mapJjFailure(operation, input.cwd, `Could not remove workspace ${matched.name}.`));
+      }
       yield* driver.invalidateRepoCaches(paths.mainWorkspaceRoot);
     },
   );
@@ -655,6 +788,7 @@ export const makeJjWorkspaces = (deps: JjWorkspaceOpsDeps): JjWorkspaceOps => {
         if (present) {
           continue;
         }
+        yield* discardVirtual(workspace);
         yield* forgetWorkspace(operation, paths, workspace.name).pipe(Effect.ignore);
         yield* driver.invalidateRepoCaches(paths.mainWorkspaceRoot);
       }

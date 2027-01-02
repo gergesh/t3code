@@ -28604,6 +28604,8 @@
     "."
   ],
   "3bc863e1b606f92e": "Pegar JSON",
+  "ac1a726ecb8cccc7": "Espacios de trabajo virtuales de Jujutsu",
+  "097316023c06bd1d": "En Linux, los nuevos hilos con worktree en proyectos de Jujutsu abren una carpeta montada en lugar de escribir todos los archivos en el disco. Necesita jj-daemon, jjfsd y su compilación de jj en esa máquina. Si no es posible, escribe los archivos como siempre.",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",

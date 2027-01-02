@@ -306,7 +306,11 @@ exec "$real_jj" "$@"
                 for (const [key, value] of Object.entries(STATUS_UPSTREAM_REFRESH_ENV))
                   assert.equal(command.options.env?.[key], value);
               }
-              if (command.args.includes("ls-files") && !command.args.includes("--others")) {
+              if (
+                command.args.includes("ls-files") &&
+                !command.args.includes("--others") &&
+                !command.args.includes(":(glob)**/.gitignore")
+              ) {
                 assert.include(command.args, "--stage");
                 assert.include(command.args, "-z");
                 assert.notInclude(command.args, "--format=%(objectmode)");
@@ -876,6 +880,42 @@ exec "$real_jj" "$@"
           "has ignored files (seed.txt)",
         );
         assert.isNull((yield* inspectJjStorageCleanup(cwd, bookmark)).reason);
+      }),
+    ),
+  );
+
+  it.effect("keeps a precious file the main checkout lacks, and never trash", () =>
+    withWorkspace(({ cwd, root, fileSystem, path }) =>
+      Effect.gen(function* () {
+        yield* fileSystem.writeFileString(
+          path.join(cwd, ".gitignore"),
+          "# jw:trash\n*.cache\n\n.env\n",
+        );
+        yield* runJj(cwd, ["commit", "-m", "ignore rules"]);
+        yield* runJj(cwd, ["bookmark", "move", bookmark, "--to", "@-"]);
+        yield* fileSystem.writeFileString(path.join(cwd, "a.cache"), "rebuilt");
+        assert.isNull((yield* inspectJjStorageCleanup(cwd, bookmark, "any-local-files")).reason);
+
+        yield* fileSystem.writeFileString(path.join(cwd, ".env"), "mine");
+        for (const keepWhen of ["tracked-changes", "uncommitted-changes"] as const)
+          assert.include(
+            (yield* inspectJjStorageCleanup(cwd, bookmark, keepWhen)).reason!,
+            "no identical copy of (.env, ignored by .gitignore:4: .env)",
+          );
+        const { commitId: head } = yield* inspectJjStorageCleanup(cwd, bookmark);
+        assert.include(yield* removeJjStorageCleanup(cwd, bookmark, head), ".env");
+        assert.equal(yield* fileSystem.readFileString(path.join(cwd, ".env")), "mine");
+
+        yield* fileSystem.writeFileString(path.join(root, ".env"), "mine");
+        const same = yield* inspectJjStorageCleanup(cwd, bookmark);
+        assert.isNull(same.reason);
+        // This rule keeps every local file, a copy or not.
+        assert.include(
+          (yield* inspectJjStorageCleanup(cwd, bookmark, "any-local-files")).reason!,
+          "has ignored files (.env)",
+        );
+        assert.isNull(yield* removeJjStorageCleanup(cwd, bookmark, same.commitId));
+        assert.isFalse(yield* fileSystem.exists(cwd));
       }),
     ),
   );

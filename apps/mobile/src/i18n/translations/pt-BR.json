@@ -28574,6 +28574,8 @@
     "."
   ],
   "3bc863e1b606f92e": "Colar JSON",
+  "ac1a726ecb8cccc7": "Espaços de trabalho virtuais do Jujutsu",
+  "097316023c06bd1d": "No Linux, novas threads com worktree em projetos Jujutsu abrem uma pasta montada em vez de gravar todos os arquivos no disco. Precisa do jj-daemon, do jjfsd e da compilação do jj deles nessa máquina. Grava os arquivos normalmente quando não for possível.",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",

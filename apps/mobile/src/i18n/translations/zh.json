@@ -25584,6 +25584,8 @@
     "。"
   ],
   "3bc863e1b606f92e": "粘贴 JSON",
+  "ac1a726ecb8cccc7": "Jujutsu 虚拟工作区",
+  "097316023c06bd1d": "在 Linux 上，Jujutsu 项目中新的 worktree 线程会打开一个挂载的文件夹，而不是将每个文件写入磁盘。该机器上需要 jj-daemon、jjfsd 及其配套的 jj 版本。无法使用时会照常写入文件。",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",

@@ -28,7 +28,6 @@ import { usageLimitNoticeResetAt } from "@t3tools/shared/orchestrationV2ThreadEr
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { unquoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
-import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -67,7 +66,7 @@ import * as WorktreeBranchSync from "./orchestration-v2/WorktreeBranchSync.ts";
 import { forkParked } from "./serverActivation.ts";
 import * as Settings from "./serverSettings.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
-import { isFilesystemRoot, managedWorktreesDirectories } from "./worktreesDirectory.ts";
+import { resolveManagedWorktreeRoots } from "./worktreesDirectory.ts";
 import * as CheckpointCaptureIndex from "./vcs/checkpointCaptureIndex.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import { isNonRepositoryGitStderr } from "./vcs/GitVcsDriverCore.ts";
@@ -82,6 +81,13 @@ import {
   WORKTREE_REMOVE_TIMEOUT_MS,
 } from "./vcs/worktreeRemoval.ts";
 import { sweepJjWorkspace } from "./jj/JjStorageSweep.ts";
+import {
+  layerCheckoutInspection,
+  listIgnoredFiles,
+  openCheckout,
+  preciousKeepReason,
+} from "./workspace/ignoredFiles.ts";
+
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import { withWorkspaceLease } from "./workspace/workspaceLease.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -129,7 +135,7 @@ const DAY_MS = 86_400_000;
 const formatNames = (names: Iterable<string>) => new Intl.ListFormat("en").format(names);
 const formatDays = (count: number | null) => (count === 1 ? "1 day" : `${count} days`);
 // Give settle scripts time to open terminals that protect the worktree.
-const SETTLE_SCRIPT_GRACE_MS = 60_000;
+export const SETTLE_SCRIPT_GRACE_MS = 60_000;
 // Worktree creation can precede its thread row, including review-guide checkouts.
 const ORPHAN_WORKTREE_GRACE_MS = 60 * 60 * 1_000;
 
@@ -309,7 +315,7 @@ function worktreeOwner<T extends Pick<OrchestrationV2ThreadShell, "id" | "lineag
   return owner;
 }
 
-function worktreeSettlementChain(
+export function worktreeSettlementChain(
   thread: OrchestrationV2ThreadShell,
   byId: ReadonlyMap<ThreadId, OrchestrationV2ThreadShell>,
   now: number,
@@ -1221,6 +1227,19 @@ const make = Effect.gen(function* () {
       rules.worktreeKeepWhen === "tracked-changes" ? undefined : gitlinks,
     );
     if (hidden !== null) return hidden;
+    const marked = yield* Effect.gen(function* () {
+      const checkout = yield* openCheckout(cwd);
+      if (checkout === null || checkout.isMain) return null;
+      const files = yield* listIgnoredFiles(checkout.git);
+      const keepAny = rules.worktreeKeepWhen === "any-local-files";
+      const reason = yield* preciousKeepReason(checkout.root, checkout.mainRoot, files, keepAny);
+      return files.marked ? { reason } : null;
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(layerCheckoutInspection),
+      Effect.catch((error) => Effect.succeed({ reason: error.message })),
+    );
+    if (marked !== null) return marked.reason;
     if (rules.worktreeKeepWhen !== "any-local-files") return null;
     const file = yield* Effect.scoped(
       Effect.gen(function* () {
@@ -1707,25 +1726,11 @@ const make = Effect.gen(function* () {
       return { waiting: false, kept: [] };
     let waiting = false;
     const kept: string[] = [];
-    const roots: Array<string> = [];
-    // A git worktree's dev home is seeded from real data, so its threads and any
-    // copied settings can point at the developer's real worktrees.
-    const isWorktreeDevHome =
-      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
-    for (const directory of isWorktreeDevHome
-      ? [config.worktreesDir]
-      : managedWorktreesDirectories(
-          serverSettings,
-          config.worktreesDir,
-          path,
-          yield* HostProcess.HomeDirectory,
-        )) {
-      const root = yield* fs.exists(directory).pipe(
-        Effect.flatMap((exists) => (exists ? fs.realPath(directory) : Effect.succeed(null))),
-        Effect.orElseSucceed(() => null),
-      );
-      if (root !== null && !isFilesystemRoot(root, path)) roots.push(root);
-    }
+    const roots = yield* resolveManagedWorktreeRoots(serverSettings).pipe(
+      Effect.provideService(ServerConfig.ServerConfig, config),
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+    );
     const scratchRoot = yield* fs
       .realPath(scratchFolderRoot(config.baseDir, path))
       .pipe(Effect.orElseSucceed(() => null));

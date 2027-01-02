@@ -1,3 +1,4 @@
+import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -43,6 +44,37 @@ export function managedWorktreesDirectories(
   }
   return [...directories];
 }
+
+/** The real folders whose worktrees T3 Code may delete from. */
+export const resolveManagedWorktreeRoots = Effect.fn("worktreesDirectory.resolveManagedRoots")(
+  function* (settings: Parameters<typeof managedWorktreesDirectories>[0]) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const config = yield* ServerConfig.ServerConfig;
+    // A git worktree's dev home is seeded from real data, so its threads and any
+    // copied settings can point at the developer's real worktrees.
+    const isWorktreeDevHome =
+      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
+    const roots: Array<string> = [];
+    for (const directory of isWorktreeDevHome
+      ? [config.worktreesDir]
+      : managedWorktreesDirectories(
+          settings,
+          config.worktreesDir,
+          path,
+          yield* HostProcess.HomeDirectory,
+        )) {
+      const root = yield* fileSystem.exists(directory).pipe(
+        Effect.flatMap((exists) =>
+          exists ? fileSystem.realPath(directory) : Effect.succeed(null),
+        ),
+        Effect.orElseSucceed(() => null),
+      );
+      if (root !== null && !isFilesystemRoot(root, path)) roots.push(root);
+    }
+    return roots;
+  },
+);
 
 // Client paths/branches are untrusted; recreate only real paths matching managed-folder/repo/branch.
 export const makeIsManagedWorktreePath = Effect.gen(function* () {

@@ -155,9 +155,9 @@ export const undoStoppedRemoval = Effect.fn("WorktreeRemoval.undoStoppedRemoval"
 /**
  * Removing a worktree with `node_modules` in the server process would stall its other file I/O
  * for minutes. A child process removes the folders instead, or leaves them as they were and
- * returns why (see `worktreeContentsWorker.ts`).
+ * returns why (see `worktreeContentsWorker.ts`). Undefined once the worker has succeeded.
  */
-const runRemovalWorker = Effect.fn("WorktreeRemoval.runRemovalWorker")(function* (
+export const runServerWorker = Effect.fn("WorktreeRemoval.runServerWorker")(function* (
   args: ReadonlyArray<string>,
   stdin?: string,
 ) {
@@ -207,7 +207,7 @@ export const removeWorktreeRebuildableFolders = Effect.fn(
   "WorktreeRemoval.removeRebuildableFolders",
 )(function* (worktreePath: string, folders: ReadonlyArray<string>) {
   const failed = (cause: unknown) => new RebuildableFoldersRemovalError({ worktreePath, cause });
-  const failure = yield* runRemovalWorker(
+  const failure = yield* runServerWorker(
     ["__remove-rebuildable-folders"],
     yield* encodeFolders(folders).pipe(Effect.orDie),
   ).pipe(
@@ -217,6 +217,21 @@ export const removeWorktreeRebuildableFolders = Effect.fn(
   );
   if (failure !== undefined) return yield* failed(failure);
 });
+
+/** Deletes ignored files inside a worktree that stays (see `removeIgnoredPaths`). */
+export const removeWorktreeIgnoredPaths = Effect.fn("WorktreeRemoval.removeIgnoredPaths")(
+  function* (worktreePath: string, entries: ReadonlyArray<string>) {
+    const failed = (cause: unknown) => new RebuildableFoldersRemovalError({ worktreePath, cause });
+    const failure = yield* runServerWorker(
+      ["__remove-ignored-paths", worktreePath],
+      yield* encodeFolders(entries).pipe(Effect.orDie),
+    ).pipe(
+      Effect.mapError(failed),
+      Effect.catchDefect((cause) => Effect.fail(failed(cause))),
+    );
+    if (failure !== undefined) return yield* failed(failure);
+  },
+);
 
 /**
  * Git drops a worktree's metadata even when it fails to delete the folder partway, leaving a
@@ -432,7 +447,7 @@ export const removeLinkedWorktree = Effect.fn("WorktreeRemoval.removeLinkedWorkt
   }
 
   const failedToDelete = (cause: unknown) => refuse(`failed to delete '${worktreePath}'`, cause);
-  const folderFailure = yield* runRemovalWorker([
+  const folderFailure = yield* runServerWorker([
     "__remove-worktree-contents",
     worktreePath,
     path.join(adminDir, REMOVAL_MARK),

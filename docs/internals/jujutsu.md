@@ -89,8 +89,65 @@ Without a `worktreeLayout` in `t3.json`, a jj project's thread workspaces come f
 `GitWorkflowService.createWorktree`, which the decorator sends to `jj workspace add`. A project's own
 `worktreeLayout.create` command may make a jj workspace instead of a Git worktree; `TaskFolders`
 then calls [`adoptJjWorkspace`](../../apps/server/src/jj/JjAdoption.ts), which gives it the T3 name
-and records the thread's branch, so it behaves exactly like one T3 made. A virtual (for example FUSE)
-jj workspace plugs in at the same place.
+and records the thread's branch, so it behaves exactly like one T3 made.
+
+## Virtual workspaces are ordinary workspaces with another root
+
+[`JjVfs.ts`](../../apps/server/src/jj/JjVfs.ts) makes a thread's folder a jj-vfs mount. The rest of the
+jj lane does not know: `jj` run in the mount answers every command with the mount as its workspace
+root, and [`resolveJjRepoPaths`](../../apps/server/src/vcs/JjRepo.ts) follows the mount to its backing
+workspace for the repository. Keep it that way; a check for "is this virtual" outside creation,
+removal and path resolution means that something below should be fixed instead.
+
+This depends on the `jj` build that falls back to stock commands in a mount. jj-daemon itself only
+answers a dozen of them, so an upstream build without the fallback fails the `jj root` probe in
+`create`, and the thread gets a regular workspace.
+
+`jj-daemon` and `jjfsd` are deliberately not children of the server: a server update must not unmount
+a folder that a terminal or editor is using. Under systemd each runs in its own scope, because stopping
+the service kills whatever is left in its control group. The supervisor finds them again by their socket and mount.
+A mount point cannot be renamed, so storage cleanup skips its rename-aside check for virtual workspaces.
+
+### Their dependencies come from a snapshot
+
+[`JjVfsBase.ts`](../../apps/server/src/jj/JjVfsBase.ts) keeps one jjfsd state folder per project with the
+main checkout's rebuildable files, as a btrfs subvolume, and snapshots it for each workspace.
+
+- The whole state folder is the subvolume, not its `overlay/`. jjfsd renames files between `staging/`,
+  `pins/` and `overlay/data`, which fails with `EXDEV` across subvolumes and then fails every snapshot.
+- Each path is checked against the workspace's own start revision. jjfsd commits an overlay file that
+  the revision does not ignore, which could be a secret, and sets one aside as `lost-*` where the
+  revision tracks something.
+- The base never holds precious files. They are copied from the main checkout at creation.
+- Some trash never goes from one checkout to another (`mayLeaveCheckout`), here or when a reopened
+  worktree gets its files back: `.alchemy`, which says what cloud resources a checkout deployed, and
+  any build that holds a secrets file or a generated `wrangler.json`, which names its checkout's
+  folders. `node_modules` is exempt: packages ship such files as examples.
+- `/home` is usually mounted without `user_subvol_rm_allowed`: an owner may still empty a subvolume and
+  `rmdir` it, so removal does not depend on `btrfs subvolume delete`.
+- Tracked files still get a new mtime in every mount, so a Cargo `target` from the base rebuilds.
+
+### Settling removes them, reopening mounts them again
+
+[`JjVfsSettle.ts`](../../apps/server/src/jj/JjVfsSettle.ts) saves what no commit holds under
+`jj-vfs/settled/<id>`, pins the commit at `refs/t3/settled-workspaces/<id>` and removes the workspace.
+The record's `phase` decides what a restart does: `saved` means the workspace is still whole, so the
+copies are dropped; `removing` means the copies are the only ones, so the removal is finished and never
+mounted again half-removed. Precious files are compared once more after the unmount: the kernel writes
+ignored files without jjfsd, so a write in place changes neither the commit nor the overlay's index. Reopening goes through the ordinary recreation of a missing worktree;
+`jj edit` runs in the backing workspace before the mount, so the thread gets its own change back.
+
+## Rebuildable ignored files
+
+[`ignoredFiles.ts`](../../apps/server/src/workspace/ignoredFiles.ts) sorts ignored files by the rule
+`git check-ignore` names, as the `jw` tool does: inside a `# jw:trash` section is trash, anything else is
+precious, and doubt is precious. `# jw:trash-rules <file>` calls all of another ignore file's rules
+trash. A jj workspace is asked with a private index made from `@`, because Git's own index does not know
+what jj tracks there.
+
+[`settledTrash.ts`](../../apps/server/src/settledTrash.ts) deletes trash on settle and reads `/proc` for
+programs that still use the folder, so it does nothing on other systems. A record written before the
+delete makes the next turn bring the files back, in the same place as a recreated worktree's setup.
 
 ## Idle workspace cleanup
 

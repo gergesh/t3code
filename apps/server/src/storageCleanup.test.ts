@@ -4054,6 +4054,29 @@ describe("storage cleanup reports and local file policies", () => {
         }),
       ),
   );
+  it.live("keeps a marked repository's precious files, and never its trash", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const { service, fs, repo, worktree, command, setPolicy } = yield* cleanupFixture();
+        yield* fs.writeFileString(`${worktree}/.gitignore`, "# jw:trash\ndist/\n\n.env\n");
+        yield* command(worktree, ["commit", "-am", "ignore rules"]);
+        yield* fs.makeDirectory(`${worktree}/dist`);
+        yield* fs.writeFileString(`${worktree}/dist/out.js`, "rebuilt");
+        yield* fs.writeFileString(`${worktree}/.env`, "mine");
+        setPolicy("tracked-changes");
+        expect((yield* service.runNow).entries[0]).toMatchObject({
+          outcome: "kept",
+          reason: expect.stringContaining("(.env, ignored by .gitignore:4: .env)"),
+        });
+        yield* fs.writeFileString(`${repo}/.env`, "mine");
+        setPolicy("any-local-files");
+        expect((yield* service.runNow).entries[0]).toMatchObject({ outcome: "kept" });
+        yield* fs.remove(`${worktree}/.env`);
+        expect((yield* service.runNow).entries[0]).toMatchObject({ outcome: "removed" });
+        expect(yield* fs.exists(worktree)).toBe(false);
+      }),
+    ),
+  );
   it.live(
     "streams past 64 KB of ignored node_modules entries including quoted paths and still detects other ignored files",
     () =>

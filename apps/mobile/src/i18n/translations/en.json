@@ -28468,6 +28468,8 @@
     "."
   ],
   "3bc863e1b606f92e": "Paste JSON",
+  "ac1a726ecb8cccc7": "Virtual Jujutsu workspaces",
+  "097316023c06bd1d": "On Linux, new worktree threads in Jujutsu projects open a mounted folder instead of writing every file to disk. Needs jj-daemon, jjfsd and their build of jj on that machine. Writes the files as usual when it can’t.",
   "a262cd38e4ca81e2": "Weight",
   "a4627c1533e29c7d": "Priority",
   "6da95dec3e7a4e8c": "Weight",
