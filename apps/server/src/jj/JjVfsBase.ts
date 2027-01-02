@@ -36,6 +36,8 @@ const BUILD_TIMEOUT = Duration.minutes(10);
 /** An install writes for a while after its package manager's process is gone, or between two. */
 const QUIET_MS = 10_000;
 const READY_PREFIX = "ready-";
+/** Raise it when `mayLeaveCheckout` starts to leave out more. */
+const BASE_RULES = 2;
 
 class JjVfsBaseError extends Schema.TaggedError<JjVfsBaseError>()("JjVfsBaseError", {
   detail: Schema.String,
@@ -48,6 +50,8 @@ class JjVfsBaseError extends Schema.TaggedError<JjVfsBaseError>()("JjVfsBaseErro
 const BaseJson = Schema.fromJsonString(
   Schema.Struct({
     version: Schema.Literal(OVERLAY_INDEX_VERSION),
+    /** A base made under other rules is not used, and the next refresh replaces it. */
+    rules: Schema.Literal(BASE_RULES),
     mainWorkspaceRoot: Schema.String,
     /** The subvolume in this folder. */
     state: Schema.String,
@@ -198,7 +202,10 @@ const inspectMain = Effect.gen(function* () {
       maxOutputBytes: 64 * 1024 * 1024,
       ...(checkout.git.env === undefined ? {} : { env: checkout.git.env }),
     });
-    const paths = files.trash.map((entry) => entry.path).filter(mayLeaveCheckout);
+    const paths = yield* Effect.filter(
+      files.trash.map((entry) => entry.path),
+      (path) => mayLeaveCheckout(checkout.root, path, "trash"),
+    );
     return {
       checkout,
       paths,
@@ -255,6 +262,7 @@ const refreshBase = Effect.fn("JjVfsBase.refresh")(function* (
       const record = path.join(folder, "base.json");
       const json = yield* encodeBase({
         version: OVERLAY_INDEX_VERSION,
+        rules: BASE_RULES,
         mainWorkspaceRoot,
         state: name,
         fingerprint: main.digest,
@@ -346,9 +354,10 @@ const fillOverlay = Effect.fnUntraced(function* (input: PrefillInput, useBase: b
   if (base === null && saved.length === 0) return false;
   const main = yield* openCheckout(input.mainWorkspaceRoot);
   if (main === null) return yield* new JjVfsBaseError({ detail: "the main checkout is missing" });
-  const precious = (yield* listIgnoredFiles(main.git)).precious
-    .map((entry) => entry.path)
-    .filter(mayLeaveCheckout);
+  const precious = yield* Effect.filter(
+    (yield* listIgnoredFiles(main.git)).precious.map((entry) => entry.path),
+    (entry) => mayLeaveCheckout(main.root, entry, "precious"),
+  );
   const basePaths = base?.paths ?? [];
   const usable = yield* ignoredAtCommit(main.git.gitDir, input.commitId, main.root, [
     ...basePaths,

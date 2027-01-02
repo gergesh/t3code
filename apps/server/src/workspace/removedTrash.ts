@@ -125,7 +125,6 @@ const cloneFromMain = Effect.fn("RemovedTrash.cloneFromMain")(function* (
     const target = path.join(root, entry);
     const parent = path.dirname(target);
     const free =
-      mayLeaveCheckout(entry) &&
       available.has(entry) &&
       target.startsWith(`${root}${path.sep}`) &&
       (yield* fileSystem.realPath(parent).pipe(Effect.orElseSucceed(() => null))) === parent &&
@@ -133,7 +132,7 @@ const cloneFromMain = Effect.fn("RemovedTrash.cloneFromMain")(function* (
         Effect.as(true),
         Effect.orElseSucceed(() => false),
       ));
-    if (!free) continue;
+    if (!free || !(yield* mayLeaveCheckout(mainRoot, entry, "trash"))) continue;
     const copy = path.join(staging, String(index));
     // Without block sharing a copy costs more than an install, which the setup action does.
     yield* process.run({

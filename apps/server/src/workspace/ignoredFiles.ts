@@ -67,12 +67,38 @@ interface IgnoredFiles {
   readonly precious: ReadonlyArray<IgnoredPath>;
 }
 
+/** Secrets, and the deploy config a Cloudflare build writes with its checkout's absolute paths. */
+const BOUND_FILE = /^(?:\.dev\.vars|\.env)(?:\..+)?$|^wrangler\.json$/u;
+
 /**
- * PURE. False for what must never go from one checkout to another. `.alchemy` records which cloud
- * resources a checkout deployed: with the main checkout's, `alchemy dev` in a thread would change
- * or delete those.
+ * False for what must never go from one checkout to another. `.alchemy` records which cloud
+ * resources a checkout deployed: with the main checkout's, `alchemy dev` in a thread would change or
+ * delete those. Trash that holds a {@link BOUND_FILE} stays whole: half a build helps nobody.
+ * `node_modules` is not searched, as packages ship such files as examples. Doubt is false.
  */
-export const mayLeaveCheckout = (path: string) => !path.split("/").includes(".alchemy");
+export const mayLeaveCheckout = Effect.fn("IgnoredFiles.mayLeaveCheckout")(function* (
+  root: string,
+  path: string,
+  kind: "trash" | "precious",
+) {
+  if (path.split("/").includes(".alchemy")) return false;
+  if (kind === "precious") return true;
+  const isFree = async (target: string): Promise<boolean> => {
+    const name = target.slice(target.lastIndexOf("/") + 1);
+    if (name === "node_modules") return true;
+    if (BOUND_FILE.test(name)) return false;
+    if (!(await NodeFSP.lstat(target)).isDirectory()) return true;
+    const pending = [target];
+    for (let folder = pending.pop(); folder !== undefined; folder = pending.pop())
+      for (const entry of await NodeFSP.readdir(folder, { withFileTypes: true })) {
+        if (entry.name === "node_modules") continue;
+        if (BOUND_FILE.test(entry.name)) return false;
+        if (entry.isDirectory()) pending.push(`${folder}/${entry.name}`);
+      }
+    return true;
+  };
+  return yield* Effect.promise(() => isFree(`${root}/${path}`).catch(() => false));
+});
 
 /** PURE. The 1-based lines of a `.gitignore` inside trash sections, and the files it calls trash. */
 export function parseTrashRules(text: string): {

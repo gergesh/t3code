@@ -119,8 +119,10 @@ main checkout's rebuildable files, as a btrfs subvolume, and snapshots it for ea
   the revision does not ignore, which could be a secret, and sets one aside as `lost-*` where the
   revision tracks something.
 - The base never holds precious files. They are copied from the main checkout at creation.
-- `.alchemy` never goes from one checkout to another (`mayLeaveCheckout`), here or when a reopened
-  worktree gets its files back: it says which cloud resources a checkout deployed.
+- Some trash never goes from one checkout to another (`mayLeaveCheckout`), here or when a reopened
+  worktree gets its files back: `.alchemy`, which says what cloud resources a checkout deployed, and
+  any build that holds a secrets file or a generated `wrangler.json`, which names its checkout's
+  folders. `node_modules` is exempt: packages ship such files as examples.
 - `/home` is usually mounted without `user_subvol_rm_allowed`: an owner may still empty a subvolume and
   `rmdir` it, so removal does not depend on `btrfs subvolume delete`.
 - Tracked files still get a new mtime in every mount, so a Cargo `target` from the base rebuilds.

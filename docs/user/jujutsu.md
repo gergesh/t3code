@@ -35,7 +35,7 @@ A `# jw:trash` section ends at the next blank line. On Linux, T3 Code then:
   session or other program still uses it. Threads that were settled earlier follow in the background.
   This also works in Git worktrees.
 - copies them back from the project folder when you reopen the thread, and runs the project's setup
-  action. Setup is skipped if an ignored file, such as `.env.local`, differs from the project
+  action. Builds that hold a secrets file, such as `.dev.vars`, and `.alchemy` are not copied. Setup is skipped if an ignored file, such as `.env.local`, differs from the project
   folder's, because setup actions often copy those files over.
 - keeps a worktree that cleanup would delete if it holds any other ignored file that the project
   folder has no identical copy of.

@@ -228,17 +228,35 @@ describe.skipIf(!NodeFS.existsSync("/proc/self/cwd"))("SettledTrash", () => {
     ),
   );
 
-  it.live("never brings a deployment's state over from the main checkout", () =>
+  it.live("never brings a deployment's state or secrets over from the main checkout", () =>
     withSettledWorktree(({ main, worktree, stateDir, trash }) =>
       Effect.gen(function* () {
-        write(main, { ".alchemy/state/app": "main's resources" });
-        write(worktree, { ".alchemy/state/app": "its own" });
+        write(main, {
+          ".alchemy/state/app": "main's resources",
+          "dist/server/.dev.vars": "main's secret",
+          "dist/server/index.js": "main",
+          "dist/client/app.js": "main",
+          // Packages ship such files, and an install without one is broken.
+          "node_modules/a/.env.example": "main",
+        });
+        write(worktree, {
+          ".alchemy/state/app": "its own",
+          "dist/server/.dev.vars": "its own",
+          "dist/client/app.js": "its own",
+        });
         const result = yield* trash.clean(worktree);
-        assert.include("deleted" in result ? result.deleted : [], ".alchemy");
+        assert.includeMembers("deleted" in result ? [...result.deleted] : [], [
+          ".alchemy",
+          "dist/server",
+          "dist/client",
+        ]);
         yield* bringBackTrash(stateDir, worktree);
         assert.isFalse(NodeFS.existsSync(`${worktree}/.alchemy`));
+        assert.isFalse(NodeFS.existsSync(`${worktree}/dist/server`));
         // Only where blocks can be shared is anything copied at all.
-        if (ON_BTRFS) assert.equal(read(worktree, "node_modules/a/index.js"), "main");
+        if (!ON_BTRFS) return;
+        assert.equal(read(worktree, "node_modules/a/.env.example"), "main");
+        assert.equal(read(worktree, "dist/client/app.js"), "main");
       }),
     ),
   );

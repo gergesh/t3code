@@ -72,7 +72,8 @@ const withProject = <A, E>(
     ({ base, driver, fileSystem, path, process, root }) =>
       Effect.gen(function* () {
         write(root, {
-          ".gitignore": "# jw:trash\nnode_modules\n/.alchemy\n\n.env*\nlocal\n/pkg/.alchemy\n",
+          ".gitignore":
+            "# jw:trash\nnode_modules\n/.alchemy\ndist\n\n.env*\nlocal\n/pkg/.alchemy\n",
           "pkg/index.ts": "x",
         });
         yield* runJj(root, ["commit", "-m", "rules"]);
@@ -139,7 +140,7 @@ const withProject = <A, E>(
 const age = (root: string) => {
   // A base is not built from files that changed just now.
   const past = 1_767_225_600;
-  for (const name of ["node_modules", ".gitignore", ".alchemy"])
+  for (const name of ["node_modules", ".gitignore", ".alchemy", "dist", "pkg/dist"])
     if (NodeFS.existsSync(NodePath.join(root, name)))
       NodeFS.utimesSync(NodePath.join(root, name), past, past);
 };
@@ -369,7 +370,14 @@ describe.skipIf(!JJ_VFS_AVAILABLE)("a virtual workspace's dependencies", () => {
         const bases = `${vfsRoot}/bases/${repositoryIdOf(root)}`;
         yield* refresh;
         assert.isFalse(NodeFS.existsSync(`${bases}/base.json`), "files that change just now");
-        write(root, { ".alchemy/state/app": "main's resources", "pkg/.alchemy/state": "main's" });
+        write(root, {
+          ".alchemy/state/app": "main's resources",
+          "pkg/.alchemy/state": "main's",
+          "dist/server/.dev.vars": "main's secret",
+          "dist/server/index.js": "main",
+          "pkg/dist/server/wrangler.json": "names the main checkout's folders",
+          "node_modules/a/.env.example": "main",
+        });
         age(root);
         // What a server killed in the middle of a build leaves.
         NodeFS.mkdirSync(`${bases}/base-cut-short/data`, { recursive: true });
@@ -382,14 +390,28 @@ describe.skipIf(!JJ_VFS_AVAILABLE)("a virtual workspace's dependencies", () => {
           NodeFS.readdirSync(bases).filter((name) => name.startsWith("ready-")),
           1,
         );
-        const index = NodeFS.readdirSync(bases).find((name) => name.startsWith("base-"))!;
-        assert.notInclude(read(bases, `${index}/overlay/index`), ".env");
+        const base = () => NodeFS.readdirSync(bases).find((name) => name.startsWith("base-"))!;
+        const index = read(bases, `${base()}/overlay/index`);
+        assert.notMatch(index, /\t(?:\.env|\.alchemy|(?:pkg\/)?dist)/);
+        assert.include(index, "node_modules/a/.env.example");
+
+        // One from before these rules can hold what they leave out: unused, then replaced.
+        const old = base();
+        const { rules: _, ...older } = JSON.parse(read(bases, "base.json"));
+        write(bases, { "base.json": JSON.stringify(older) });
+        yield* open();
+        assert.isFalse(NodeFS.existsSync(`${mount}/node_modules`));
+        assert.isNull(yield* settle);
+        yield* refresh;
+        assert.notEqual(base(), old);
 
         yield* open();
         assert.equal(read(mount, "node_modules/a/index.js"), "main");
         assert.equal(read(mount, ".env"), "main");
         assert.isFalse(NodeFS.existsSync(`${mount}/.alchemy`));
         assert.isFalse(NodeFS.existsSync(`${mount}/pkg/.alchemy`));
+        assert.isFalse(NodeFS.existsSync(`${mount}/dist`));
+        assert.isFalse(NodeFS.existsSync(`${mount}/pkg/dist`));
         write(mount, { "node_modules/a/index.js": "here", ".env": "here" });
         assert.equal(read(root, "node_modules/a/index.js"), "main");
         assert.include(yield* runJj(mount, ["st"]), "no changes");

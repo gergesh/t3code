@@ -151,7 +151,7 @@ export const examineVirtualWorkspace = Effect.fn("JjVfsSettle.examine")(
     for (const entry of files.precious)
       // What a new workspace would not get from the main checkout is its own, copy or not.
       if (
-        !mayLeaveCheckout(entry.path) ||
+        !(yield* mayLeaveCheckout(directory, entry.path, "precious")) ||
         (yield* firstWithoutCopy(directory, workspace.mainWorkspaceRoot, [entry])) !== null
       )
         own.push(entry);
